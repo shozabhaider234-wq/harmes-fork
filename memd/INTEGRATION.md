@@ -49,7 +49,7 @@ them afterward. Override `-RuntimeLibrary` / `-ToolchainBin` for another install
 The general cross-platform invocation is:
 
 ```text
-cargo run --manifest-path memd/Cargo.toml -p memd -- --socket /tmp/hermes-memd.sock --store /path/to/extracted.db --model-dir /path/to/model --ort-dylib /path/to/libonnxruntime.so
+cargo run --manifest-path memd/Cargo.toml -p memd -- --socket "${TMPDIR:-/tmp}/hermes-memd.sock" --store /path/to/extracted.db --model-dir /path/to/model --ort-dylib /path/to/libonnxruntime.so
 ```
 
 Always use a separate extracted-memory database, not Hermes `state.db` or artifacts.
