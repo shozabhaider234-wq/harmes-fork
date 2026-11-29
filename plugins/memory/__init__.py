@@ -360,8 +360,8 @@ def _load_provider_from_dir(provider_dir: Path, *, register_skills: bool = True)
 
 class _ProviderCollector:
     """Plugin context for memory providers: captures ``register_memory_provider``
-    (the one call the activation path owns) and delegates other ``register_*``
-    calls to a real ``PluginContext`` so providers have the full plugin surface."""
+    (the one call the activation path owns) and delegates every other public member
+    to a real ``PluginContext`` so providers have the full plugin surface."""
 
     def __init__(self, name: str, *, register_skills: bool = True):
         self.name = name
@@ -417,11 +417,13 @@ class _ProviderCollector:
         pass  # CLI registration happens via discover_plugin_cli_commands()
 
     def __getattr__(self, attr: str):
-        """Delegate any other ``register_*`` call to a real ``PluginContext`` (a
-        hand-maintained stub drifted: unknown calls raised and cost the provider).
-        Non-``register_*`` attributes raise normally so a typo still fails loudly."""
-        if not attr.startswith("register_"):
+        """Delegate to a real ``PluginContext`` (a hand-maintained stub drifted: unknown
+        calls raised and cost the provider). ``register_*`` calls never raise; other
+        public names resolve normally, so typos and private names still fail loudly."""
+        if attr.startswith("_"):
             raise AttributeError(attr)
+        if not attr.startswith("register_"):
+            return getattr(self._plugin_context(), attr)
 
         def _forward(*args, **kwargs):
             try:
@@ -496,7 +498,8 @@ def _prune_inactive_memory_provider_skills(active_provider: Optional[str] = None
 def discover_plugin_cli_commands() -> List[dict]:
     """CLI commands for the **active** memory plugin only. Imports just its ``cli.py``
     (``register_cli(subparser)``), never the provider module, so it is safe during
-    argparse setup. At most one dict: name/help/description/setup_fn/handler_fn/plugin."""
+    argparse setup. The command is named after the provider unless ``cli.py`` sets
+    ``CLI_COMMAND``. At most one dict: name/help/description/setup_fn/handler_fn/plugin."""
     active_provider = _get_active_memory_provider() if _MEMORY_PLUGINS_DIR.is_dir() else None
     plugin_dir = find_provider_dir(active_provider) if active_provider else None
     if not plugin_dir or not (plugin_dir / "cli.py").exists():
@@ -525,7 +528,7 @@ def discover_plugin_cli_commands() -> List[dict]:
             return []
         desc = _loader.read_plugin_description(plugin_dir)
         return [{
-            "name": active_provider,
+            "name": getattr(cli_mod, "CLI_COMMAND", active_provider),
             "help": desc or f"Manage {active_provider} memory plugin",
             "description": desc or "",
             "setup_fn": register_cli,

@@ -1,8 +1,29 @@
 # Remaining harness blockers
 
-Updated 2026-11-27. Benchmarking and optimization are explicitly deferred. The only
-remaining live evidence gap is actual Prime candidate evaluation and accepted-guidance
-restart/rollback; see the current status below.
+Updated 2026-11-28. Benchmarking and optimization are explicitly deferred. The open item is
+the live evidence for Prime candidate evaluation and accepted-guidance restart/rollback.
+
+## Prime wiring status (HER-15)
+
+- Fixed: `/memd-learn label` now passes the `learning.prime` settings to the automatic
+  trigger, so `after_objective` and `after_n_experiences` apply to the label path.
+- Fixed: the memory-provider loader now forwards public `PluginContext` members, so
+  `/memd-learn review` and queued reviews no longer stop at `AttributeError: llm`.
+  `tests/plugins/memory/test_provider_context.py` goes through `load_memory_provider`, with
+  no model call.
+- Fixed: the CLI, gateway and TUI/desktop bind the session's agent as subagent parent while
+  running a plugin slash command (`tests/test_plugin_command_subagent_parent.py`). A
+  script-driven `TaskHarness` still needs a parent bound when its review runs (source reading,
+  not exercised).
+- Verified with a **fake model** (loopback server, real loader, plugin, parent `AIAgent`, CLI
+  dispatch, auxiliary route and subagent lifecycle; no memd daemon):
+  `tests/plugins/memory/test_prime_review_e2e.py` records an accepted candidate from manual
+  `/memd-learn review` and a rejected one from the review queued by `/memd-learn label`.
+- Fixed in the plugin: active guidance leaking into both validation variants; failed or
+  timed-out validation runs being scored 0; experiences of a failed proposal never becoming
+  eligible again.
+- **Unverified:** no live model run; gateway and TUI/desktop were not run through a complete
+  review; profile switching under multiplexing.
 
 ## Current E: runtime and live-validation status
 
@@ -35,12 +56,14 @@ restart/rollback; see the current status below.
   unique functional total is **436/0/5**. Older 275/393 totals are not added because their
   selections overlap current receipts.
 - A real command conflict was fixed: Prime controls now register as `/memd-learn`, while
-  Hermes's built-in `/learn` remains unchanged. Runtime registration was verified.
+  Hermes's built-in `/learn` remains unchanged. Runtime registration was verified; that
+  check did not run the handler's `review` action (a later fake-model run did; see above).
 
-The remaining live evidence gap is a real Prime candidate. The reviewer did not propose one,
-so the harness is not declared complete for live learning activation/rollback claims. All
-memory, runtime, OAuth, synchronous delegation, asynchronous delegation, and deterministic
-learning validation blockers listed in the old snapshots below have been resolved.
+A real Prime candidate is still missing as live evidence. The reviewer did not propose one,
+so the harness is not declared complete for live learning activation/rollback claims. The
+memory, runtime, OAuth, synchronous delegation and asynchronous delegation blockers listed in
+the old snapshots below have been resolved. For Prime learning, the remaining gap is live-model
+evidence; the CLI wiring is covered by the fake-model run described above.
 
 ## Historical runtime and authentication note
 
@@ -97,14 +120,16 @@ blockers are resolved. Detailed receipts and commands are in [TEST_REPORT.md](TE
 
 - Prime integration now has opt-in `disabled`, `manual`, `after_objective`, and
   `after_n_experiences` trigger modes. It queues only for explicitly labeled known outcomes,
-  never treats normal completion as success, and persists one-shot trigger claims.
+  never treats normal completion as success, and persists one-shot trigger claims. Both the
+  `/memd-learn label` path and `TaskHarness.on_objective` use the configured trigger.
 - Prime candidate validation now calls the Hermes subagent lifecycle twice per fixed task,
   without and with candidate guidance. Local objective checks are withheld from the child and
   learner input; evidence stores resolved provider/model, execution state, check results, and
   response hashes. The live reviewer returned no candidate, so actual paired Hermes candidate
   execution remains untested; deterministic tests cover the evaluator policy.
 - The profile-local store, capture hook, next-session guidance, activation, and rollback have
-  deterministic functional tests. Live memory restart behavior passed; live accepted-guidance
+  deterministic functional tests, mostly with a stand-in plugin context; the HER-15 tests go
+  through the real loader. Live memory restart behavior passed; live accepted-guidance
   injection and rollback remain unverified because this run produced no candidate.
 - The current canonical selection covers 17 files and finishes with 234 passed, 0 failed,
   3 skipped after rerunning the corrected lifecycle test. Rust functional tests pass 38/38 on

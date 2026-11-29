@@ -1,7 +1,8 @@
 """Profile-local durable review jobs. SQLite serializes admission across processes.
 
-Snapshots are immutable and loaded only after claiming. Credentials are resolved at execution,
-never serialized here. Leases fence late workers out of native memory dispatch.
+Snapshots are immutable, loaded only after claiming, and kept only while the job can still run;
+a job's row lives no longer than its session. Credentials are resolved at execution, never
+serialized here. Leases fence late workers out of native memory dispatch.
 """
 from __future__ import annotations
 
@@ -12,11 +13,12 @@ import random
 import sqlite3
 import time
 import uuid
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
 LEASE_SECONDS = 90
+QUEUE_FILE = "review_queue.sqlite3"
 TERMINAL = ("completed", "permanently-failed")
 
 
@@ -32,7 +34,7 @@ class ReviewJobs:
         self.home = Path(home).resolve()
         from hermes_constants import hermes_home_key
         self.key = hermes_home_key(self.home)
-        self.path = self.home / "review_queue.sqlite3"
+        self.path = self.home / QUEUE_FILE
         self.now, self.jitter = now, jitter
         self.home.mkdir(parents=True, exist_ok=True)
         with self.connect() as db:
@@ -54,10 +56,29 @@ class ReviewJobs:
                     PRIMARY KEY(owner, scope)
                 );
             """)
+        self._scrub_finished_snapshots()
+
+    def _open(self):
+        db = sqlite3.connect(self.path, timeout=10, isolation_level=None)
+        db.execute("PRAGMA secure_delete=ON")  # zero dropped transcripts; FAST would leave traces
+        return db
+
+    def _scrub_finished_snapshots(self):
+        """Clear transcripts that older releases left on finished jobs. Never fails the open."""
+        try:
+            with self.connect() as db:
+                cleared = db.execute("UPDATE review_jobs SET snapshot='' WHERE status IN (?,?) AND snapshot<>''",
+                                     TERMINAL).rowcount
+            if cleared:
+                # Pages freed before secure_delete was on survive until a rebuild (outside a transaction).
+                with closing(self._open()) as db:
+                    db.execute("VACUUM")
+        except sqlite3.Error as error:
+            logger.warning("Review queue transcript cleanup incomplete: %s", error)
 
     @contextmanager
     def connect(self):
-        db = sqlite3.connect(self.path, timeout=10, isolation_level=None)
+        db = self._open()
         db.row_factory = sqlite3.Row
         try:
             db.execute("BEGIN IMMEDIATE")
@@ -115,9 +136,9 @@ class ReviewJobs:
         delay = min(row["backoff_max"], row["backoff"] * 2 ** min(20, max(0, row["attempts"] - 1)))
         delay = self.jitter(delay / 2, delay)
         db.execute("""UPDATE review_jobs SET status=?,updated_at=?,next_at=?,error=?,owner=NULL,
-                      lease_until=NULL WHERE id=?""",
+                      lease_until=NULL,snapshot=CASE WHEN ? THEN snapshot ELSE '' END WHERE id=?""",
                    ("retry-pending" if retry else "permanently-failed", self.now(),
-                    self.now() + delay, error, row["id"]))
+                    self.now() + delay, error, retry, row["id"]))
 
     def claim(self, owner):
         """Claim metadata only; never read snapshots in a queue scan."""
@@ -181,7 +202,7 @@ class ReviewJobs:
                 self._failed(db, row, error, transient)
                 event = "retried" if transient and row["attempts"] <= row["max_retries"] else "permanently_failed"
             else:
-                db.execute("""UPDATE review_jobs SET status='completed',updated_at=?,owner=NULL,
+                db.execute("""UPDATE review_jobs SET status='completed',snapshot='',updated_at=?,owner=NULL,
                     lease_until=NULL,error=NULL WHERE id=?""", (self.now(), job_id))
                 event = "completed"
             db.execute("UPDATE review_jobs SET usage=? WHERE id=?", (json.dumps(usage or {}), job_id))
@@ -193,3 +214,18 @@ class ReviewJobs:
             row = db.execute("""SELECT min(CASE WHEN status='running' THEN lease_until ELSE next_at END)
                 FROM review_jobs WHERE status NOT IN (?,?)""", TERMINAL).fetchone()
             return row[0]
+
+
+def purge_review_jobs(home, session_ids):
+    """Drop the jobs of removed sessions from *home*'s queue. Never creates a queue, and never fails
+    the session delete that already committed."""
+    if not session_ids or not (Path(home) / QUEUE_FILE).is_file():
+        return
+    from hermes_state_common import _id_chunks
+
+    try:
+        with ReviewJobs(home).connect() as db:
+            for chunk in _id_chunks(session_ids):
+                db.execute(f"DELETE FROM review_jobs WHERE session_id IN ({','.join('?' * len(chunk))})", chunk)
+    except (sqlite3.Error, OSError) as error:
+        logger.warning("Review jobs of removed sessions were not purged from %s: %s", home, error)

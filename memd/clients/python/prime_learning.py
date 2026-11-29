@@ -327,7 +327,8 @@ class PrimeLearner:
         with self._locked():
             data = self._read()
             experiences = list(data["experiences"].values())
-            already_used = {ref for item in data["proposals"].values() for ref in item["evidence_refs"]}
+            already_used = {ref for item in data["proposals"].values()
+                            if item["status"] != "failed" for ref in item["evidence_refs"]}
             already_reviewed = {
                 ref for run in data["learning_runs"].values()
                 if run["status"] != "failed" for ref in run["experience_refs"]

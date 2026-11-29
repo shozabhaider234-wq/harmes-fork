@@ -164,6 +164,12 @@ class MemoryStore:
                                path.name, count, limit)
             self._system_prompt_snapshot[target] = self._render_block(target, [_sanitize(e, path.name) for e in entries])
 
+    def forget_loaded(self) -> None:
+        """Drop loaded entries and the prompt snapshot; nothing on disk changes."""
+        for target in ("memory", "user"):
+            self._set_entries(target, [])
+        self._system_prompt_snapshot = {"memory": "", "user": ""}
+
     @staticmethod
     @contextmanager
     def _file_lock(path: Path):

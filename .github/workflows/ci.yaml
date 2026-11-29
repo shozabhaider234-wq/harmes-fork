@@ -75,6 +75,7 @@ jobs:
       bootstrap: ${{ steps.gate-lanes.outputs.bootstrap }}
       desktop_updater: ${{ steps.gate-lanes.outputs.desktop_updater }}
       rust: ${{ steps.gate-lanes.outputs.rust }}
+      memd: ${{ steps.gate-lanes.outputs.memd }}
       docker_meta: ${{ steps.gate-lanes.outputs.docker_meta }}
       mcp_catalog: ${{ steps.gate-lanes.outputs.mcp_catalog }}
       ci_review: ${{ steps.classify.outputs.ci_review }}
@@ -153,6 +154,12 @@ jobs:
     # changes used to run the TypeScript matrix and nothing that compiles them.
     if: needs.detect.outputs.rust == 'true'
     uses: ./.github/workflows/rust-tests.yml
+
+  memd-tests:
+    name: memd tests
+    needs: detect
+    if: needs.detect.outputs.memd == 'true'
+    uses: ./.github/workflows/memd-tests.yml
 
   bootstrap-installer:
     name: Bootstrap installer
@@ -311,6 +318,7 @@ jobs:
       - lint
       - js-tests
       - rust-tests
+      - memd-tests
       - bootstrap-installer
       - e2e-desktop
       - e2e-desktop-core

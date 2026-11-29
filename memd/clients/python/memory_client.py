@@ -8,6 +8,8 @@ import socket
 import threading
 from typing import Any
 
+DEFAULT_TIMEOUT = 5.0  # seconds, per connect and per I/O operation
+
 
 class MemoryServiceError(RuntimeError):
     def __init__(self, code: str, message: str):
@@ -17,7 +19,7 @@ class MemoryServiceError(RuntimeError):
 
 class MemdClient:
     def __init__(self, *, socket_path: str | None = None, tcp_address: tuple[str, int] | None = None,
-                 timeout: float = 5.0, pipe_name: str | None = None):
+                 timeout: float = DEFAULT_TIMEOUT, pipe_name: str | None = None):
         if sum(endpoint is not None for endpoint in (socket_path,tcp_address,pipe_name)) != 1:
             raise ValueError("provide exactly one of socket_path, tcp_address or pipe_name")
         self.socket_path = socket_path

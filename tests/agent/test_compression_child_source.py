@@ -34,12 +34,12 @@ def test_compression_child_keeps_parent_source(db, parent_source):
     db.append_message("parent", "assistant", "world")
     agent = _agent(db, "parent")
 
-    cc._publish_rotated_compaction(
+    child_id = cc._publish_rotated_compaction(
         agent, [{"role": "user", "content": "hello"}, {"role": "assistant", "content": "world"}],
         [{"role": "user", "content": "[handoff]"}], new_system_prompt="sys",
         lease=types.SimpleNamespace(holder=None, ttl=60.0, watermark=None),
-        old_session_id="parent", compressed_user_turn_outcome="none",
+        old_session_id="parent",
     )
 
-    assert agent.session_id != "parent"
-    assert db.get_session(agent.session_id)["source"] == parent_source
+    assert child_id != "parent"
+    assert db.get_session(child_id)["source"] == parent_source

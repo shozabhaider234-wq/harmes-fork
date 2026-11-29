@@ -79,6 +79,22 @@ class PrimeLearningTests(unittest.TestCase):
         self.assertEqual(saved["proposals"][failed]["status"], "failed")
         self.assertEqual(saved["scopes"]["scope"]["active_version"], 1)
 
+    def test_experiences_of_a_failed_evaluation_can_be_reviewed_again(self):
+        self.learner.observe({"experience_id": "retry-1", "task_id": "t1", "objective_outcome": True})
+
+        def generate(experiences, active):
+            return {"body": "Check twice.", "evidence_refs": [experiences[0]["experience_id"]]}
+
+        def unavailable(body, fixture):
+            raise RuntimeError("model unavailable")
+
+        with self.assertRaises(RuntimeError):
+            self.learner.learn("global", generate, [1], unavailable)
+
+        report = self.learner.learn("global", generate, [1], lambda body, fixture: int(bool(body)))
+
+        self.assertTrue(report and report["accepted"])
+
     def test_unknown_outcome_is_not_learning_evidence(self):
         self.learner.observe({"experience_id": "exp-unknown", "task_id": "task", "objective_outcome": None})
         result = self.learner.learn("scope", lambda *_args: self.fail("unknown outcome was reviewed"), [1], lambda *_: 1)
@@ -372,6 +388,33 @@ class PrimeLearningTests(unittest.TestCase):
         self.assertEqual([item["variant"] for item in evidence], ["baseline", "candidate"])
         self.assertEqual({item["provider"] for item in evidence}, {"openai-codex"})
         self.assertEqual({item["model"] for item in evidence}, {"gpt-6-luna"})
+
+    def test_unfinished_validation_run_is_not_scored_as_evidence(self):
+        from agent.subagent_lifecycle import SubagentState
+
+        self.learner.observe({"experience_id": "e1", "task_id": "t1", "scope": "global",
+                              "objective_outcome": True, "evaluation_status": "human_labeled"})
+        prime_integration._config = lambda: {"provider": "prime", "prime": {
+            "minimum_experiences": 1, "validation_tasks": [
+                {"instructions": "Reply.", "checks": [{"type": "contains", "value": "ok-phrase"}]}]}}
+        prime_integration._learner = lambda: self.learner
+        llm = SimpleNamespace(complete_structured=lambda **_: SimpleNamespace(
+            content_type="json", parsed={"should_refine": True, "body": "Check twice.", "evidence_refs": ["e1"]}))
+        # The baseline child dies (say, a provider error) and the candidate child answers.
+        lifecycle = SimpleNamespace(
+            launch=lambda request: SimpleNamespace(provider="p", model="m", request=request),
+            wait=lambda handle, **_: SimpleNamespace(
+                completed=True,
+                state=SubagentState.SUCCEEDED if handle.request.context else SubagentState.FAILED),
+            result=lambda handle: SimpleNamespace(summary="ok-phrase" if handle.request.context else None),
+        )
+
+        with self.assertRaisesRegex(RuntimeError, "did not succeed"):
+            prime_integration._review(SimpleNamespace(llm=llm, subagent_lifecycle=lifecycle))
+
+        self.assertIsNone(self.learner.active("global"))
+        (proposal,) = self.learner._read()["proposals"].values()
+        self.assertEqual(proposal["status"], "failed")
 
     def test_automatic_learning_queues_once_only_after_explicit_known_outcome(self):
         self.learner.observe({"experience_id": "auto-1", "task_id": "task-1", "scope": "global",

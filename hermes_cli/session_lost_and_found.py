@@ -17,6 +17,7 @@ from typing import Any, Callable, Optional, Sequence
 from hermes_cli.session_schema_history import SCHEMA_HISTORY, reachable_physical_layouts
 
 from hermes_state_ids import SESSION_ID_PATTERN  # timestamp prefix: strongest sentinel for schema-less rows
+from hermes_state_session_graph import session_dependents
 from hermes_cli.session_recovery import (
     _AUXILIARY_TABLE_SCHEMAS, _AUXILIARY_TABLES, _CANONICAL_TABLES, _DANGLING_TOOL_PIN, _count_rows,
     _immediate_transaction, _placeholder_titles, _quoted_columns, _table_columns,
@@ -804,11 +805,15 @@ def stub_missing_parent_sessions(dest: sqlite3.Connection) -> dict[str, Any]:
                 "started_at": float(first_ts) if first_ts is not None else 0.0,
                 "message_count": int(count),
             }
-        for (session_id,) in dest.execute(
-            "SELECT DISTINCT u.session_id FROM session_model_usage AS u WHERE u.session_id IS NOT NULL AND NOT "
-            "EXISTS (SELECT 1 FROM sessions WHERE sessions.id = u.session_id)"
-        ):
-            orphan_ids.setdefault(str(session_id), {"started_at": 0.0, "message_count": 0})
+        dependents = session_dependents(dest)
+        for edge in dependents:
+            if edge.parent != "sessions":
+                continue
+            for (session_id,) in dest.execute(
+                f'SELECT DISTINCT d."{edge.column}" FROM "{edge.table}" AS d WHERE d."{edge.column}" IS NOT NULL '
+                f'AND NOT EXISTS (SELECT 1 FROM sessions WHERE sessions.id = d."{edge.column}")'
+            ):
+                orphan_ids.setdefault(str(session_id), {"started_at": 0.0, "message_count": 0})
         titles = _placeholder_titles(dest, _STUB_TITLE_LABEL)
         for session_id, info in sorted(orphan_ids.items()):
             title = next(titles)
@@ -820,6 +825,13 @@ def stub_missing_parent_sessions(dest: sqlite3.Connection) -> dict[str, Any]:
             result["sessions_stubbed"] += 1
             result["messages_retained"] += info["message_count"]
         result["usage_rows_retained"] = int(dest.execute("SELECT COUNT(*) FROM session_model_usage").fetchone()[0])
+
+        # A row owned through another table has no stub to hang from: drop it.
+        for edge in dependents:
+            if edge.parent != "sessions":
+                dest.execute(
+                    f'DELETE FROM "{edge.table}" WHERE NOT EXISTS (SELECT 1 FROM "{edge.parent}" AS owner '
+                    f'WHERE owner."{edge.parent_column}" = "{edge.table}"."{edge.column}")')
 
         # Repair dangling intra-sessions references without deleting rows.
         dest.execute(

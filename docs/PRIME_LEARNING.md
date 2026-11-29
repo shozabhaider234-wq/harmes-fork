@@ -29,7 +29,13 @@ from experience capture. Candidate generation never activates unvalidated guidan
 
 ## Configuration and commands
 
+`learning.provider: prime` requires `memory.provider: hermes-memd`. Prime ships inside that
+memory plugin and registers only when it is the active memory provider. With any other
+memory provider, nothing is captured, `/memd-learn` is not registered, and no warning is shown.
+
 ```yaml
+memory:
+  provider: hermes-memd
 learning:
   provider: prime
   prime:
@@ -73,8 +79,40 @@ the 23 Prime tests are included in that count. The native background memory revi
 ran with a real model and persisted a synthetic fact retrievable in a fresh Hermes session.
 
 The Prime slash command is `/memd-learn`; Hermes reserves `/learn` for its built-in skill
-learning command. `_review` uses the configured auxiliary route and actual Hermes leaf
+learning command. `_review` uses the configured auxiliary route and requests Hermes leaf
 subagent executions for paired validation whenever the reviewer proposes a candidate.
+### Complete review with a fake model (HER-27)
+
+`tests/plugins/memory/test_prime_review_e2e.py` runs complete reviews. Real code: the memory
+provider loader loading a copy of `hermes-memd` installed in a temporary `HERMES_HOME`, a parent
+`AIAgent` whose turns are captured as experiences, the CLI plugin slash-command dispatch, the
+auxiliary LLM route and the subagent lifecycle. The only fake is the model: a loopback
+OpenAI-compatible server with scripted answers. No memd daemon runs (the endpoint is a closed
+loopback port), and the test blocks non-loopback socket connections made by the test process.
+
+- Manual `/memd-learn review` recorded an **accepted** candidate (version 1) in
+  `learning/prime.json`.
+- A review queued by `/memd-learn label` (`after_objective`) recorded a **rejected** candidate
+  (no strict improvement over the active version), and version 1 stayed active.
+- Validation children added no experiences.
+
+Bugs found by or around this run, now fixed:
+
+- Validation children rendered the active guidance in their system prompt, so both variants
+  included it and a candidate could pass only because the version it would replace was still
+  present. Validation runs now render no stored guidance.
+- A validation run that failed, was interrupted or timed out scored 0, so a failed baseline
+  could activate a candidate. The review now fails without a decision and cancels a run that
+  timed out.
+- Experiences cited by a `failed` proposal could never be reviewed again. They are eligible
+  for a later manual review. The failed automatic-trigger claim stays claimed.
+
+Only the CLI dispatch was run end to end. The gateway and TUI/desktop parent binding is covered
+by `tests/test_plugin_command_subagent_parent.py` with a stand-in handler. **No live model run**
+has exercised any of this, so it says nothing about real candidate quality or provider behaviour.
+Profile switching under multiplexing is also unverified. With `after_objective` and the default
+`minimum_experiences: 3`, labels before the third queue a review that records a `failed` trigger.
+
 Because the live reviewer produced no candidate, post-restart live guidance activation and
 live rollback remain unverified. See [TEST_REPORT.md](TEST_REPORT.md) for receipts and the
 remaining validation limit.

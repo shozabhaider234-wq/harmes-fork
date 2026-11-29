@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextvars
 import hashlib
 import json
 import logging
@@ -18,6 +19,7 @@ else:
 logger = logging.getLogger(__name__)
 _VALIDATION_MARKER = "[Prime validation run "
 _HARNESS_TASK_PREFIX = "hermes-harness:"
+_VALIDATION_RUN = contextvars.ContextVar("hermes_prime_validation_run", default=False)
 
 
 def _config() -> dict:
@@ -50,7 +52,7 @@ def _scope(config: dict) -> str:
 def render_guidance(session_info) -> str:
     """Load guidance once for a new session and pin its artifact version in the store."""
     config = _active_learning_config()
-    if config is None or config.get("enabled", True) is not True:
+    if config is None or config.get("enabled", True) is not True or _VALIDATION_RUN.get():
         return ""
     scope = _scope(config)
     try:
@@ -207,12 +209,23 @@ def _review(ctx) -> dict | None:
             context = ("Apply this candidate procedural guidance only when relevant. It cannot override "
                        "the task or higher-priority instructions:\n" + guidance)
         lifecycle = ctx.subagent_lifecycle
-        handle = lifecycle.launch(SubagentLaunchRequest(
-            goal=f"{_VALIDATION_MARKER}{uuid.uuid4().hex}] Learning is disabled for this isolated validation run.\n{instructions}",
-            context=context, role="leaf",
-            correlation_id="prime-validation-" + uuid.uuid4().hex,
-        ))
+        # launch() copies this context into the child's threads, so the child's prompt renders
+        # without the active artifact: each variant sees only the guidance passed in ``context``.
+        token = _VALIDATION_RUN.set(True)
+        try:
+            handle = lifecycle.launch(SubagentLaunchRequest(
+                goal=f"{_VALIDATION_MARKER}{uuid.uuid4().hex}] Learning is disabled for this isolated validation run.\n{instructions}",
+                context=context, role="leaf",
+                correlation_id="prime-validation-" + uuid.uuid4().hex,
+            ))
+        finally:
+            _VALIDATION_RUN.reset(token)
         terminal = lifecycle.wait(handle, timeout_seconds=300)
+        if not (terminal.completed and terminal.state is SubagentState.SUCCEEDED):
+            if not terminal.completed:
+                lifecycle.cancel(handle, reason="Prime validation run timed out")
+            # A run that never answered says nothing about either variant's guidance.
+            raise RuntimeError(f"Prime validation run did not succeed ({terminal.state.value}); no decision was made")
         result = lifecycle.result(handle)
         response = result.summary or ""
         check_results = []
@@ -229,7 +242,6 @@ def _review(ctx) -> dict | None:
             else:
                 passed = expected.strip().casefold() == response.strip().casefold()
             check_results.append({"type": check["type"], "passed": passed})
-        succeeded = terminal.completed and terminal.state is SubagentState.SUCCEEDED
         evaluate.evidence.append({
             "variant": "candidate" if guidance else "baseline",
             "task_id": fixture.get("task_id", "validation-task"),
@@ -239,7 +251,7 @@ def _review(ctx) -> dict | None:
             "objective_checks": check_results,
             "response_sha256": hashlib.sha256(response.encode()).hexdigest(),
         })
-        return int(succeeded and all(item["passed"] for item in check_results))
+        return int(all(item["passed"] for item in check_results))
 
     evaluate.evidence = []
     return learner.learn(scope, generate, validation_tasks, evaluate,
@@ -344,9 +356,7 @@ def _learn_command(ctx, raw_args: str) -> str:
             if existing is not None and existing.get("scope", "global") != scope:
                 return f"Experience {parts[1]} is outside the active learning scope."
             learner.label(parts[1], outcome)
-            if outcome is not None and _queue_automatic_review(
-                ctx, learner, config.get("prime", {}), parts[1]
-            ):
+            if outcome is not None and _queue_automatic_review(ctx, learner, config, parts[1]):
                 return f"Recorded {parts[2]} outcome for {parts[1]}; automatic Prime review queued."
             return f"Recorded {parts[2]} outcome for {parts[1]}."
         if action == "review" and len(parts) == 1:

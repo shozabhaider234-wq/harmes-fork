@@ -209,7 +209,7 @@ impl MemoryEntry {
         true
     }
 
-    fn refresh_search_text(&mut self) {
+    pub(crate) fn refresh_search_text(&mut self) {
         self.search_text = normalize_memory_search_text(&self.content, &self.tags);
     }
 }

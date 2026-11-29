@@ -96,7 +96,6 @@ def _wire_agent(agent, provider, session_id):
     agent._compact_initial_context_requested = True
     agent._compact_initial_context_extract_on_compaction = True
     agent._initial_context_token_budget = 800
-    agent._initial_context_allow_create = True
     agent._memory_enabled = True
     agent._user_profile_enabled = True
     agent._session_db.create_session(session_id, "cli", model="test/model")
@@ -264,10 +263,11 @@ def test_real_rust_memory_survives_hermes_compaction_rotation_and_resume(tmp_pat
 
         db.publish_compression_child = publish_with_event
         phase["name"] = "lineage_B_initial_context"
+        compaction_id = f"compression:{sid_a}:{db.get_active_message_watermark(sid_a)}"
         agent._compress_context(messages, "", approx_tokens=100_000, task_id="e2e", force=False)
         assert agent.session_id == sid_a
         assert db.get_initial_context_snapshot(sid_a)["snapshot_hash"] == snap_a["snapshot_hash"]
-        failed_publication_receipt = db.get_compaction_memory_extraction(f"compression:{sid_a}")
+        failed_publication_receipt = db.get_compaction_memory_extraction(compaction_id)
         assert failed_publication_receipt["status"] == "complete"
         assert failed_publication_receipt["result"]["stored"] == 1
 
@@ -284,7 +284,7 @@ def test_real_rust_memory_survives_hermes_compaction_rotation_and_resume(tmp_pat
         prompt_b_tokens = local_token_counter(agent._cached_system_prompt)
         assert DECISION.split(": ", 1)[1] in snap_b["context_text"]
         assert db.get_initial_context_snapshot(sid_a)["context_text"] == snap_a["context_text"]
-        extraction = db.get_compaction_memory_extraction(f"compression:{sid_a}")
+        extraction = db.get_compaction_memory_extraction(compaction_id)
         assert extraction["status"] == "complete" and extraction["result"]["stored"] == 1
 
         relevant = [event for event in events if event[0] in {
@@ -309,7 +309,7 @@ def test_real_rust_memory_survives_hermes_compaction_rotation_and_resume(tmp_pat
             assert len(found) == 1
             stored = found[0]
             assert stored["metadata"]["source_session_id"] == sid_a
-            assert stored["metadata"]["compaction_id"] == f"compression:{sid_a}"
+            assert stored["metadata"]["compaction_id"] == compaction_id
             assert stored["session_id"] == sid_a and stored["source_ref"]
             retrieved = client.retrieve("PROJECT_DECISION_E2E_001 SQLite HNSW metadata index", k=5,
                                         scope=scope, mode="hybrid")
@@ -350,7 +350,6 @@ def test_real_rust_memory_survives_hermes_compaction_rotation_and_resume(tmp_pat
             quiet_mode=True, session_db=db, session_id=sid_b, skip_context_files=True, skip_memory=True,
         )
         _wire_agent(resumed, provider2, sid_b)
-        resumed._initial_context_allow_create = False
         resumed._initial_context_token_counter = lambda value: (len(value) + 3) // 4
         phase["name"] = "lineage_B_resume"
         resume_started = time.monotonic()
@@ -361,7 +360,7 @@ def test_real_rust_memory_survives_hermes_compaction_rotation_and_resume(tmp_pat
         assert snap_b_resumed["context_text"] == snap_b["context_text"]
         assert snap_b_resumed["snapshot_hash"] == snap_b["snapshot_hash"]
         assert resumed_prompt.count(snap_b["context_text"]) == 1
-        assert db.get_compaction_memory_extraction(f"compression:{sid_a}")["result"]["stored"] == 1
+        assert db.get_compaction_memory_extraction(compaction_id)["result"]["stored"] == 1
         from agent.context_compressor import is_compaction_summary_message
         assert any(is_compaction_summary_message(row) for row in db.get_messages_as_conversation(sid_b))
         with MemdClient(tcp_address=("127.0.0.1", daemon.port), timeout=10) as client:
@@ -388,11 +387,22 @@ def test_real_rust_memory_survives_hermes_compaction_rotation_and_resume(tmp_pat
             [{"role": "user", "content": "Decision: Offline recovery probe is isolated from project memory."}],
             sid_b,
         )
-        assert outage_retry["reused"] is True and outage_retry["status"] == "incomplete"
+        assert outage_retry["compaction_id"] == outage["compaction_id"]
+        assert outage_retry["status"] == "complete" and outage_retry["stored"] == 1
+
+        # The real store refuses a write over the configured limit; the run records it and carries on.
+        config["memory"].update(memory_char_limit=1, user_char_limit=1)
+        (home / "config.yaml").write_text(json.dumps(config), encoding="utf-8")
+        db.append_message(sid_b, "user", "next compaction")
+        full = extract_before_child_context(
+            resumed, [{"role": "user", "content": "Decision: Capacity probe cannot fit."}], sid_b)
+        assert full["status"] == "incomplete" and full["stored"] == 0
+        assert [row["category"] for row in full["skipped"]] == ["decision"]
 
         with MemdClient(tcp_address=("127.0.0.1", daemon.port), timeout=10) as client:
             rows_after_restart = client.inventory(scope)
             assert sum("PROJECT_DECISION_E2E_001" in row.get("content", "") for row in rows_after_restart) == 1
+            assert sum("Offline recovery probe" in row.get("content", "") for row in rows_after_restart) == 1
             phase["name"] = "dynamic_recall"
             dynamic_packages = []
             dynamic_latencies = []
@@ -406,10 +416,10 @@ def test_real_rust_memory_survives_hermes_compaction_rotation_and_resume(tmp_pat
             assert "PROJECT_DECISION_E2E_001" in dynamic.text
             assert dynamic.token_count <= dynamic.token_budget
 
-        # Retry the same extraction boundary: its durable receipt prevents another write.
+        # Extracting the ended parent again writes nothing: a reused record or exact dedupe.
         before_retry = len(rows_after_restart)
         retry = extract_before_child_context(resumed, messages, sid_a)
-        assert retry["reused"] is True
+        assert retry.get("reused") or retry["stored"] == 0
         with MemdClient(tcp_address=("127.0.0.1", daemon.port), timeout=10) as client:
             assert len(client.inventory(scope)) == before_retry
         assert db.get_initial_context_snapshot(sid_b)["snapshot_hash"] == snap_b["snapshot_hash"]

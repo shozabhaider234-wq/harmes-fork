@@ -407,9 +407,10 @@ class _MoveBatch:
             except Exception as exc:
                 self._errors[sid] = exc
                 continue
-            if dst_db.count_messages_all(sid) < len(payload["messages"]):
-                logger.warning("repair-profiles: %s copied into %s with fewer messages than the source; "
-                               "source row kept", sid, self.dst.profile)
+            short = dst_db.short_moved_tables(payload)
+            if short:
+                logger.warning("repair-profiles: %s copied into %s without every source row in %s; "
+                               "source row kept", sid, self.dst.profile, ", ".join(short))
                 result[sid] = {"copied_incomplete": 1}
                 continue
             result[sid] = {outcome: 1}

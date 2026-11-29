@@ -119,7 +119,7 @@ def test_snapshot_guidance_preserves_freshness_and_provenance_retrieval():
     query_description = provider.get_tool_schemas()[0]["parameters"]["properties"]["query"]["description"].casefold()
 
     assert "answer from them when sufficient" in description
-    assert "snapshots are frozen at lineage creation" in description
+    assert "snapshots are frozen when created" in description
     assert "latest/current/changed facts" in description
     assert "conflicting" in description and "provenance" in description
     assert "check the conversation, snapshot, and prior results first" in description
@@ -146,12 +146,9 @@ def test_snapshot_creation_is_idempotent_and_uses_persisted_winner():
         def get_initial_context_snapshot(self, _session_id):
             return self.row
 
-        def store_initial_context_snapshot(self, _session_id, candidate):
+        def store_initial_context_snapshot(self, _session_id, candidate, _diagnostics=None):
             self.row = self.row or candidate
             return self.row
-
-        def store_initial_context_diagnostics(self, *_args):
-            pass
 
         def get_initial_context_snapshot(self, _session_id):
             return self.row
@@ -182,12 +179,9 @@ def test_a_new_lineage_mints_a_separate_snapshot():
         def get_initial_context_snapshot(self, session_id):
             return self.rows.get(session_id)
 
-        def store_initial_context_snapshot(self, session_id, candidate):
+        def store_initial_context_snapshot(self, session_id, candidate, _diagnostics=None):
             self.rows.setdefault(session_id, candidate)
             return self.rows[session_id]
-
-        def store_initial_context_diagnostics(self, *_args):
-            pass
 
         def get_initial_context_snapshot(self, session_id):
             return self.rows.get(session_id)
@@ -211,25 +205,146 @@ def test_a_new_lineage_mints_a_separate_snapshot():
     assert first == "snapshot-1" and second == "snapshot-2"
 
 
-def test_resume_without_snapshot_fails_closed_instead_of_regenerating():
-    class DB:
-        def get_initial_context_snapshot(self, _session_id):
-            return None
+NOTICE = (
+    "COMPACT MEMORY SNAPSHOT: unavailable.\n"
+    "This does not mean a fact was never recorded. If you need historical information that is not in this "
+    "conversation, use `memd_memory.recall`. If recall fails, say that memory is unavailable. Do not guess."
+)
+NOTICE_WITHOUT_RECALL = (
+    "COMPACT MEMORY SNAPSHOT: unavailable.\nThis does not mean a fact was never recorded. Do not guess."
+)
 
-    class Provider:
-        calls = 0
+
+def _receipt(**extra):
+    return {"token_count": 2, "selected_memory_ids": [], "generation_method": "fake", **extra}
+
+
+class _Provider:
+    def __init__(self, text="saved snapshot", error=None):
+        self.text, self.error, self.calls = text, error, 0
+
+    def build_initial_context(self, **_kwargs):
+        self.calls += 1
+        if self.error:
+            raise self.error
+        return self.text, _receipt()
+
+
+def _snapshot_agent(db, session_id, provider, tools=("memd_memory",)):
+    manager = type("Manager", (), {"get_provider": lambda _self, _name: provider})()
+    agent = type("Agent", (), {})()
+    agent.__dict__.update(
+        session_id=session_id, _session_db=db, _memory_manager=manager if provider else None,
+        _compact_initial_context_requested=True, _memd_selected=True, _initial_context_token_budget=800,
+        valid_tool_names=set(tools), _memory_enabled=True, _user_profile_enabled=True,
+        _memory_store=type("Store", (), {"format_for_system_prompt": lambda _self, kind: f"FULL {kind}"})(),
+        warnings=[])
+    agent._emit_warning = agent.warnings.append
+    return agent
+
+
+def test_an_unusable_snapshot_yields_only_the_notice_and_saves_nothing(tmp_path):
+    from hermes_state import SessionDB
+
+    db = SessionDB(db_path=tmp_path / "state.db")
+    try:
+        db.create_session("s", "cli")
+        agent = _snapshot_agent(db, "s", _Provider(error=OSError("memd is down")))
+        for _ in range(2):
+            assert _compact_initial_context_part(agent) == [NOTICE]
+        assert _memory_parts(agent) == []
+        assert len(agent.warnings) == 1 and "memd is down" in agent.warnings[0]
+        # memd.json missing or invalid: no provider loaded, no recall tool to point at.
+        unloaded = _snapshot_agent(db, "s", None, tools=())
+        assert _compact_initial_context_part(unloaded) == [NOTICE_WITHOUT_RECALL]
+        assert db.get_initial_context_snapshot("s") is None
+
+        # A check-only rebuild creates nothing; the next real one does, and the saved row then serves outages.
+        working = _Provider()
+        checker = _snapshot_agent(db, "s", working)
+        assert _compact_initial_context_part(checker, create_snapshot=False) == [NOTICE]
+        assert working.calls == 0 and db.get_initial_context_snapshot("s") is None
+        assert _compact_initial_context_part(_snapshot_agent(db, "s", working)) == ["saved snapshot"]
+        assert _compact_initial_context_part(unloaded) == ["saved snapshot"]
+
+        # An existing entry is never replaced, not even an invalid one.
+        db._execute_write(lambda conn: conn.execute(
+            "UPDATE initial_context_snapshots SET snapshot_hash = 'corrupt' WHERE session_id = 's'"))
+        rebuilder = _Provider("replacement")
+        assert _compact_initial_context_part(_snapshot_agent(db, "s", rebuilder)) == [NOTICE]
+        assert rebuilder.calls == 0
+        assert db.get_initial_context_snapshot("s")["context_text"] == "saved snapshot"
+    finally:
+        db.close()
+
+
+def test_concurrent_builders_all_use_the_persisted_snapshot_and_its_diagnostics(tmp_path):
+    import hashlib
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier, Event
+
+    from hermes_state import SessionDB
+
+    db = SessionDB(db_path=tmp_path / "state.db")
+    barrier = Barrier(2)
+    loser_reported = Event()
+
+    class Racer:
+        def __init__(self, name, selected):
+            self.name, self.selected = name, selected
 
         def build_initial_context(self, **_kwargs):
-            self.calls += 1
-            return "unexpected", {"token_count": 2, "selected_memory_ids": [],
-                                  "generation_method": "fake"}
+            barrier.wait(timeout=10)
+            return self.name, _receipt(selected_count=self.selected, token_count_method=self.name)
 
-    provider = Provider()
-    agent = type("Agent", (), {"session_id": "resumed", "_session_db": DB(),
-                               "_initial_context_allow_create": False})()
-    with pytest.raises(RuntimeError, match="existing session lineage"):
-        load_or_create(agent, provider)
-    assert provider.calls == 0
+    # If diagnostics are a separate write, let the builder that lost the snapshot insert write them first.
+    real_diagnostics = getattr(db, "store_initial_context_diagnostics")
+
+    def _loser_first(session_id, diagnostics):
+        winner = db.get_initial_context_snapshot(session_id)["context_text"]
+        if diagnostics["token_count_method"] == winner:
+            loser_reported.wait(timeout=10)
+        real_diagnostics(session_id, diagnostics)
+        loser_reported.set()
+
+    db.store_initial_context_diagnostics = _loser_first
+    try:
+        db.create_session("race", "cli")
+        agents = [_snapshot_agent(db, "race", None) for _ in range(2)]
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            texts = [text for text, _ in pool.map(load_or_create, agents, (Racer("A", 1), Racer("B", 2)))]
+        stored = db.get_initial_context_snapshot("race")
+        assert texts == [stored["context_text"]] * 2
+        assert stored["token_count_method"] == stored["context_text"]
+        assert stored["selected_memory_count"] == {"A": 1, "B": 2}[stored["context_text"]]
+        assert stored["snapshot_hash"] == hashlib.sha256(stored["context_text"].encode()).hexdigest()
+    finally:
+        db.close()
+
+
+@pytest.mark.parametrize("same_profile", [True, False])
+def test_failed_memory_reload_keeps_only_this_profiles_memory(tmp_path, monkeypatch, same_profile):
+    from agent.system_prompt import invalidate_system_prompt
+    from tools.memory_tool_store import MemoryStore
+
+    class Unreachable(MemoryStore):
+        home = tmp_path / "profile-a"
+
+        def _read_file(self, _path):
+            raise OSError("memd is down")
+
+    store = Unreachable()
+    store._system_prompt_snapshot["memory"] = "last loaded"
+    monkeypatch.setenv("HERMES_HOME", str(store.home if same_profile else tmp_path / "profile-b"))
+    warnings = []
+    agent = type("Agent", (), {})()
+    agent.__dict__.update(_memory_store=store, _session_db=None, _emit_warning=warnings.append)
+
+    invalidate_system_prompt(agent)
+    invalidate_system_prompt(agent)
+
+    assert store.format_for_system_prompt("memory") == ("last loaded" if same_profile else None)
+    assert len(warnings) == 1
 
 
 def test_compaction_extraction_is_explicit_idempotent_and_ignores_untrusted_roles():
@@ -238,6 +353,9 @@ def test_compaction_extraction_is_explicit_idempotent_and_ignores_untrusted_role
     class DB:
         claimed = set()
         receipts = {}
+
+        def get_active_message_watermark(self, _session):
+            return 7
 
         def begin_compaction_memory_extraction(self, key, _session):
             if key in self.claimed:
@@ -285,6 +403,9 @@ def test_compaction_extraction_failure_is_recorded_and_does_not_raise():
     from agent.compaction_memory_extraction import extract_before_child_context
 
     class DB:
+        def get_active_message_watermark(self, _session):
+            return 7
+
         def begin_compaction_memory_extraction(self, *_args):
             return True
 
@@ -317,12 +438,12 @@ def test_compaction_learning_changes_only_the_new_lineage_snapshot():
         def get_initial_context_snapshot(self, key):
             return self.snapshots.get(key)
 
-        def store_initial_context_snapshot(self, key, value):
+        def store_initial_context_snapshot(self, key, value, _diagnostics=None):
             self.snapshots.setdefault(key, value)
             return self.snapshots[key]
 
-        def store_initial_context_diagnostics(self, *_args):
-            pass
+        def get_active_message_watermark(self, _session):
+            return 7
 
         def begin_compaction_memory_extraction(self, key, _session):
             if key in self.claims:
@@ -386,7 +507,7 @@ def test_compact_mode_replaces_both_legacy_snapshot_blocks(monkeypatch):
             }
 
     provider = Provider()
-    monkeypatch.setattr(compact_initial_context, "load_or_create", lambda _agent, _provider: (
+    monkeypatch.setattr(compact_initial_context, "load_or_create", lambda *_args: (
         "Selected durable facts", {"snapshot_hash": "h"}
     ))
     agent = type("Agent", (), {
@@ -397,7 +518,6 @@ def test_compact_mode_replaces_both_legacy_snapshot_blocks(monkeypatch):
         "_user_profile_enabled": True,
     })()
     blocks = _compact_initial_context_part(agent)
-    agent._compact_initial_context_provider = provider
     assert len(blocks) == 1 and "Selected durable facts" in blocks[0]
     assert _memory_parts(agent) == []
     assert "FULL memory" not in "\n".join(blocks)

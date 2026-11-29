@@ -1372,6 +1372,8 @@ def _init_memory(agent, _agent_cfg, skip_memory, platform, memory_manager=None):
 
     # External memory provider plugin (one at a time, alongside built-in): memory.provider.
     agent._memory_manager = None
+    # True once this agent is meant to use hermes-memd, whether or not it then loads.
+    agent._memd_selected = False
     if memory_manager is not None and not skip_memory:
         # A caller that rebuilds the agent per turn (gateway api_server) hands back the session's
         # already-initialized manager: providers keep their prefetch/retain state across turns instead
@@ -1384,6 +1386,7 @@ def _init_memory(agent, _agent_cfg, skip_memory, platform, memory_manager=None):
     ):
         try:
             _mem_provider_name = mem_config.get("provider", "") if mem_config else ""
+            agent._memd_selected = _mem_provider_name == "hermes-memd"
             if not is_core_memory_provider(_mem_provider_name):
                 from agent.memory_manager import MemoryManager as _MemoryManager
                 from plugins.memory import load_memory_provider as _load_mem

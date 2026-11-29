@@ -1119,7 +1119,9 @@ class GatewayInboundMixin:
                     _plugin_context = build_session_context(source, self.config)
                     _plugin_context.session_key = self._session_key_for_source(source)
                     user_args = event.get_command_args().strip()
-                    with self._session_env_scope(_plugin_context):
+                    from agent.subagent_lifecycle import bind_subagent_parent
+                    _parent = self._resident_agent_for(_plugin_context.session_key)
+                    with self._session_env_scope(_plugin_context), bind_subagent_parent(_parent):
                         if asyncio.iscoroutinefunction(plugin_handler):
                             result = await plugin_handler(user_args)
                         else:

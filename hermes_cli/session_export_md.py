@@ -183,7 +183,8 @@ def redact_session_data(session: dict[str, Any]) -> dict[str, Any]:
             return {k: _clean(v) for k, v in value.items()}
         return value
 
-    return {**session, **{k: _clean(session[k]) for k in ("messages", "segments") if session.get(k) is not None}}
+    cleaned = ("messages", "segments", "dependents")
+    return {**session, **{k: _clean(session[k]) for k in cleaned if session.get(k) is not None}}
 
 
 def _export_dir(output_dir: Path | str) -> Path:

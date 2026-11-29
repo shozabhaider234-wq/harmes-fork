@@ -1,12 +1,14 @@
 """Durable review scheduling contracts; no network or paid models."""
 import contextvars
 import json
+import sqlite3
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 
 import pytest
 
-from agent.review_jobs import LEASE_SECONDS, ReviewJobs
+from agent.review_jobs import LEASE_SECONDS, TERMINAL, ReviewJobs
 from agent.review_scheduler import ReviewScheduler, retryable_error, runtime_scope, scheduling_mode
 
 
@@ -444,3 +446,77 @@ def test_job_deduplication_ignores_runtime_process_identity(jobs):
     second = jobs.enqueue(*args, {"provider": "custom:main", "model": "model", "runtime_owner": "after-restart"}, {}, "idle")
     assert first == second
     assert json.loads(jobs.get(second, snapshot=True)["route"])["runtime_owner"] == "before-restart"
+
+
+def test_transcript_is_stored_only_while_a_job_can_still_run(jobs):
+    """HER-25: snapshot present <=> status not terminal, down to the file's bytes, old installs included."""
+    config = {"max_retries": 1, "max_concurrency": 3}
+    ids = {name: enqueue(jobs, session=name, content=f"canary-{name}" * 500, config=config)
+           for name in ("done", "failed", "retrying")}
+    for name, error in (("done", None), ("failed", "auth"), ("retrying", "timeout")):
+        assert jobs.claim(name) == ids[name]
+        jobs.finish(ids[name], name, error=error, transient=name == "retrying")
+
+    def check(queue):
+        for name, job_id in ids.items():
+            row = queue.get(job_id, snapshot=True)
+            live = row["status"] not in TERMINAL
+            assert bool(row["snapshot"]) == live, name
+            assert (f"canary-{name}".encode() in queue.path.read_bytes()) == live, name
+
+    check(jobs)
+    assert enqueue(jobs, session="done", content="canary-done" * 500, config=config) == ids["done"]  # still deduped
+    # An existing install: terminal rows that kept their transcript, written without secure_delete.
+    with closing(sqlite3.connect(jobs.path)) as db, db:
+        for name in ("done", "failed"):
+            db.execute("UPDATE review_jobs SET snapshot=? WHERE id=?", (f"canary-{name}" * 500, ids[name]))
+    check(ReviewJobs(jobs.home))
+
+
+@pytest.mark.parametrize("delete", [
+    lambda db: db.delete_session("doomed"),
+    lambda db: db.delete_sessions(["doomed"]),
+    lambda db: db.prune_sessions(older_than_days=None),
+    lambda db: db.delete_moved_session("doomed"),
+], ids=["delete", "bulk-delete", "prune", "profile-move"])
+def test_review_jobs_do_not_outlive_their_session(scheduler, tmp_path, monkeypatch, delete):
+    """HER-25: every path that removes a session removes its queued transcripts and stops its worker."""
+    import agent.background_review as review
+    from hermes_state import SessionDB
+
+    started, stopped = threading.Event(), threading.Event()
+
+    def spawn(parent, snapshot, *, review_run, **kwargs):
+        def target():
+            started.set()
+            if review_run.cancel_requested.wait(5):
+                stopped.set()
+        return target, "prompt"
+
+    monkeypatch.setattr(review, "spawn_background_review_thread", spawn)
+    monkeypatch.setattr(review, "load_background_review_settings", lambda: (True, {}))
+    db = SessionDB(tmp_path / "state.db")
+    try:
+        agent = FakeAgent()
+        agent._session_db = db
+        ids = {}
+        for name in ("doomed", "kept"):
+            db.create_session(name, "cli")
+            agent.session_id = name
+            ids[name] = scheduler.enqueue(agent, [{"role": "user", "content": f"canary-{name}" * 500}],
+                                          task_cfg={"scheduling_mode": "concurrent"})
+        db.end_session("doomed", "done")
+        scheduler.tick()
+        assert started.wait(5)
+        jobs = scheduler._profile(agent).jobs
+        future = scheduler._active[jobs.key, ids["doomed"]][0]
+        assert delete(db)
+        assert jobs.get(ids["doomed"]) is None
+        assert not jobs.owned(ids["doomed"], scheduler.owner)
+        assert b"canary-doomed" not in jobs.path.read_bytes()
+        assert jobs.get(ids["kept"]) is not None
+        scheduler.tick()
+        future.result(timeout=10)
+        assert stopped.is_set()
+    finally:
+        db.close()
