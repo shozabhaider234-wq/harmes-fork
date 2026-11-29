@@ -17,6 +17,8 @@ records, ownership mismatches, duplicate IDs/content and embedding/storage error
 return structured errors. IDs outside the inventory cannot be overwritten.
 Existing IDs retain creation timestamps; edited content is normalized/re-embedded
 in Rust, and updates receive a new timestamp. Unchanged records retain embeddings.
+Inserted records keep their supplied timestamps, and supersession links are checked
+after the whole batch, so a record may point at one inserted later in it.
 Deletes remove row/vector/FTS data atomically. Embedding failure or any batch error
 leaves the inventory unchanged. MockEngine deliberately reports unsupported.
 

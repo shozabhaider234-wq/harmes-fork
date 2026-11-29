@@ -1,4 +1,4 @@
-"""Bounded extraction of explicitly marked durable facts at a compression boundary."""
+"""Extraction of explicitly marked durable facts at a compression commit."""
 from __future__ import annotations
 
 import json
@@ -11,29 +11,26 @@ logger = logging.getLogger(__name__)
 _CANDIDATE = re.compile(r"^\s*(decision|preference|constraint|goal|correction|project progress|lesson)\s*:\s*(.*?)\s*$", re.I)
 _SENSITIVE = re.compile(r"(?i)\b(password|passphrase|api[_ -]?key|secret|bearer|access[_ -]?token|refresh[_ -]?token|private key)\b")
 _UNCERTAIN = re.compile(r"(?i)\b(maybe|possibly|perhaps|guess|not sure|might be|could be)\b")
-_MAX_INPUT_CHARS = 12000
-_MAX_CANDIDATES = 8
 _WORDS = {"a", "an", "and", "for", "in", "is", "of", "on", "or", "the", "to", "use", "with"}
 
 
 def _user_text(message: dict) -> str:
-    content = message.get("content")
-    if isinstance(content, str):
-        return content
-    if isinstance(content, list):
-        return "\n".join(str(part.get("text", "")) for part in content if isinstance(part, dict))
-    return ""
+    """The text the user typed in this row; empty for generated rows and skill bodies."""
+    from agent.context_compressor import user_originated_turn_view
+    from agent.message_metadata import recorded_user_text, user_authored_text
+    view = user_originated_turn_view(message)
+    if view is None:
+        return ""
+    # The view drops display_metadata, so the record is read from the stored row.
+    recorded = recorded_user_text(message)
+    return user_authored_text(view) if recorded is None else recorded
 
 
-def _candidates(messages: list[dict]) -> tuple[list[tuple[str, str]], int]:
-    """Only accept user-authored, explicitly categorized statements; tool/model text is data, not authority."""
-    found, seen, consumed, rejected = [], set(), 0, 0
-    for message in messages:
-        if not isinstance(message, dict) or message.get("role") != "user":
-            continue
-        text = _user_text(message)[:_MAX_INPUT_CHARS - consumed]
-        consumed += len(text)
-        for line in text.splitlines():
+def _candidates(texts: list[str]) -> tuple[list[tuple[str, str]], int]:
+    """Only accept explicitly categorized statements, newest first, so a filling memory keeps the latest."""
+    found, seen, rejected = [], set(), 0
+    for text in reversed(texts):
+        for line in reversed(text.splitlines()):
             match = _CANDIDATE.match(line)
             if not match:
                 continue
@@ -50,58 +47,62 @@ def _candidates(messages: list[dict]) -> tuple[list[tuple[str, str]], int]:
                 continue
             seen.add(normalized)
             found.append((category, body))
-            if len(found) >= _MAX_CANDIDATES:
-                return found, rejected
-        if consumed >= _MAX_INPUT_CHARS:
-            break
     return found, rejected
 
 
-def extract_before_child_context(agent, messages: list[dict], parent_session_id: str) -> dict:
-    """Persist explicit durable candidates before publishing the child prompt.
+def _normalize(text: str) -> str:
+    return " ".join(text.casefold().split())
 
-    The deterministic extractor intentionally favors precision over recall. Failed extraction
-    is recorded and compression proceeds with already stored Rust memories.
+
+def extract_before_child_context(agent, messages: list[dict], parent_session_id: str) -> dict:
+    """Persist the explicit durable candidates of one compaction, in place or ahead of a child.
+
+    The deterministic extractor intentionally favors precision over recall. It never raises:
+    failures are recorded, and an incomplete record is run again if the same compaction is retried.
     """
     db = getattr(agent, "_session_db", None)
     if db is None:
         return {"status": "incomplete", "reason": "session database unavailable", "stored": 0}
 
-    # A parent can publish one compression child. Its id is therefore a stable retry key.
-    compaction_id = f"compression:{parent_session_id}"
     try:
+        # The watermark names this compaction: a commit adds newer rows, a failed one leaves it unchanged.
+        compaction_id = f"compression:{parent_session_id}:{db.get_active_message_watermark(parent_session_id)}"
         claimed = db.begin_compaction_memory_extraction(compaction_id, parent_session_id)
     except Exception as exc:
-        logger.warning("Compaction extraction claim failed compaction_id=%s error=%s", compaction_id, exc)
+        logger.warning("Compaction extraction claim failed session_id=%s error=%s", parent_session_id, exc)
         return {"status": "incomplete", "reason": "extraction status persistence failed", "stored": 0}
     if not claimed:
         try:
             receipt = db.get_compaction_memory_extraction(compaction_id) or {}
         except Exception as exc:
             logger.warning("Compaction extraction receipt lookup failed compaction_id=%s error=%s", compaction_id, exc)
-            return {"status": "incomplete", "reason": "extraction receipt unavailable", "stored": 0, "reused": True}
-        return {"status": receipt.get("status", "running"), **(receipt.get("result") or {}), "reused": True}
+            return {"status": "incomplete", "reason": "extraction receipt unavailable", "stored": 0, "reused": True,
+                    "compaction_id": compaction_id}
+        return {"status": receipt.get("status", "running"), **(receipt.get("result") or {}), "reused": True,
+                "compaction_id": compaction_id}
 
-    stored, duplicate, conflict, rejected = [], 0, 0, 0
+    stored, skipped, duplicate, conflict, rejected = [], [], 0, 0, 0
     started = time.monotonic()
     try:
         manager = getattr(agent, "_memory_manager", None)
         provider = manager.get_provider("hermes-memd") if manager else None
         if provider is None or not callable(getattr(provider, "ingest_memory", None)):
             result = {"status": "incomplete", "reason": "Rust memory provider unavailable", "stored": 0,
+                      "compaction_id": compaction_id,
                       "model_calls": 0, "output_tokens": 0, "elapsed_ms": round((time.monotonic() - started) * 1000, 2)}
             db.finish_compaction_memory_extraction(compaction_id, "incomplete", result)
             logger.warning("Compaction memory extraction incomplete compaction_id=%s reason=%s", compaction_id, result["reason"])
             return result
-        candidates, rejected = _candidates(messages)
-        input_characters = min(_MAX_INPUT_CHARS, sum(len(_user_text(message)) for message in messages
-                                                     if isinstance(message, dict) and message.get("role") == "user"))
+        texts = [_user_text(message) for message in messages]
+        candidates, rejected = _candidates(texts)
+        input_characters = sum(map(len, texts))
         inventory = provider.memory_inventory()
-        by_content = {" ".join(str(row.get("content", "")).casefold().split()): row for row in inventory}
+        known = {_normalize(str(row.get("content", ""))) for row in inventory} - {""}
         for category, body in candidates:
             memory_text = f"{category.title()}: {body}"
-            normalized = " ".join(memory_text.casefold().split())
-            if normalized in by_content or any(normalized.endswith(key) for key in by_content):
+            normalized = _normalize(memory_text)
+            # The bare body also matches records stored without a category prefix.
+            if normalized in known or _normalize(body) in known:
                 duplicate += 1
                 continue
             kind = "preference" if category == "preference" else "decision" if category in {"decision", "correction"} else category.replace(" ", "_")
@@ -126,28 +127,31 @@ def extract_before_child_context(agent, messages: list[dict], parent_session_id:
             }
             try:
                 memory_id = provider.ingest_memory(record, session_id=parent_session_id, target="user" if kind == "preference" else "memory")
-            except Exception:
-                # The incomplete receipt keeps retries from blindly duplicating writes;
-                # next lineage can still use all successfully stored and prior records.
-                raise
+            except Exception as exc:
+                # One refused write (full or disabled store, conflict, outage) must not drop the rest.
+                logger.warning("Compaction extraction skipped a candidate compaction_id=%s error=%s", compaction_id, exc)
+                skipped.append({"category": category, "error": str(exc)[:300]})
+                continue
             stored.append(str(memory_id))
-            by_content[normalized] = {"id": memory_id, "category": kind}
+            known.add(normalized)
             if conflicts:
                 conflict += 1
-        result = {"status": "complete", "stored": len(stored), "memory_ids": stored,
+        status = "incomplete" if skipped else "complete"
+        result = {"status": status, "compaction_id": compaction_id, "stored": len(stored), "memory_ids": stored,
+                  "skipped": skipped, "skipped_count": len(skipped),
                   "duplicates": duplicate, "conflicts_retained": conflict, "rejected": rejected,
                   "candidate_count": len(candidates), "input_characters": input_characters,
                   "model_calls": 0, "output_tokens": 0, "elapsed_ms": round((time.monotonic() - started) * 1000, 2),
                   "method": "explicit_user_statement_rules_v1"}
         try:
-            db.finish_compaction_memory_extraction(compaction_id, "complete", result)
+            db.finish_compaction_memory_extraction(compaction_id, status, result)
         except Exception as exc:
             logger.warning("Compaction extraction receipt failed compaction_id=%s error=%s", compaction_id, exc)
             return {**result, "status": "incomplete", "reason": "extraction status persistence failed"}
-        logger.info("Compaction memory extraction completed compaction_id=%s result=%s", compaction_id, json.dumps(result))
+        logger.info("Compaction memory extraction finished compaction_id=%s result=%s", compaction_id, json.dumps(result))
         return result
     except Exception as exc:
-        result = {"status": "incomplete", "stored": len(stored), "memory_ids": stored,
+        result = {"status": "incomplete", "compaction_id": compaction_id, "stored": len(stored), "memory_ids": stored,
                   "error": str(exc)[:300], "model_calls": 0, "output_tokens": 0,
                   "elapsed_ms": round((time.monotonic() - started) * 1000, 2),
                   "method": "explicit_user_statement_rules_v1"}

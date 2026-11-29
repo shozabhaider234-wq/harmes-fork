@@ -339,6 +339,7 @@ impl SqliteStore {
             .to_lowercase();
         let mut db = self.db()?;
         let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        Self::validate_supersession(&tx, record)?;
         let id = self.save_in_transaction(&tx, record, embedding, require_existing, &normalized)?;
         tx.commit()?;
         Ok(id)
@@ -358,7 +359,6 @@ impl SqliteStore {
                 std::io::Error::new(std::io::ErrorKind::NotFound, "memory does not exist").into(),
             );
         }
-        Self::validate_supersession(tx, record)?;
         let agent = record.agent_id.as_deref().unwrap_or("");
         let duplicate: Option<String> = tx.query_row("SELECT id FROM memories WHERE namespace=?1 AND access_scope=?2 AND agent_id=?3 AND kind=?4 AND normalized_text=?5 AND id<>?6",
             params![record.namespace, record.access_scope, agent, kind_name(record.kind), normalized, record.entry.id], |r| r.get(0)).optional()?;
@@ -476,10 +476,13 @@ impl SqliteStore {
             let previous = expected.iter().find(|old| old.entry.id == record.entry.id);
             if previous.map(serde_json::to_value).transpose()? != Some(serde_json::to_value(record)?) {
                 let mut record = record.clone();
-                record.entry.set_content(record.entry.content().to_owned());
                 if let Some(old) = previous {
+                    record.entry.set_content(record.entry.content().to_owned());
                     record.entry.created_at = old.entry.created_at;
                     record.entry.updated_at = Utc::now();
+                } else {
+                    // Inserted records keep their timestamps, so a copy between stores is exact.
+                    record.entry.refresh_search_text();
                 }
                 let embedding = provider.embed_passage(record.entry.content())?;
                 self.check_embedding(&embedding)?;
@@ -509,11 +512,15 @@ impl SqliteStore {
                 tx.execute("UPDATE memories SET normalized_text=char(0)||id WHERE id=?1", [&old.entry.id])?;
             }
         }
-        for (record, embedding) in prepared {
+        for (record, embedding) in &prepared {
             let normalized = record.entry.content().split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase();
-            if self.save_in_transaction(&tx, &record, &embedding, false, &normalized)? != record.entry.id {
+            if self.save_in_transaction(&tx, record, embedding, false, &normalized)? != record.entry.id {
                 return Err(invalid("batch contains duplicate normalized content"));
             }
+        }
+        // Checked against the finished batch, so a record may point at one inserted after it.
+        for (record, _) in &prepared {
+            Self::validate_supersession(&tx, record)?;
         }
         tx.commit()?;
         Ok(true)

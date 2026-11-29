@@ -19,7 +19,7 @@ from contextlib import ExitStack
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
-from agent.review_jobs import ReviewJobs
+from agent.review_jobs import QUEUE_FILE, ReviewJobs
 
 logger = logging.getLogger(__name__)
 WORKERS = 8
@@ -58,6 +58,22 @@ def _provider_identity(agent):
                                      config_provider=getattr(agent, "requested_provider", None)) or agent.provider
 
 
+def _owning_home(agent):
+    """The profile home that owns *agent*'s session store, hence its review queue."""
+    from pathlib import Path
+    from hermes_constants import get_hermes_home
+
+    db = getattr(agent, "_session_db", None)
+    return Path(db.db_path).parent if db is not None else Path(get_hermes_home())
+
+
+def _cancel_run(run):
+    review_agent = run.cancel()
+    if review_agent is not None:
+        from agent.background_review import _interrupt_background_review
+        _interrupt_background_review(review_agent)
+
+
 @dataclass
 class _Profile:
     jobs: ReviewJobs
@@ -79,11 +95,9 @@ class ReviewScheduler:
         self._closed = False
 
     def _profile(self, agent):
-        from hermes_constants import get_hermes_home, hermes_home_key
-        from pathlib import Path
+        from hermes_constants import hermes_home_key
 
-        db = getattr(agent, "_session_db", None)
-        home = Path(db.db_path).parent if db is not None else Path(get_hermes_home())
+        home = _owning_home(agent)
         key = hermes_home_key(home)
         with self._lock:
             if key not in self._profiles:
@@ -102,8 +116,7 @@ class ReviewScheduler:
 
     def attach(self, agent):
         """Recover an existing profile queue at startup without creating work on fresh installs."""
-        from hermes_constants import get_hermes_home
-        if (get_hermes_home() / "review_queue.sqlite3").is_file():
+        if (_owning_home(agent) / QUEUE_FILE).is_file():
             profile = self._profile(agent)
             if profile.jobs.count():
                 self._ensure_thread()
@@ -131,10 +144,7 @@ class ReviewScheduler:
             profile.jobs.foreground(self.owner, profile.foreground)
             for (key, job_id), (_, run, job_scope, mode) in self._active.items():
                 if key == profile.jobs.key and mode != "concurrent" and not run.request_done.is_set():
-                    review_agent = run.cancel()
-                    if review_agent is not None:
-                        from agent.background_review import _interrupt_background_review
-                        _interrupt_background_review(review_agent)
+                    _cancel_run(run)
                     profile.jobs.event("preempted", job_id)
         self._ensure_thread()
         return profile, scope
@@ -170,6 +180,9 @@ class ReviewScheduler:
                 active = any(k[0] == key for k in self._active)
                 if active:
                     profile.jobs.heartbeat(self.owner, [job_id for (home, job_id) in self._active if home == key])
+                    for (home, job_id), (_, run, _, _) in self._active.items():
+                        if home == key and profile.jobs.get(job_id) is None:  # its session was removed
+                            _cancel_run(run)
                 if profile.foreground:
                     profile.jobs.foreground(self.owner, profile.foreground)
                 while len(self._active) < WORKERS:
@@ -178,6 +191,8 @@ class ReviewScheduler:
                         break
                     from agent.background_review import _BackgroundReviewRun
                     job = profile.jobs.get(job_id, snapshot=True)
+                    if job is None:  # session removed since the claim
+                        continue
                     run = _BackgroundReviewRun()
                     self._active[key, job_id] = (None, run, job["runtime_scope"], job["mode"])
                     future = self._pool.submit(profile.context.copy().run, self._execute, profile, job, run)

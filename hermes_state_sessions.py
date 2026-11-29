@@ -299,6 +299,17 @@ _INHERIT_PARENT_ROUTING_SQL = (
 )
 
 
+def _context_diagnostics_insert(session_id: str, diagnostics: Dict[str, Any]) -> tuple:
+    return (
+        "INSERT OR IGNORE INTO initial_context_snapshot_diagnostics "
+        "(session_id, token_count_method, selected_memory_count, truncated, budget_respected, generation_elapsed_ms) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        (session_id, str(diagnostics["token_count_method"]), int(diagnostics["selected_memory_count"]),
+         int(bool(diagnostics["truncated"])), int(bool(diagnostics["budget_respected"])),
+         float(diagnostics.get("generation_elapsed_ms", 0))),
+    )
+
+
 class SessionSessionsMixin:
     """Session rows: create/inherit, lifecycle flags, model_config, listing, deletion."""
 
@@ -723,12 +734,15 @@ class SessionSessionsMixin:
                           generation_elapsed_ms=None)
         return result
 
-    def store_initial_context_snapshot(self, session_id: str, snapshot: Dict[str, Any]) -> Dict[str, Any]:
-        """Atomically create once; retries and concurrent builders always receive the winner."""
+    def store_initial_context_snapshot(
+        self, session_id: str, snapshot: Dict[str, Any], diagnostics: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Atomically create once; retries and concurrent builders always receive the winner.
+        ``diagnostics`` are saved in the same transaction, and only by the builder whose snapshot was saved."""
         if not session_id:
             raise ValueError("session_id is required for an initial-context snapshot")
         def _do(conn):
-            conn.execute(
+            inserted = conn.execute(
                 """INSERT OR IGNORE INTO initial_context_snapshots (
                        session_id, lineage_id, context_text, snapshot_version, snapshot_hash,
                        created_at, token_count, token_budget, selected_memory_ids,
@@ -739,7 +753,9 @@ class SessionSessionsMixin:
                  float(snapshot["created_at"]), int(snapshot["token_count"]),
                  int(snapshot["token_budget"]), json.dumps(snapshot["selected_memory_ids"]),
                  str(snapshot["generation_method"]), str(snapshot["configuration_version"])),
-            )
+            ).rowcount == 1
+            if inserted and diagnostics is not None:
+                conn.execute(*_context_diagnostics_insert(session_id, diagnostics))
             row = conn.execute(
                 "SELECT * FROM initial_context_snapshots WHERE session_id = ?", (session_id,)
             ).fetchone()
@@ -750,23 +766,19 @@ class SessionSessionsMixin:
 
     def store_initial_context_diagnostics(self, session_id: str, diagnostics: Dict[str, Any]) -> None:
         """Persist the counting receipt for the immutable snapshot, without changing its text."""
-        self._write_sql(
-            "INSERT OR IGNORE INTO initial_context_snapshot_diagnostics "
-            "(session_id, token_count_method, selected_memory_count, truncated, budget_respected, generation_elapsed_ms) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
-            (session_id, str(diagnostics["token_count_method"]), int(diagnostics["selected_memory_count"]),
-             int(bool(diagnostics["truncated"])), int(bool(diagnostics["budget_respected"])),
-             float(diagnostics.get("generation_elapsed_ms", 0))),
-        )
+        self._write_sql(*_context_diagnostics_insert(session_id, diagnostics))
 
     def begin_compaction_memory_extraction(self, compaction_id: str, session_id: str) -> bool:
-        """Claim one lineage's extraction; retries and concurrent compressors share the first claim."""
+        """Claim one compaction's extraction: a new record, or an ``incomplete`` one to run again.
+        A ``running`` or ``complete`` record is never taken over."""
         if not compaction_id or not session_id:
             raise ValueError("compaction_id and session_id are required")
         def _do(conn):
             cursor = conn.execute(
-                "INSERT OR IGNORE INTO compaction_memory_extractions "
-                "(compaction_id, session_id, status, result_json, updated_at) VALUES (?, ?, 'running', '{}', ?)",
+                "INSERT INTO compaction_memory_extractions "
+                "(compaction_id, session_id, status, result_json, updated_at) VALUES (?, ?, 'running', '{}', ?) "
+                "ON CONFLICT(compaction_id) DO UPDATE SET status = 'running', updated_at = excluded.updated_at "
+                "WHERE compaction_memory_extractions.status = 'incomplete'",
                 (compaction_id, session_id, time.time()),
             )
             return cursor.rowcount == 1
@@ -1700,6 +1712,15 @@ class SessionSessionsMixin:
             except OSError:
                 pass
 
+    def _forget_removed_sessions(self, sessions_dir: Optional[Path], session_ids: List[str]) -> None:
+        """Drop what removed sessions leave outside this database: transcript files (when
+        *sessions_dir* is given) and this profile's queued review jobs. Every delete path ends here."""
+        from agent.review_jobs import purge_review_jobs
+
+        for sid in session_ids:
+            self._remove_session_files(sessions_dir, sid)
+        purge_review_jobs(Path(self.db_path).parent, session_ids)
+
     def get_session_delete_targets(self, session_id: str) -> List[str]:
         """Rows :meth:`delete_session` would remove: the session, then its recursive delegate children
         (branch/compression children are orphaned, not deleted)."""
@@ -1754,8 +1775,7 @@ class SessionSessionsMixin:
             removed_ids.append(session_id)
             return True
         deleted = self._execute_write(_do)
-        for sid in removed_ids:
-            self._remove_session_files(sessions_dir, sid)
+        self._forget_removed_sessions(sessions_dir, removed_ids)
         return bool(deleted)
 
     def delete_session_if_empty(self, session_id: str, sessions_dir: Optional[Path] = None) -> bool:
@@ -1782,7 +1802,7 @@ class SessionSessionsMixin:
             return cursor.rowcount > 0
         deleted = self._execute_write(_do)
         if deleted:
-            self._remove_session_files(sessions_dir, session_id)
+            self._forget_removed_sessions(sessions_dir, [session_id])
         return deleted
 
     def delete_sessions(
@@ -1830,8 +1850,7 @@ class SessionSessionsMixin:
             removed_ids.extend(existing)
             return len(existing)
         count = self._execute_write(_do)
-        for sid in removed_ids:
-            self._remove_session_files(sessions_dir, sid)
+        self._forget_removed_sessions(sessions_dir, removed_ids)
         return count
 
     # Shared by count_empty_sessions / delete_empty_sessions so badge and sweep agree. message_count
@@ -1868,8 +1887,7 @@ class SessionSessionsMixin:
             self._delete_unreferenced_system_prompts(conn)
             return len(session_ids)
         count = self._execute_write(_do)
-        for sid in removed_ids:
-            self._remove_session_files(sessions_dir, sid)
+        self._forget_removed_sessions(sessions_dir, removed_ids)
         return count
 
     def archive_sessions(

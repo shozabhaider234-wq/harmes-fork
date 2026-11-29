@@ -147,8 +147,7 @@ class TestGatewayAutoLoadScaffold:
                 f'[IMPORTANT: The "{loaded[2]}" skill is auto-loaded. '
                 "Follow its instructions for this session.]",
             ))
-        joined = "\n\n".join(payloads)
-        return f"{joined}\n\n{user_text}" if user_text else joined
+        return skill_commands.wrap_auto_loaded_skills(payloads, user_text)
 
     def test_describes_the_typed_request(self, skills):
         message = self._auto_load_scaffold(skills_dir := skills, ["work"],

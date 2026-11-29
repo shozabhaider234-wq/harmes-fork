@@ -15,6 +15,7 @@ import contextlib
 import contextvars
 import copy
 import dataclasses
+import functools
 import inspect
 import json
 import logging
@@ -33,6 +34,11 @@ from agent.context_engine import automatic_compaction_status_message, sanitize_m
 from agent.memory_provider import PRE_COMPRESS_CHECKPOINT_API_VERSION
 from agent.model_metadata import estimate_messages_tokens_rough, estimate_request_tokens_rough
 from agent.session_activity import ActivityProvenance, normalize_activity_provenance
+from agent.degraded import report_degraded, run_best_effort
+from agent.conversation_compression_postcommit import (
+    adopt_published_child, clear_archived_labels, record_completed_compaction, settle_in_place_commit,
+    warn_repeated_compression,
+)
 from agent.usage_anchor import set_usage_anchor
 from hermes_state_ids import new_session_id as mint_session_id
 
@@ -2581,10 +2587,10 @@ def _notify_context_engine_compression_complete(agent: Any, *, new_session_id: s
             conversation_id=getattr(agent, "_gateway_session_key", None),
         )
         return True
-    except Exception:
+    except Exception as exc:
         # Context-engine hooks are observers. A callback failure must not undo
         # history that the core or an outer host transaction already committed.
-        logger.debug("context engine on_session_start (compression) failed", exc_info=True)
+        report_degraded(agent, "Could not finish notifying the context engine", exc)
         return False
 
 
@@ -3339,9 +3345,9 @@ def _compression_child_source(agent: Any, parent_session_id: str) -> str:
 
 def _publish_rotated_compaction(
     agent: Any, messages: list, compressed: list, *, new_system_prompt: str, lease: _CompressionLease,
-    old_session_id: str, compressed_user_turn_outcome: str, system_message: str = "",
-) -> None:
-    """Rotate the session: flush the parent, publish the child, re-point the agent.
+    old_session_id: str,
+) -> str:
+    """Flush the parent and publish the child: the rotation's single commit point. Returns the child id.
     Flushes current-turn msgs to the OLD session, passing the durable prefix (messages[:persist idx]) so
     preflight, which runs before rows are marker-stamped, can't re-append them."""
     current_idx = getattr(agent, "_persist_user_message_idx", None)
@@ -3370,9 +3376,7 @@ def _publish_rotated_compaction(
         _profile_for_child = get_active_profile_name()
     if _profile_for_child == "default":
         _profile_for_child = None
-    old_title = agent._session_db.get_session_title(agent.session_id)
     new_session_id = mint_session_id()
-    from agent.context_compressor import _DB_PERSISTED_MARKER
     agent._session_db.publish_compression_child(
         parent_session_id=old_session_id, child_session_id=new_session_id,
         source=_compression_child_source(agent, old_session_id), model=agent.model,
@@ -3383,35 +3387,7 @@ def _publish_rotated_compaction(
         watermark=(lease.watermark if _foreign_tail_ceiling is not None else None),
         watermark_ceiling=_foreign_tail_ceiling,
     )
-    # `already_present` stamping is done by run_agent's _sync_persisted_markers;
-    # this branch covers inserted/merged only; direct callers must use that wrapper.
-    if compressed_user_turn_outcome in {"inserted", "merged"}:
-        # Stamp the anchor source row itself, not the (drifted, possibly out-of-range)
-        # persist index; don't match the HANDOFF row — for `merged` it is a superset.
-        _compressed_anchor_source = next((m for m in reversed(messages) if _is_real_user_message(m)), None)
-        if isinstance(_compressed_anchor_source, dict):
-            _compressed_anchor_source[_DB_PERSISTED_MARKER] = True
-            _session_messages = getattr(agent, "_session_messages", None)
-            if isinstance(_session_messages, list) and _session_messages is not messages:
-                # Adoption may leave _session_messages on the pre-adoption list with an out-of-range idx; stamp every
-                # scoped twin against the ANCHOR SOURCE, as the wrapper. An already-stamped exact twin still
-                # suppresses the broad pass here, or a content-equal old duplicate would get stamped.
-                _stamp_scoped_twins(_session_messages, _compressed_anchor_source, exact_counts_stamped=True)
-    for _handoff_message in compressed:
-        if isinstance(_handoff_message, dict):
-            _handoff_message[_DB_PERSISTED_MARKER] = True
-    agent.session_id = new_session_id
-    agent._db_flush_scan_prefix = None
-    _rebind_session_context(agent.session_id)
-    agent._session_db_created = True
-    _carry_session_state_to_child(agent, old_session_id, old_title)
-    if getattr(agent, "_compact_initial_context_requested", False):
-        # The child exists and the pre-compress checkpoint has completed. Only a
-        # confirmed rotation gets a new context snapshot; in-place compaction keeps its bytes.
-        agent._initial_context_allow_create = True
-        agent._invalidate_system_prompt()
-        agent._cached_system_prompt = agent._build_system_prompt(system_message)
-        agent._session_db.update_system_prompt(agent.session_id, agent._cached_system_prompt)
+    return new_session_id
 
 
 def _warn_summary_or_aux_fallback(agent: Any) -> None:
@@ -3471,13 +3447,12 @@ def _finish_compaction_boundary(
     _old_sid = old_session_id
     _boundary_parent = _old_sid or agent.session_id or ""
 
+    step = functools.partial(run_best_effort, agent)
+
     # The heartbeat's terminal stamp landed on the PARENT before the id re-pointed;
     # clear labels (keep last_activity_at) so the archived row isn't falsely fresh.
     if _old_sid and session_commit_succeeded:
-        with _swallow("failed to clear archived compression parent's activity labels (ignored)", exc_info=True):
-            _labels_db = getattr(agent, "_session_db", None)
-            if callable(_clear_labels := getattr(type(_labels_db), "clear_session_activity_labels", None)):
-                _clear_labels(_labels_db, _old_sid)
+        step("clearing the archived session's activity labels", clear_archived_labels, agent, _old_sid)
 
     # Plugin engines use boundary_reason="compression" to keep lineage/checkpoint
     # state. Fires in BOTH modes: in-place passes the same id, the boundary is real.
@@ -3487,39 +3462,29 @@ def _finish_compaction_boundary(
             if defer_context_engine_notification
             else _notify_context_engine_compression_complete
         )
-        notify(agent, new_session_id=agent.session_id or "", old_session_id=_boundary_parent)
+        step("notifying the context engine", notify, agent, new_session_id=agent.session_id or "",
+             old_session_id=_boundary_parent)
 
     # Providers refresh cached per-session state; reset=False, conversation goes on.
     # Fires in BOTH modes so buffers don't double-count dropped turns in-place.
-    with _swallow('memory manager on_session_switch (compression): %s'):
-        if (bool(_old_sid) or in_place) and agent._memory_manager:
-            agent._memory_manager.on_session_switch(
-                agent.session_id or "", parent_session_id=_boundary_parent, reset=False, reason="compression"
-            )
+    if (bool(_old_sid) or in_place) and agent._memory_manager:
+        step("switching the memory session", lambda: agent._memory_manager.on_session_switch(
+            agent.session_id or "", parent_session_id=_boundary_parent, reset=False, reason="compression"))
 
-    # Route via _emit_status so the warning reaches gateway platforms; store it on
-    # _compression_warning so a late-bound status_callback can replay it.
     compressor = agent.context_compressor
-    _cc = compressor.compression_count
-    if _cc >= 2:
-        _cc_msg = (
-            f"{agent.log_prefix}⚠️  Session compressed {_cc} times — accuracy may degrade. Consider /new to start fresh."
-        )
-        agent._compression_warning = _cc_msg
-        agent._emit_diagnostic_status(_cc_msg)
+    step("warning about repeated compression", warn_repeated_compression, agent)
 
     # session:compress lets hooks ingest the old session before it's lost;
     # in_place=True tells them the same id was compacted rather than rotated.
     if getattr(agent, "event_callback", None):
-        with _swallow('event_callback error on session:compress: %s'):
-            agent.event_callback(
-                "session:compress",
-                {
-                    "platform": agent.platform or "", "session_id": agent.session_id,
-                    "old_session_id": _old_sid or "", "in_place": in_place,
-                    "compression_count": compressor.compression_count,
-                },
-            )
+        step("running the session:compress hook", lambda: agent.event_callback(
+            "session:compress",
+            {
+                "platform": agent.platform or "", "session_id": agent.session_id,
+                "old_session_id": _old_sid or "", "in_place": in_place,
+                "compression_count": compressor.compression_count,
+            },
+        ))
 
     # Rotation-independent flag: the gateway uses it (not an id diff) to re-baseline
     # transcript handling (history_offset=0 + rewrite on the same id) in-place.
@@ -3528,27 +3493,23 @@ def _finish_compaction_boundary(
 
     # Diagnostics only, not provider usage: schema-heavy rough estimates can stay
     # above threshold even after the next real request fits.
-    _compressed_est = estimate_request_tokens_rough(
-        compressed, system_prompt=new_system_prompt or "", tools=agent.tools or None
-    )
+    _compressed_est = step(
+        "estimating the compressed size", estimate_request_tokens_rough, compressed,
+        system_prompt=new_system_prompt or "", tools=agent.tools or None,
+    ) or 0
     compressor.last_compression_rough_tokens = _compressed_est
     compressor.last_prompt_tokens = -1
     compressor.last_completion_tokens = 0
     compressor.awaiting_real_usage_after_compression = True
     # Transcript rewritten: invalidate the usage anchor's base snapshot explicitly
     # (its structural check would fail closed anyway); estimate until re-anchored.
-    set_usage_anchor(agent, None)
+    step("resetting usage tracking", set_usage_anchor, agent, None)
     # Arm the effectiveness verdict only after a completed rewrite crosses the
     # boundary so later usage isn't charged to an attempt that changed nothing.
     if compression_made_progress:
-        record_boundary = getattr(type(compressor), "record_completed_compaction", None)
-        if callable(record_boundary):
-            record_boundary(
-                compressor, used_fallback=compression_used_fallback, feasibility_skip=compression_feasibility_skip
-            )
-        else:
-            compressor._verify_compaction_cleared_threshold = True
-    _reset_read_dedup_caches(task_id, session_id=agent.session_id or "")
+        step("recording the completed compression", record_completed_compaction, compressor,
+             used_fallback=compression_used_fallback, feasibility_skip=compression_feasibility_skip)
+    step("resetting repeat-read tracking", _reset_read_dedup_caches, task_id, session_id=agent.session_id or "")
     return _compressed_est
 
 
@@ -3721,17 +3682,22 @@ def _commit_compaction(
     ``refused_prompt`` so the caller hands back the input unchanged. ``verbatim_tail`` (``/compress here N``) is
     re-inserted after the compacted head by the in-place commit and stamped once durable; rotation ignores it.
     """
-    session_commit_succeeded = False
-    compacted_in_place = False
+    committed = False  # set only once the database write returned; the sole rollback key
     commit_started_at = time.monotonic()
     split_status = "not_applicable"
-    old_session_id: Optional[str] = None  # bound only once rotation begins
+    old_session_id: Optional[str] = None  # bound only for a rotation
+    old_title: Any = None
+    child_session_id = ""
     if agent._session_db:
         split_status = "pending"
         try:
             # Memory extraction runs in BOTH modes: pre-compaction turns are summarized
             # away whether or not the id rotates.
             agent.commit_memory_session(messages)
+            if (getattr(agent, "_compact_initial_context_requested", False)
+                    and getattr(agent, "_compact_initial_context_extract_on_compaction", True)):
+                from agent.compaction_memory_extraction import extract_before_child_context
+                extract_before_child_context(agent, messages, agent.session_id)
 
             # Pop _compaction_tail tags before the size estimate / rotation: they must not
             # inflate anti-growth or reach the provider. Track ids: salvage may subset list.
@@ -3747,7 +3713,7 @@ def _commit_compaction(
             if in_place:
                 # In-place compaction: same session_id; soft-archive old turns (active=0, still
                 # searchable) + insert `compressed` atomically; no pre-flush (tail already in).
-                from agent.context_compressor import PROACTIVE_PRUNE_REARM_MODEL_CONFIG_KEY, stamp_db_persisted_markers
+                from agent.context_compressor import PROACTIVE_PRUNE_REARM_MODEL_CONFIG_KEY
                 # Tail rows tagged by compress() are archived as superseded duplicates, not
                 # compacted=1. Count against the FINAL list — salvage may have dropped rows.
                 tail_count = sum(1 for m in compressed if id(m) in _tail_tagged_ids)
@@ -3783,23 +3749,9 @@ def _commit_compaction(
                     lock_holder=lease.holder, tail_count=tail_count, carried_messages=carried_messages,
                     covered_ids=covered_ids, unresolved_held=unresolved_held,
                 )
+                committed = True
                 compressed = persisted
-                split_status = "in_place_committed"
-                # compress() returned marker-swept copies; stamp them as persisted or the next
-                # flush re-INSERTs the whole compacted transcript, doubling the live set. Reset
-                # the flush identity set so next turn diffs against the COMPACTED transcript.
-                # The verbatim tail is stamped as well: a seam fold drops its first row from
-                # `compressed`, and the stamps tell the caller the tail is already in the list.
-                stamp_db_persisted_markers([*compressed, *(verbatim_tail or ())])
-                agent._flushed_db_message_ids = set()
-                # Rotation-independent signal; the gateway reads this (not an id diff) to
-                # re-baseline transcript handling.
-                compacted_in_place = True
-                # In-place still updates the current row's prompt; rotation published it atomically above.
-                agent._session_db.update_system_prompt(agent.session_id, new_system_prompt)
-                agent._last_flushed_db_idx = 0
             else:
-                # Bind old_session_id first: it is the rollback key in the handler below.
                 # ── Rotation (legacy): end this session, fork a continuation ─ Flush any un-persisted
                 # current-turn messages to the OLD session before ending it, so they survive in the
                 # preserved parent transcript (#47202). (In-place skips this — see above.) Pass the
@@ -3809,64 +3761,30 @@ def _commit_compaction(
                 # _flush_messages_to_session_db treats every restored row as new and re-appends the whole
                 # transcript to the parent. turn_context anchors _persist_user_message_idx at the
                 # current-turn user message before preflight runs, so messages[:idx] is exactly the
-                # persisted prefix; only the current turn's new messages get written. Bound to
-                # old_session_id, hoisted above the flush: the ``except`` handler below keys its in-memory
-                # rollback off this name, so anything that fails from here on rolls the transcript back
-                # instead of leaving the failed attempt's compacted snapshot in place.
+                # persisted prefix; only the current turn's new messages get written.
                 old_session_id = agent.session_id
-                if (getattr(agent, "_compact_initial_context_requested", False)
-                        and getattr(agent, "_compact_initial_context_extract_on_compaction", True)):
-                    # Summary generation already completed before _commit_compaction. Extract
-                    # from the completed parent transcript before publishing/building the child prompt.
-                    from agent.compaction_memory_extraction import extract_before_child_context
-                    extract_before_child_context(agent, messages, old_session_id)
-                _publish_rotated_compaction(
+                old_title = agent._session_db.get_session_title(old_session_id)
+                child_session_id = _publish_rotated_compaction(
                     agent, messages, compressed, new_system_prompt=new_system_prompt, lease=lease,
-                    old_session_id=old_session_id, compressed_user_turn_outcome=compressed_user_turn_outcome,
-                    system_message=system_message,
+                    old_session_id=old_session_id,
                 )
-                split_status = "rotated_committed"
-                agent._last_flushed_db_idx = len(compressed)
-                agent._flushed_db_message_session_id = agent.session_id
-            session_commit_succeeded = True
+                committed = True
         except Exception as e:
-            # Rotation: atomic publication failed (including lease loss) — keep the parent live and discard the stale
-            # compacted snapshot. In-place: archive_and_compact is atomic so old rows stay active, but marker-swept
-            # `compressed` would re-INSERT on top of them (doubling each try); gate on split_status (set right after
-            # commit). Either way the deepcopy keeps markers/identity and only the prune runway rolls back (the full
-            # snapshot restore is for pre-commit cancels; telemetry keeps the failed values). _db_flush_scan_prefix is
-            # intentionally NOT cleared: the scan is identity-based and the deepcopy replaces every row.
-            rotation_rollback = not in_place and old_session_id and agent.session_id == old_session_id
-            if rotation_rollback or (
-                in_place and split_status != "in_place_committed" and messages_before_compression is not None
-            ):
-                if rotation_rollback:
-                    old_session_id = None
-                # In-place sibling of the rotation rollback above (#99477). archive_and_compact() is atomic,
-                # so a raise before it returned means EVERY pre-compaction row is still ``active = 1`` in
-                # state.db — nothing was archived and the compacted set was never inserted. But
-                # ``compressed`` is the marker-swept output of compress() (_strip_persistence_markers,
-                # #57491) and the post-commit ``stamp_db_persisted_markers`` never ran, so handing it back
-                # makes the next append-only flush treat the whole compacted transcript as new and INSERT it
-                # ON TOP of the rows it was supposed to replace. The active set then holds the summary AND
-                # the turns it summarized; the next resume reloads both, the token count goes UP, preflight
-                # fires again, and each failed attempt appends another copy of the protected head + tail
-                # (#99477: ~15 real turns stored as 3,814 rows, the first user message repeated 893 times).
-                # Gate on ``split_status`` rather than ``compacted_in_place``: it is assigned on the
-                # statement immediately after the atomic commit returns, so a committed compaction can never
-                # be rolled back into a live/durable mismatch of the opposite sign. The deepcopy carries
-                # each row's _DB_PERSISTED_MARKER from the pre-compression snapshot, so the restored
-                # transcript is correctly skipped by the flush, and replacing every dict breaks
-                # _db_flush_scan_prefix identity (same reasoning as the rotation branch — no explicit clear
-                # needed).
+            # Nothing was committed (publication and archive_and_compact are atomic), so keep the session as it
+            # was and discard the compacted snapshot. ``compressed`` is compress()'s marker-swept output: handing
+            # it back would make the next append-only flush INSERT it ON TOP of the rows it was meant to replace,
+            # doubling per attempt (#99477: ~15 real turns stored as 3,814 rows). The deepcopy keeps each row's
+            # persisted marker and identity; only the prune runway rolls back (the full snapshot restore is for
+            # pre-commit cancels; telemetry keeps the failed values). _db_flush_scan_prefix is intentionally NOT
+            # cleared: the scan is identity-based and the deepcopy replaces every row.
+            old_session_id = None
+            if messages_before_compression is not None:
                 messages[:] = copy.deepcopy(messages_before_compression)
                 compressed = messages
                 made_progress = False
                 _restore_prune_rearm_tokens(agent.context_compressor, attempt.snapshot)
-            split_status = "aborted" if old_session_id is None and not in_place else "failed_not_indexed"
-            # If rotation rolled back to the parent, agent.session_id is the indexed parent
-            # and old_session_id was cleared: recovery, not an un-indexed orphan.
-            if old_session_id is None and not in_place:
+            split_status = "failed_not_indexed" if in_place else "aborted"
+            if not in_place:
                 logger.warning(
                     "Compression rotation aborted and rolled back to the parent session (%s): %s",
                     agent.session_id or "?", e,
@@ -3880,10 +3798,19 @@ def _commit_compaction(
                 agent.context_compressor._record_compression_failure_cooldown(
                     _SPLIT_FAILURE_COOLDOWN_SECONDS, f"session_split_failed: {e}"
                 )
+    if committed and in_place:
+        split_status = "in_place_committed"
+        settle_in_place_commit(agent, compressed, verbatim_tail, new_system_prompt, system_message)
+    elif committed:
+        split_status = "rotated_committed"
+        adopt_published_child(
+            agent, messages, compressed, new_session_id=child_session_id, old_session_id=old_session_id,
+            old_title=old_title, new_system_prompt=new_system_prompt,
+            compressed_user_turn_outcome=compressed_user_turn_outcome, system_message=system_message)
     return _CommitOutcome(
         compressed=compressed, commit_started_at=commit_started_at, old_session_id=old_session_id,
-        split_status=split_status, session_commit_succeeded=session_commit_succeeded,
-        compacted_in_place=compacted_in_place, made_progress=made_progress,
+        split_status=split_status, session_commit_succeeded=committed,
+        compacted_in_place=committed and in_place, made_progress=made_progress,
     )
 
 
@@ -4269,7 +4196,7 @@ def compress_context(
             return messages, commit.refused_prompt
         compressed = commit.compressed
         split_status = commit.split_status
-        if commit.session_commit_succeeded and not commit.compacted_in_place:
+        if commit.session_commit_succeeded:  # the follow-ups settle which prompt is stored
             new_system_prompt = getattr(agent, "_cached_system_prompt", new_system_prompt)
         _compressed_est = _finish_compaction_boundary(
             agent, compressed, new_system_prompt=new_system_prompt, old_session_id=commit.old_session_id,
@@ -4296,7 +4223,7 @@ def compress_context(
         # Release the OLD session's lock only after rotation and all post-rotation
         # bookkeeping; a waking contender then sees the NEW id and acquires on that.
         try:
-            lease.release()
+            run_best_effort(agent, "releasing the compression lock", lease.release)
         finally:
             if _commit_fence_entered:
                 commit_fence.finish_commit()

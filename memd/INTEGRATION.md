@@ -85,25 +85,75 @@ Setup builds the daemon from the checkout, installs the existing local model and
 runtime into `<HERMES_HOME>/memd/`, and writes the default profile configuration.
 The next Hermes session starts the daemon in the background. Later sessions need
 only the usual Hermes launch; no manual endpoint entry or daemon terminal is needed.
-Setup preserves an existing namespace, retrieval budget, endpoint and configured
-`store_path` when rerun. It copies runtime assets, never the memory database; a new
-profile defaults to `<HERMES_HOME>/memd/memories.db`. If you previously launched
-memd with a database outside that profile, set its path in `memd.json` before
-switching so the new managed daemon continues using that database. The first build
+Setup preserves an existing namespace, retrieval budget and explicit endpoint when
+rerun. It copies runtime assets, never the memory database. Every location is derived
+from the profile home at run time and is not saved: the database, daemon, model and
+ONNX Runtime live under `<HERMES_HOME>/memd/`, the Windows pipe is
+`hermes-memd-<profile hash>`, and the Unix socket is `<HERMES_HOME>/memd/memd.sock`.
+Previously saved default endpoints and `daemon_path`, `model_dir`, `ort_dylib` and
+`store_path` values are ignored as live locations. The first build
 requires the local Rust toolchain; model/runtime assets come from the checkout and
 are not downloaded.
 
 Defaults in profile-local `memd.json` (non-secret configuration):
 
 ```json
-{"endpoint":"pipe:hermes-memd","namespace":"hermes","top_k":10,"token_budget":4000,"safe_available_tokens":1000,"detail_budgets":{"brief":300,"normal":1000,"deep":2000,"exhaustive":4000},"minimum_utility_per_token":0.0}
+{"namespace":"hermes","top_k":10,"token_budget":4000,"safe_available_tokens":1000,"detail_budgets":{"brief":300,"normal":1000,"deep":2000,"exhaustive":4000},"minimum_utility_per_token":0.0}
 ```
 
-On Unix the default endpoint is a profile-local Unix socket. Other supported
-endpoints remain `unix:/absolute/path.sock` and development-only
-`tcp:127.0.0.1:7777`. The plugin still needs to be installed once before it can
+An optional `endpoint` overrides the derived one for manual or development daemons:
+`pipe:NAME`, `unix:/absolute/path.sock` or development-only `tcp:127.0.0.1:7777`. The plugin still needs to be installed once before it can
 appear in the provider picker. Activate it for the **next session** so the
 prompt/toolset prefix remains stable.
+
+Earlier versions could write one profile's records into another profile's database.
+When a primary session starts (once per process), the profile reads its own records
+from every live profile's `memd/memories.db` and from any old `store_path` (kept in
+`memd.json` only for this), and copies them into its own database, one atomic
+transaction for each of the memory and user scopes, then verifies the copy. The move
+never changes or deletes a source file (see `hermes memd reclaim` below). `<HERMES_HOME>/memd/custody.json` lists the IDs
+the profile has taken over, so a record deleted later is not copied again; do not
+remove it. A record with the same text as one already held is not copied. A failure
+is logged, never stops the session, and is retried by the next process. A scope too
+large to stay editable within the 1 MiB request limit is not copied. Existing installs
+must rerun `hermes memory setup` (and update the installed plugin copy): an older
+daemon rejects some copies and rewrites `updated_at` on the others. Limit: a record
+deleted before this ledger saw it can return from an old copy of the database, such
+as one made by `hermes profile create --clone-all`.
+
+### Removing the old copies (`hermes memd reclaim`)
+
+Nothing is removed automatically. `hermes memd reclaim` previews, and
+`hermes memd reclaim --apply` removes, copies of **other** profiles' records from the
+**current** profile's database (`<HERMES_HOME>/memd/memories.db`; use `hermes -p NAME`
+for another profile). It is available while `hermes-memd` is the active provider;
+update the installed plugin copy first. The preview only reads files and prints record
+counts and IDs, never contents.
+
+A record is removed only when all of these hold; anything uncertain is kept:
+
+- its owner is another live profile with a readable `memd.json`, no explicit
+  `endpoint`, and a `memd/memories.db` that is a different file from this one;
+- the record is in the owner's memory or user namespace (as its `memd.json` names
+  them now), its ID is in the owner's `custody.json`, and the owner's database holds
+  the same ID with an identical payload (every field including `superseded_by`;
+  embeddings are not compared). The ledger alone is not enough;
+- no record that stays in this database points to it through `superseded_by`.
+
+`--apply` starts this profile's daemon if needed. Because the protocol does not name a
+daemon's database, it first writes a throwaway record in a `reclaim-probe-…` namespace,
+checks that it appears in this profile's file, and deletes it. It stops if it does not
+appear. It then saves every listed record to
+`<HERMES_HOME>/memd/reclaimed/<UTC time>.jsonl` (one payload per line) and synchronizes
+the file; if that fails, nothing is removed. Deletion uses `compare_exchange`, rechecking
+the owner each time, with at most three attempts per scope if this database changes. A
+failure exits 1; scopes already reported as removed stay removed. A scope too large for
+one 1 MiB request cannot be reclaimed.
+
+If an owner's database is later restored from an older backup, a removed record may
+exist only in the saved file, and restoring it is manual. Those files hold memory
+contents of other profiles and travel with backups or full clones of this profile.
+Nothing deletes them; remove them yourself once you no longer need them for recovery.
 
 The `memd_memory` provider tool supports:
 

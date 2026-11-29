@@ -50,15 +50,14 @@ _BUNDLE_FIRST_SKILL_BLOCK = "\n\n[Loaded as part of the "
 # the single-skill and the bundle header ("work" / "/clean /work").
 _SKILL_NAME_RE = re.compile(re.escape(_SKILL_INVOCATION_PREFIX) + r'"([^"]*)"')
 
-# Gateway auto-load scaffold (gateway/run_turn.py ``_hmwa_auto_load_skills``): a channel-bound
-# skill prepended to the user's text on a NEW session. Unlike the invocation scaffolds above it
-# carries no instruction marker — the user's text simply follows the payload blocks — so the
-# describer strips the header + body and renders the typed request (session previews, titles).
+# Gateway auto-load scaffold (``wrap_auto_loaded_skills``): channel-bound skill payload(s) put in
+# front of a NEW session's first message and closed by ``_AUTO_LOAD_END``; the message follows it.
+# The describer strips the payloads and renders that message (session previews, titles).
 _AUTO_LOAD_PREFIX = '[IMPORTANT: The "'
 _AUTO_LOAD_SUFFIX_RE = re.compile(r'" skill is auto-loaded\. Follow its instructions for this session\.\]')
-# Closing sentence of the skill-directory footer note (see _SKILL_DIR_NOTE in this module):
-# the last thing in every built payload, so it marks where an auto-load payload ends and the
-# next payload or the user's typed text begins.
+_AUTO_LOAD_END = "[End of auto-loaded skill instructions. The message follows.]"
+# Rows stored before ``_AUTO_LOAD_END``: the skill-directory footer's closing sentence is the best
+# payload boundary they have. Display only: config, setup and file-list blocks can follow it.
 _SKILL_DIR_NOTE_END = "then run them with the terminal tool using the absolute path."
 
 # SQL LIKE pattern for listing queries that recognize scaffolding before the row
@@ -98,46 +97,57 @@ def append_user_instruction(parts: list, instruction: str) -> str:
 
 
 def extract_user_instruction_from_skill_message(content: Any) -> Optional[str]:
-    """Recover the user's instruction from a slash-skill-expanded turn: the
-    string unchanged when it is NOT scaffolding, the extracted instruction when
-    the scaffolding carried one, or ``None`` for a bare ``/skill`` invocation."""
+    """Recover the user's text from a skill-expanded turn: the string unchanged
+    when it is NOT scaffolding, the typed instruction when the scaffolding
+    carried one, or ``None`` when it carried none (bare ``/skill``)."""
     if not isinstance(content, str):
         return None
+    if content.startswith(_AUTO_LOAD_PREFIX):
+        return _auto_loaded_user_text(content)
     if not content.startswith(_SKILL_INVOCATION_PREFIX):
         return content
     if _BUNDLE_MARKER in content:
-        # Bundles put the instruction before the loaded skills: FIRST marker is the user's.
-        return _cut_after(content, _BUNDLE_USER_INSTRUCTION, _BUNDLE_FIRST_SKILL_BLOCK, content.find)
+        # Bundles put the instruction before the loaded skills: search the header only, so a bare
+        # bundle never reads a skill body that happens to contain the marker.
+        header = content.split(_BUNDLE_FIRST_SKILL_BLOCK, 1)[0]
+        return _cut_after(header, _BUNDLE_USER_INSTRUCTION, _BUNDLE_FIRST_SKILL_BLOCK, header.find)
     if _SINGLE_SKILL_MARKER in content:
         # The instruction follows the skill body (which may quote the marker): LAST marker is the user's.
         return _cut_after(content, _SINGLE_SKILL_INSTRUCTION, _RUNTIME_NOTE, content.rfind)
     return None
 
 
+def wrap_auto_loaded_skills(payloads: list[str], message: str) -> str:
+    """Auto-loaded skill payload(s), the end marker, then *message*."""
+    return "\n\n".join([*payloads, _AUTO_LOAD_END, message])
+
+
+def _text_after_last(content: str, marker: str) -> Optional[str]:
+    """The text after the last *marker*, layout kept (``""`` when nothing follows); None if absent."""
+    index = content.rfind(marker)
+    return None if index == -1 else content[index + len(marker):].strip()
+
+
+def _auto_loaded_user_text(content: str) -> Optional[str]:
+    """The message an auto-load scaffold carries. Fails closed: without the end marker there is no
+    reliable boundary, so nothing is returned. A body quoting the marker cannot win (LAST one)."""
+    return _text_after_last(content, _AUTO_LOAD_END) or None
+
+
 def _describe_auto_loaded_skill_turn(content: str) -> Optional[str]:
     """``[IMPORTANT: The "X" skill is auto-loaded. …]`` + payload(s) + typed text
-    -> the typed text.
-
-    ``_hmwa_auto_load_skills`` builds each payload with ``_build_skill_message``
-    (activation header, body, then the skill-directory footer note) and appends the
-    user's text as the final block. The footer's closing sentence is the reliable
-    payload-end marker: the user's text is what follows the LAST footer. A header
-    quoted inside a body (a skill embedding the scaffold in an example) carries no
-    footer, so it cannot end the payload early. ``/<skill>`` renders when no user
-    text follows, matching the single-skill describer's bare-invocation shape."""
+    -> the typed text on one line, or ``/<skill>`` when no user text follows,
+    matching the single-skill describer's bare-invocation shape."""
     if not content.startswith(_AUTO_LOAD_PREFIX):
         return None
+    typed = _text_after_last(content, _AUTO_LOAD_END)
+    if typed is None:
+        typed = _text_after_last(content, _SKILL_DIR_NOTE_END)
+    if typed:
+        return " ".join(typed.split())
     name_match = re.match(re.escape(_AUTO_LOAD_PREFIX) + r'([^"]*)"', content)
     name = name_match.group(1) if name_match else ""
-    # The payload footer ends with this exact sentence (_build_skill_message); the
-    # user's text is the last thing after the FINAL footer in the message.
-    footer_end = content.rfind(_SKILL_DIR_NOTE_END)
-    if footer_end == -1:
-        return f"/{name}" if name else None
-    tail = content[footer_end + len(_SKILL_DIR_NOTE_END):]
-    if not tail.strip():
-        return f"/{name}" if name else None
-    return " ".join(tail.split()) or None
+    return f"/{name}" if name else None
 
 
 def describe_skill_invocation(content: Any, separator: str = " — ") -> Optional[str]:

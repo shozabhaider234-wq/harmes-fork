@@ -236,6 +236,54 @@ def tool_call_uid_from_history(messages: List[dict], tool_index: int, owners: di
 
 _Message = TypeVar("_Message", bound=MutableMapping[str, Any])
 
+# ``display_metadata`` key on a user row whose content is more than what its author typed (sender
+# label, channel backfill, reply quote, attachment notes, auto-loaded skill, ...): the typed text alone.
+USER_TEXT_METADATA_KEY = "user_text"
+
+
+def recorded_user_text(message: Mapping[str, Any]) -> Optional[str]:
+    """The typed text recorded for a user row, ``""`` for an ``observed`` row (other people's chatter
+    an adapter stored as a user row), or ``None`` when the content itself is the only evidence."""
+    metadata = message.get("display_metadata")
+    if isinstance(metadata, Mapping) and isinstance(metadata.get(USER_TEXT_METADATA_KEY), str):
+        return metadata[USER_TEXT_METADATA_KEY]
+    return "" if message.get("observed") else None
+
+
+def user_authored_text(message: Mapping[str, Any]) -> str:
+    """What the row's author typed: the record, else the content with any skill scaffold removed."""
+    recorded = recorded_user_text(message)
+    if recorded is not None:
+        return recorded
+    from agent.skill_commands import extract_user_instruction_from_skill_message
+
+    content = message.get("content")
+    if isinstance(content, list):
+        content = "\n".join(str(part.get("text", "")) for part in content if isinstance(part, dict))
+    return extract_user_instruction_from_skill_message(content) or ""
+
+
+def typed_user_text(event: Any) -> str:
+    """What the sender of an inbound event typed. Read it before preparation adds anything around
+    ``event.text``; a resent event (``/retry``) brings the record of its first run."""
+    recorded = (getattr(event, "metadata", None) or {}).get(USER_TEXT_METADATA_KEY)
+    if isinstance(recorded, str):
+        return recorded
+    return user_authored_text({"content": getattr(event, "text", None) or ""})
+
+
+def user_text_metadata(typed: str, stored: Any) -> dict:
+    """The ``display_metadata`` entry a stored user row needs; empty when it holds just the typed text."""
+    return {} if typed == stored else {USER_TEXT_METADATA_KEY: typed}
+
+
+def merge_user_text(survivor: MutableMapping[str, Any], absorbed: Mapping[str, Any], merged_content: str) -> None:
+    """Keep typed text separable across a fold of two user rows. Call before replacing the content."""
+    joined = "\n\n".join(filter(None, (user_authored_text(survivor), user_authored_text(absorbed))))
+    metadata = survivor.get("display_metadata") or {}
+    if joined != merged_content or USER_TEXT_METADATA_KEY in metadata:
+        survivor["display_metadata"] = {**metadata, USER_TEXT_METADATA_KEY: joined}
+
 
 def stamp_message_timestamp(
     message: _Message,

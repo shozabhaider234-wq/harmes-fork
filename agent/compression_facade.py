@@ -11,6 +11,7 @@ import functools
 import logging
 import threading
 
+from agent.degraded import run_best_effort
 from agent.session_activity import ActivityProvenance
 
 # Same logger name as the origin module so log records / caplog filters are unchanged.
@@ -191,28 +192,33 @@ def _mirror_result_onto_live_lists(agent, result, messages, *, direct_path: bool
     if not (isinstance(result, tuple) and result and isinstance(result[0], list)):
         return
     result_messages = result[0]
+    targets = []
     # Direct-path callers bypass the snapshot worker but still need the post-publish mirror.
     if direct_path or result_messages is not messages:
-        _sync_persisted_markers(messages, result_messages)
+        targets.append(messages)
     session_messages = getattr(agent, "_session_messages", None)
     if isinstance(session_messages, list) and session_messages is not messages:
         # Durable-parent adoption can leave `_session_messages` on the pre-adoption list.
-        _sync_persisted_markers(session_messages, result_messages)
+        targets.append(session_messages)
+    for target in targets:
+        run_best_effort(agent, "copying saved-message markers back", _sync_persisted_markers, target, result_messages)
 
 
 def _rebind_caller_session_context(agent) -> None:
     """Propagate a rotated session id to the CALLER's thread/ContextVar (idempotent otherwise).
     The worker thread rotated hermes_logging's thread-local id; post-compression tools must resolve
     HERMES_SESSION_ID to the child id."""
-    with contextlib.suppress(Exception):
+    def _rebind_logging() -> None:
         from hermes_logging import set_session_context
         set_session_context(agent.session_id)
-    try:
+
+    def _rebind_context_var() -> None:
         from gateway.session_context import set_current_session_id
         if agent.session_id:
             set_current_session_id(agent.session_id)
-    except Exception:
-        logger.debug("post-compression session ContextVar rebind failed", exc_info=True)
+
+    for rebind in (_rebind_logging, _rebind_context_var):
+        run_best_effort(agent, "rebinding the session context", rebind)
 
 
 class CompressionFacadeMixin:

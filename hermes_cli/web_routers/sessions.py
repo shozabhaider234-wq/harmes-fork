@@ -862,7 +862,8 @@ async def export_session_endpoint(session_id: str, profile: Optional[str] = None
                 last_id = messages[-1].get("id") if len(messages) == 500 else None
                 if last_id is None:  # short page, or cannot keyset without row ids
                     break
-            yield "]}"
+            history = db.export_history_rows([sid])[sid]
+            yield ("]," + _compact_json({"dependents": history})[1:]) if history else "]}"
         finally:
             db.close()
 
