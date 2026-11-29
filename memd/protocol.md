@@ -64,7 +64,7 @@ Errors use `unsupported_version`, `invalid_request`, `unknown_operation`, `inval
 Build and run the durable engine after provisioning the offline model (see [README.md](README.md#embedding-model-setup)):
 
 ```bash
-cargo run --manifest-path memd/Cargo.toml -p memd -- --socket /tmp/hermes-memd.sock --store /path/to/memories.db --model-dir memd/models/all-MiniLM-L6-v2 --model-revision model-v1
+cargo run --manifest-path memd/Cargo.toml -p memd -- --socket "${TMPDIR:-/tmp}/hermes-memd.sock" --store /path/to/memories.db --model-dir memd/models/all-MiniLM-L6-v2 --model-revision model-v1
 ```
 
 Loopback TCP remains development-only (`--tcp 127.0.0.1:PORT`). Windows named pipes
