@@ -508,13 +508,27 @@ OPENAI_MODEL_EXECUTION_GUIDANCE = (
 )
 
 
-def execution_guidance_text() -> str:
+# Lines of the block above that order a named tool: (line start, tools that can obey it).
+_TOOL_BOUND_ORDERS = (
+    ("- Arithmetic", ("terminal", "execute_code")),
+    ("- Hashes", ("terminal",)),
+    ("- Current time", ("terminal",)),
+    ("- System state", ("terminal",)),
+    ("- File contents", ("read_file", "search_files", "terminal")),
+    ("- Git history", ("terminal",)),
+)
+
+
+def execution_guidance_text(tool_names) -> str:
     """OPENAI_MODEL_EXECUTION_GUIDANCE as injected into the system prompt.
 
-    The guidance names no web tool (#39797: a hard "use web_search" overrode SOUL.md and dangled in Blank Slate),
-    so the text is toolset-neutral and needs no per-session filtering.
+    An order to use a tool the session lacks sends the model looking for a substitute (a memory-only session
+    searched memory for a calculator), so each such line stays only when one of its tools is loaded. The guidance
+    names no web tool (#39797: a hard "use web_search" overrode SOUL.md and dangled in Blank Slate).
     """
-    return OPENAI_MODEL_EXECUTION_GUIDANCE
+    names = set(tool_names or ())
+    missing = tuple(start for start, tools in _TOOL_BOUND_ORDERS if names.isdisjoint(tools))
+    return "\n".join(line for line in OPENAI_MODEL_EXECUTION_GUIDANCE.split("\n") if not line.startswith(missing))
 
 
 # Gemini/Gemma-specific operational guidance, adapted from OpenCode's gemini.txt.

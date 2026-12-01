@@ -4,7 +4,8 @@ session can't call (Blank Slate audit, Aug 2026).
 Covers:
   * HERMES_AGENT_HELP_GUIDANCE degrades to the docs-only variant when the
     skill tools aren't loaded.
-  * execution_guidance_text() never names a web tool (guidance is toolset-neutral).
+  * execution_guidance_text() never names a web tool; its terminal/file orders are gated
+    on the session's tools (tests/agent/test_system_prompt.py).
   * The coding operating brief drops the `todo` sentence when the todo tool
     isn't loaded.
   * ESSENTIAL_SKILLS can't be disabled via config, and the CLI writer strips
