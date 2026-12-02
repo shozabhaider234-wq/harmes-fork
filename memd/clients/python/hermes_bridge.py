@@ -349,7 +349,8 @@ class MemdMemoryProvider(MemoryProvider):
         from .initial_context import build_initial_context
         with MemdClient(**endpoint_options(config["endpoint"])) as client:
             return build_initial_context(client, scope, token_budget=token_budget, token_counter=token_counter,
-                                         presentation=presentation)
+                                         presentation=presentation,
+                                         updates_delivered=state["context"] == "primary")
 
     def _plain_snapshot(self, session_id):
         """This session's saved plain snapshot, or None. Other formats do not get updates."""

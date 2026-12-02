@@ -144,6 +144,46 @@ def test_facts_written_after_a_plain_snapshot_reach_the_next_turn_once(tmp_path,
     assert provider.prefetch("And now?", session_id="s") == first
 
 
+@pytest.mark.parametrize("context, delivers", [("primary", True), ("subagent", False)])
+def test_the_list_header_promises_later_writes_only_where_they_are_delivered(
+        tmp_path, monkeypatch, context, delivers):
+    from hermes_state import SessionDB
+    from memd.clients.python import hermes_bridge
+    from memd.clients.python.initial_context import _UPDATES_HEADER
+
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    namespace = hermes_bridge.MemdMemoryProvider._scope(tmp_path, {"namespace": "hermes"})["namespace"]
+    records = [_record("port", "Fact: port is 7318.", updated_at="2023-11-14T22:00:00Z")]
+
+    class Client(InventoryClient):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+    monkeypatch.setattr(hermes_bridge, "MemdClient", lambda **_kwargs: Client({namespace: records}))
+    provider = hermes_bridge.MemdMemoryProvider({"endpoint": "tcp:127.0.0.1:1", "namespace": "hermes"})
+    monkeypatch.setattr(provider, "_finish_setup", lambda *_: None)
+    provider.initialize("s", hermes_home=tmp_path, agent_context=context, parent_session_id="parent")
+
+    text, _ = provider.build_initial_context(token_budget=800)
+    assert (_UPDATES_HEADER.split(" (")[0] in text) is delivers
+
+    # What the header says must be true: a fact written after the snapshot reaches the next turn
+    # exactly where the header says it will.
+    db = SessionDB(db_path=tmp_path / "state.db")
+    db.create_session("s", "cli", model="test/model")
+    db.store_initial_context_snapshot("s", {
+        "lineage_id": "s", "context_text": text, "snapshot_version": 1, "snapshot_hash": "h",
+        "created_at": 1_700_000_000.0, "token_count": 1, "token_budget": 800, "selected_memory_ids": [],
+        "generation_method": "memd_inventory+plain", "configuration_version": "v1"})
+    records.append(_record("fix", "Correction: port is now 7460.", updated_at="2023-11-14T23:00:00Z"))
+    delivered = provider.prefetch("Which port?", session_id="s")
+    assert bool(delivered) is delivers
+    assert delivers is False or delivered.startswith(_UPDATES_HEADER.split(" (")[0])
+
+
 def test_a_store_filled_to_the_default_memory_limits_fits_the_default_snapshot_budget():
     from agent.compact_initial_context import DEFAULT_TOKEN_BUDGET
     from tools.memory_tool_store import ENTRY_DELIMITER, MemoryStore
