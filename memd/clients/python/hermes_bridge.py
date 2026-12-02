@@ -31,6 +31,9 @@ else:
 logger = logging.getLogger(__name__)
 
 DETAIL_BUDGETS = {"brief": 300, "normal": 1000, "deep": 2000, "exhaustive": 4000}
+# Helper sessions Hermes's own session search also hides; matches are scanned before live turns are dropped.
+_HISTORY_HIDDEN_SOURCES = ("kanban", "subagent", "tool")
+_HISTORY_SCAN_LIMIT = 100
 
 
 def _resolve_budget(detail, configured, token_budget=None, safe_available_tokens=None,
@@ -522,21 +525,41 @@ class MemdMemoryProvider(MemoryProvider):
         db.execute("PRAGMA query_only=ON")
         return db
 
-    def search_sessions(self, query, k=20):
+    def search_sessions(self, query, k=5):
+        """Keyword search of past user and assistant messages, best match first.
+
+        Uses Hermes's own ranked search (any word order, OR-relaxed when no message has every
+        word). Messages the model can already see (this chat's live turns), undone turns and
+        hidden helper sessions are left out. A subagent searches only its parent's session.
+        """
         if not isinstance(query,str) or not query.strip():
             return []
         _, state, _, _, _ = self._binding()
         parent_session_id = state.get("parent_session_id") if state.get("context") == "subagent" else None
         if state.get("context") == "subagent" and not parent_session_id:
             raise ValueError("subagent history scope is unavailable")
-        with closing(self._history_db()) as db:
-            # Return bounded excerpts, never persist or embed session-history content.
-            if parent_session_id:
-                rows = db.execute("SELECT session_id,message_uid,substr(content,1,400) AS excerpt FROM messages WHERE session_id=? AND instr(lower(content),lower(?))>0 ORDER BY id DESC LIMIT ?",(parent_session_id,query,min(max(int(k),0),100))).fetchall()
-            else:
-                rows = db.execute("SELECT session_id,message_uid,substr(content,1,400) AS excerpt FROM messages WHERE instr(lower(content),lower(?))>0 ORDER BY id DESC LIMIT ?",(query,min(max(int(k),0),100))).fetchall()
+        from hermes_state import SessionDB
         home = get_hermes_home()
-        results = [{**dict(row),"source_ref":source_reference(home,row["session_id"],row["message_uid"])} for row in rows]
+        # Return bounded excerpts, never persist or embed session-history content.
+        with closing(SessionDB(db_path=(home / "state.db").resolve(), read_only=True)) as sessions:
+            found = sessions.search_messages(
+                query, role_filter=["user","assistant"], session_id=parent_session_id,
+                exclude_sources=None if parent_session_id else list(_HISTORY_HIDDEN_SOURCES),
+                limit=_HISTORY_SCAN_LIMIT, fields=("id","snippet"))
+        results = []
+        if found:
+            ids = [row["id"] for row in found]
+            with closing(self._history_db()) as db:
+                rows = {row["id"]:row for row in db.execute(
+                    f"SELECT id,session_id,message_uid,active FROM messages WHERE id IN ({','.join('?'*len(ids))})",ids)}
+            for hit in found:
+                row = rows.get(hit["id"])
+                if row is None or (row["session_id"] == state["session_id"] and row["active"]):
+                    continue
+                excerpt = hit["snippet"].replace(">>>","").replace("<<<","")
+                results.append({"session_id":row["session_id"],"message_uid":row["message_uid"],"excerpt":excerpt,
+                                "source_ref":source_reference(home,row["session_id"],row["message_uid"])})
+        results = results[:min(max(int(k),0),100)]
         if parent_session_id:
             self._remember_authorized_sources(item["source_ref"] for item in results)
         return results

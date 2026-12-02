@@ -27,12 +27,15 @@ class HermesBridgeTests(unittest.TestCase):
             plugin = home / "plugins" / "hermes-memd"
             shutil.copytree(Path(__file__).resolve().parents[1] / "clients" / "python",plugin,ignore=shutil.ignore_patterns("__pycache__"))
             (home / "memd.json").write_text(json.dumps({"endpoint":f"tcp:127.0.0.1:{self.server.address[1]}"}),encoding="utf-8")
+            from hermes_state import SessionDB
+            with closing(SessionDB(db_path=home / "state.db")) as sessions:
+                sessions.create_session(session_id="session-1", source="cli", model="m")
+                sessions.create_session(session_id="session-2", source="cli", model="m")
+                sessions.append_message("session-1", role="user", message_uid="uid-1", content=f"Original {home.name} transcript message")
+                sessions.append_message("session-2", role="user", message_uid="uid-2", content=f"Private other {home.name} transcript")
             with closing(sqlite3.connect(home / "state.db")) as db:
-                db.executescript("CREATE TABLE sessions(id TEXT PRIMARY KEY,title TEXT); CREATE TABLE messages(id INTEGER PRIMARY KEY,session_id TEXT,message_uid TEXT,content TEXT);")
-                db.execute("INSERT INTO sessions VALUES('session-1','original conversation')")
-                db.execute("INSERT INTO sessions VALUES('session-2','unrelated conversation')")
-                db.execute("INSERT INTO messages VALUES(1,'session-1','uid-1',?)",(f"Original {home.name} transcript message",))
-                db.execute("INSERT INTO messages VALUES(2,'session-2','uid-2',?)",(f"Private other {home.name} transcript",))
+                # history skips this chat's live turns; this transcript has left the live context.
+                db.execute("UPDATE messages SET active=0, compacted=1 WHERE session_id='session-1'")
                 db.commit()
             self.originals[home] = hashlib.sha256((home / "state.db").read_bytes()).digest()
         set_multiplex_active(True)

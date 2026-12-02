@@ -183,7 +183,10 @@ The `memd_memory` provider tool supports:
   contradiction detector runs.
 - `source`: resolve a returned `source_ref` against the current profile's original
   Hermes session DB, read-only, returning a bounded original excerpt.
-- `history`: search original session messages read-only; never memory facts.
+- `history`: search original session messages read-only; never memory facts. It uses
+  Hermes's ranked keyword search (any word order) over user and assistant messages and
+  returns up to five short excerpts. It skips this chat's live turns, undone turns and
+  hidden helper sessions.
 
 Programmatic extraction/checkpoint callers can use:
 
