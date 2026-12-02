@@ -31,9 +31,8 @@ else:
 logger = logging.getLogger(__name__)
 
 DETAIL_BUDGETS = {"brief": 300, "normal": 1000, "deep": 2000, "exhaustive": 4000}
-# Helper sessions Hermes's own session search also hides; matches are scanned before live turns are dropped.
+# Helper sessions Hermes's own session search also hides.
 _HISTORY_HIDDEN_SOURCES = ("kanban", "subagent", "tool")
-_HISTORY_SCAN_LIMIT = 100
 
 
 def _resolve_budget(detail, configured, token_budget=None, safe_available_tokens=None,
@@ -541,25 +540,27 @@ class MemdMemoryProvider(MemoryProvider):
         from hermes_state import SessionDB
         home = get_hermes_home()
         # Return bounded excerpts, never persist or embed session-history content.
+        # This chat's live turns are excluded inside the search: the question being asked usually holds
+        # every query word, and as a match it would stop the search from relaxing to partial matches.
         with closing(SessionDB(db_path=(home / "state.db").resolve(), read_only=True)) as sessions:
             found = sessions.search_messages(
                 query, role_filter=["user","assistant"], session_id=parent_session_id,
+                exclude_live_session_id=state["session_id"],
                 exclude_sources=None if parent_session_id else list(_HISTORY_HIDDEN_SOURCES),
-                limit=_HISTORY_SCAN_LIMIT, fields=("id","snippet"))
+                limit=min(max(int(k),0),100), fields=("id","snippet"))
         results = []
         if found:
             ids = [row["id"] for row in found]
             with closing(self._history_db()) as db:
                 rows = {row["id"]:row for row in db.execute(
-                    f"SELECT id,session_id,message_uid,active FROM messages WHERE id IN ({','.join('?'*len(ids))})",ids)}
+                    f"SELECT id,session_id,message_uid FROM messages WHERE id IN ({','.join('?'*len(ids))})",ids)}
             for hit in found:
                 row = rows.get(hit["id"])
-                if row is None or (row["session_id"] == state["session_id"] and row["active"]):
+                if row is None:
                     continue
                 excerpt = hit["snippet"].replace(">>>","").replace("<<<","")
                 results.append({"session_id":row["session_id"],"message_uid":row["message_uid"],"excerpt":excerpt,
                                 "source_ref":source_reference(home,row["session_id"],row["message_uid"])})
-        results = results[:min(max(int(k),0),100)]
         if parent_session_id:
             self._remember_authorized_sources(item["source_ref"] for item in results)
         return results

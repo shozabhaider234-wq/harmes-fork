@@ -55,6 +55,19 @@ def test_keywords_in_any_order_find_past_messages_the_model_cannot_already_see(m
     assert all({"session_id", "message_uid", "excerpt", "source_ref"} <= set(hit) for hit in hits)
 
 
+def test_the_question_being_asked_does_not_hide_past_matches(monkeypatch, home, db):
+    """The current question often holds every query word. If it counts as a match, the search never
+    relaxes to partial matches, and dropping it afterwards leaves nothing."""
+    for sid in ("past", "now"):
+        db.create_session(session_id=sid, source="cli", model="m")
+    db.append_message("past", role="user", content="For Meridian, Priya handles each release.")
+    db.append_message("now", role="user", content="Search our past conversations: who is the release manager for Meridian?")
+
+    hits = _provider(monkeypatch, home, "now").search_sessions("Meridian release manager")
+
+    assert [hit["session_id"] for hit in hits] == ["past"]
+
+
 def test_subagent_history_stays_in_its_parent_session_even_when_other_sessions_match_better(monkeypatch, home, db):
     for sid in ("parent", "other"):
         db.create_session(session_id=sid, source="cli", model="m")
