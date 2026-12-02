@@ -30,6 +30,8 @@ def test_session_filter_holds_on_every_route(db, query, kwargs, stale):
         db._fts_stale = True
     both = {row["session_id"] for row in db.search_messages(query, **kwargs)}
     only_s2 = {row["session_id"] for row in db.search_messages(query, session_id="s2", **kwargs)}
+    not_live_s2 = {row["session_id"] for row in db.search_messages(query, exclude_live_session_id="s2", **kwargs)}
 
     assert both == {"s1", "s2"}
     assert only_s2 == {"s2"}
+    assert not_live_s2 == {"s1"}
