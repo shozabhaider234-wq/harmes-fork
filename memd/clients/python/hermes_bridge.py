@@ -15,6 +15,7 @@ import threading
 import time
 from urllib.parse import quote, unquote, urlsplit
 
+from agent.compact_initial_context import DEFAULT_TOKEN_BUDGET
 from agent.memory_provider import MemoryProvider
 from hermes_constants import get_hermes_home, hermes_home_key
 
@@ -340,7 +341,8 @@ class MemdMemoryProvider(MemoryProvider):
         with MemdClient(**endpoint_options(config["endpoint"])) as client:
             return build_core_profile(client, scope, token_budget=token_budget, token_counter=token_counter)
 
-    def build_initial_context(self, *, token_budget=800, token_counter=None, presentation="json"):
+    def build_initial_context(self, *, token_budget=DEFAULT_TOKEN_BUDGET, token_counter=None,
+                              presentation="plain"):
         """Select durable continuity memories independently of explicit task retrieval."""
         home, state, config, scope, _ = self._binding()
         self._finish_setup(home, state)
@@ -348,6 +350,40 @@ class MemdMemoryProvider(MemoryProvider):
         with MemdClient(**endpoint_options(config["endpoint"])) as client:
             return build_initial_context(client, scope, token_budget=token_budget, token_counter=token_counter,
                                          presentation=presentation)
+
+    def _plain_snapshot(self, session_id):
+        """This session's saved plain snapshot, or None. Other formats do not get updates."""
+        try:
+            with closing(self._history_db()) as db:
+                row = db.execute(
+                    "SELECT context_text, created_at, generation_method FROM initial_context_snapshots "
+                    "WHERE session_id=?", (session_id,)).fetchone()
+        except sqlite3.Error:
+            return None
+        return row if row and str(row["generation_method"]).endswith("+plain") else None
+
+    def prefetch(self, query, *, session_id=""):
+        """Facts written after this session's snapshot, delivered once with the user's message.
+
+        The snapshot is frozen, so without this a corrected fact is answered with its old value.
+        """
+        home, state, config, scope, session_id = self._binding(session_id)
+        snapshot = self._plain_snapshot(session_id) if state["context"] == "primary" else None
+        if snapshot is None:
+            return ""
+        from .initial_context import updates_since
+        delivered = state.setdefault("delivered_updates", {}).setdefault(session_id, set())
+        with MemdClient(**endpoint_options(config["endpoint"])) as client:
+            text, keys = updates_since(client, scope, snapshot["context_text"], snapshot["created_at"], delivered)
+        delivered.update(keys)
+        return text
+
+    def on_pre_compress(self, messages, **kwargs):
+        """Delivered updates live in messages that compression may drop, so deliver them again."""
+        state = self._sessions.get(hermes_home_key())
+        if state:
+            state.pop("delivered_updates", None)
+        return ""
 
     def memory_inventory(self):
         """Read both Rust namespaces for compaction-time exact duplicate checks."""
@@ -363,7 +399,10 @@ class MemdMemoryProvider(MemoryProvider):
                                home=home, **kwargs)
 
     def on_session_switch(self, new_session_id, **kwargs):
-        self._sessions[hermes_home_key()]["session_id"] = new_session_id
+        state = self._sessions[hermes_home_key()]
+        state["session_id"] = new_session_id
+        if kwargs.get("rewound"):  # the turns that carried delivered updates may be gone
+            state.pop("delivered_updates", None)
 
     def _binding(self, session_id=""):
         home = get_hermes_home()
