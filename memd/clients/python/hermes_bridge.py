@@ -342,7 +342,7 @@ class MemdMemoryProvider(MemoryProvider):
             return build_core_profile(client, scope, token_budget=token_budget, token_counter=token_counter)
 
     def build_initial_context(self, *, token_budget=DEFAULT_TOKEN_BUDGET, token_counter=None,
-                              presentation="plain"):
+                              presentation="plain", list_only=False):
         """Select durable continuity memories independently of explicit task retrieval."""
         home, state, config, scope, _ = self._binding()
         self._finish_setup(home, state)
@@ -350,7 +350,7 @@ class MemdMemoryProvider(MemoryProvider):
         with MemdClient(**endpoint_options(config["endpoint"])) as client:
             return build_initial_context(client, scope, token_budget=token_budget, token_counter=token_counter,
                                          presentation=presentation,
-                                         updates_delivered=state["context"] == "primary")
+                                         updates_delivered=state["context"] == "primary", list_only=list_only)
 
     def _plain_snapshot(self, session_id):
         """This session's saved plain snapshot, or None. Other formats do not get updates."""
@@ -372,10 +372,11 @@ class MemdMemoryProvider(MemoryProvider):
         snapshot = self._plain_snapshot(session_id) if state["context"] == "primary" else None
         if snapshot is None:
             return ""
-        from .initial_context import updates_since
+        from .initial_context import LIST_ONLY_MARKER, updates_since
         delivered = state.setdefault("delivered_updates", {}).setdefault(session_id, set())
         with MemdClient(**endpoint_options(config["endpoint"])) as client:
-            text, keys = updates_since(client, scope, snapshot["context_text"], snapshot["created_at"], delivered)
+            text, keys = updates_since(client, scope, snapshot["context_text"], snapshot["created_at"], delivered,
+                                       list_only=LIST_ONLY_MARKER in snapshot["generation_method"])
         delivered.update(keys)
         return text
 

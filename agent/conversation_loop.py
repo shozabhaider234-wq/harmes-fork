@@ -811,6 +811,8 @@ def _restore_or_build_system_prompt(agent, system_message, conversation_history)
         # ADDS what the new surface brought (a tui -> desktop switch pays a break no freeze can
         # avoid), and what it carries FORWARD is named in the note instead, so a tool that can
         # only answer ``tool_error("desktop only")`` here does not read as a live capability.
+        from agent.compact_initial_context import apply_saved_tool_surface
+        apply_saved_tool_surface(agent)  # before the pin: a fresh build offers a tool this session dropped
         built_for_this_surface = _restore_pinned_tools(agent, session_row)
         if announced_switch:
             note_inert_pinned_tools(agent, built_for_this_surface)

@@ -11,6 +11,47 @@ logger = logging.getLogger(__name__)
 
 # A ceiling, not a target. Large enough to list a store filled to the default memory limits.
 DEFAULT_TOKEN_BUDGET = 1500
+# In ``generation_method`` of a snapshot that replaces ``memd_memory`` (memd's ``LIST_ONLY_MARKER``).
+LIST_ONLY_MARKER = "+list-only"
+
+
+def apply_tool_surface(agent, snapshot) -> None:
+    """Hide ``memd_memory`` exactly when this session's saved snapshot was built to stand in for it.
+
+    Read from the saved row, not config, so a resumed or rebuilt session keeps the tools[] it started with.
+    """
+    hidden = bool(snapshot) and LIST_ONLY_MARKER in str(snapshot.get("generation_method") or "")
+    was_hidden = getattr(agent, "_memd_tool_hidden", False) is True
+    agent._memd_tool_hidden = hidden
+    if hidden:
+        tools = getattr(agent, "tools", None) or []
+        agent.tools = [t for t in tools if (t.get("function") or {}).get("name") != "memd_memory"]
+        (getattr(agent, "valid_tool_names", None) or set()).discard("memd_memory")
+    elif was_hidden:
+        from agent.memory_manager import inject_memory_provider_tools
+        inject_memory_provider_tools(agent)
+
+
+def apply_saved_tool_surface(agent) -> None:
+    """``apply_tool_surface`` for a turn that reuses the stored prompt instead of building one."""
+    db = getattr(agent, "_session_db", None)
+    if db is None or not getattr(agent, "_compact_initial_context_requested", False):
+        return
+    try:
+        snapshot = db.get_initial_context_snapshot(str(agent.session_id))
+    except Exception:
+        logger.warning("Compact snapshot tool surface could not be read", exc_info=True)
+        return
+    apply_tool_surface(agent, snapshot)
+
+
+def _may_replace_memd_tool(agent) -> bool:
+    """Opted in, a primary agent, and the built-in memory tool remains for saving facts."""
+    names = getattr(agent, "valid_tool_names", None) or ()
+    return (getattr(agent, "_compact_initial_context_single_tool", False) is True
+            and getattr(agent, "platform", None) != "subagent"
+            and "memory" in names
+            and ("memd_memory" in names or getattr(agent, "_memd_tool_hidden", False) is True))
 
 
 def load_or_create(agent, provider, create: bool = True):
@@ -77,6 +118,7 @@ def _load(agent, provider, create: bool):
     text, receipt = provider.build_initial_context(
         token_budget=budget,
         token_counter=getattr(agent, "_initial_context_token_counter", None),
+        **({"list_only": True} if _may_replace_memd_tool(agent) else {}),
     )
     candidate = {
         "lineage_id": session_id,

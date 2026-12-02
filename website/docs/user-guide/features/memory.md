@@ -28,9 +28,12 @@ memory:
     enabled: true
     token_budget: 1500    # ceiling for a complete list; a partial list stops at 800
     extract_on_compaction: true
+    single_tool_when_complete: false  # true: a complete list replaces memd_memory
 ```
 
 Hermes lists the eligible records in the Rust memory and user namespaces, one fact per line, user facts first, then by importance and recency. Eligible records are durable ones that are not expired, replaced, or tagged as sensitive (secret, credential, token). When they all fit the budget the snapshot says the list is complete. Otherwise it says how many of the eligible facts it shows and that others may be stored; it only ever includes whole facts. Neither statement covers episodic records, past transcripts, or facts written later. If a namespace is too large for memd to list in one response (around a thousand records, fewer if they are long), Hermes builds a partial snapshot from a few broad searches and gives no total.
+
+With `single_tool_when_complete: true`, a new session whose list is complete is not given `memd_memory`: it keeps the built-in `memory` tool for saving facts and answers from the list. This removes that tool's text from every request, and the lookups with it. It also means the session cannot use memd to search episodic records, replaced facts, past transcripts or sources. A session with a partial list keeps both tools. The choice is saved with the snapshot, so resuming a session does not change its tools. Later writes are still delivered, with room for about 1,500 tokens per message, and any left over follow with the next one.
 
 The snapshot is frozen when created, persisted per session id, and reused byte-for-byte on resume and ordinary calls, even while memd is down. In-place compaction keeps it; a compression that creates a new session id can take a fresh one. `memd_memory.recall` remains a separate, task-specific path.
 

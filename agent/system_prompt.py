@@ -592,8 +592,9 @@ def _compact_initial_context_part(agent: Any, create_snapshot: bool = True) -> L
     elif not callable(getattr(provider, "build_initial_context", None)):
         # Keep the configured legacy behavior when the Rust integration is inactive.
         return []
-    from agent.compact_initial_context import load_or_create
+    from agent.compact_initial_context import apply_tool_surface, load_or_create
     text, receipt = load_or_create(agent, provider, create_snapshot)
+    apply_tool_surface(agent, receipt)
     agent._compact_initial_context_active = True
     agent._compact_initial_context_receipt = receipt
     return [text]
@@ -803,6 +804,8 @@ def build_system_prompt_parts(
     # Model context window scales the context-file caps; stable per conversation.
     _cc_len = getattr(getattr(agent, "context_compressor", None), "context_length", None)
     _ctx_len = _cc_len if isinstance(_cc_len, int) and _cc_len > 0 else None
+    # First: the snapshot can remove a tool, and the guidance below is chosen from the tools that remain.
+    compact_initial_context = _compact_initial_context_part(agent, create_snapshot)
     # ── Stable tier ────────────────────────────────────────────────
     stable_parts, _soul_loaded = _identity_parts(agent, _ctx_len)
     # The skill_view() pointer dangles without skill tools OR without the
@@ -819,7 +822,6 @@ def build_system_prompt_parts(
     stable_parts.extend(_alibaba_identity_part(agent))
     # Pinned skills are per-agent constants (resolved once), so they live in the stable prefix.
     stable_parts.extend(_auto_load_parts(agent))
-    compact_initial_context = _compact_initial_context_part(agent, create_snapshot)
     stable_parts.extend(compact_initial_context)
     # Coding posture: the operating brief stays in the stable prefix. The
     # environment block contains the current cwd/backend and belongs after
