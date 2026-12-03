@@ -780,10 +780,12 @@ def test_full_prompt_assembly_places_compact_context_once_and_keeps_instructions
     assert "FULL MEMORY" not in prompt and "FULL USER" not in prompt
 
 
-@pytest.mark.parametrize("opted_in, facts, replaces", [(True, 2, True), (True, 80, False), (False, 2, False)],
-                         ids=["complete-list", "partial-list", "not-opted-in"])
-def test_memd_memory_is_dropped_only_for_a_complete_list_and_stays_dropped_on_resume(
-        tmp_path, monkeypatch, opted_in, facts, replaces):
+@pytest.mark.parametrize("opted_in, facts, replaces, keep", [
+    (True, 2, True, "memory"), (True, 80, False, "memory"), (False, 2, False, "memory"),
+    (True, 2, True, "memd_memory"), (True, 80, False, "memd_memory")],
+    ids=["complete-list", "partial-list", "not-opted-in", "complete-list-keeps-memd", "partial-list-keeps-both"])
+def test_one_memory_tool_remains_only_for_a_complete_list_and_stays_that_way_on_resume(
+        tmp_path, monkeypatch, opted_in, facts, replaces, keep):
     from agent.compact_initial_context import apply_saved_tool_surface
     from agent.memory_manager import MemoryManager, inject_memory_provider_tools
     from hermes_state import SessionDB
@@ -814,6 +816,7 @@ def test_memd_memory_is_dropped_only_for_a_complete_list_and_stays_dropped_on_re
         agent = _snapshot_agent(db, "s", None, tools=("memory",))
         agent.__dict__.update(
             _memory_manager=manager, _compact_initial_context_single_tool=opted_in, enabled_toolsets=None,
+            _compact_initial_context_kept_tool=keep,
             disabled_toolsets=None, platform="cli",
             tools=[{"type": "function", "function": {"name": "memory"}}])
         inject_memory_provider_tools(agent)
@@ -821,17 +824,69 @@ def test_memd_memory_is_dropped_only_for_a_complete_list_and_stays_dropped_on_re
 
     first = fresh_agent()
     [text] = _compact_initial_context_part(first)
-    expected = {"memory"} if replaces else {"memory", "memd_memory"}
+    expected = {keep} if replaces else {"memory", "memd_memory"}
+
+    def actions(agent):
+        schemas = {t["function"]["name"]: t["function"] for t in agent.tools}
+        return set(schemas.get("memd_memory", {}).get("parameters", {}).get("properties", {})
+                   .get("action", {}).get("enum", []))
     assert first.valid_tool_names == {t["function"]["name"] for t in first.tools} == expected
     assert ("Retrieve for" in text) is not replaces
+    # A sole memd_memory must be able to correct and delete; beside ``memory`` it keeps its usual actions.
+    assert ({"replace", "remove"} <= actions(first)) is (expected == {"memd_memory"})
 
     resumed = fresh_agent()  # a new process offers both tools again; config may have changed since
     resumed._compact_initial_context_single_tool = not opted_in
     apply_saved_tool_surface(resumed)
     inject_memory_provider_tools(resumed)
-    assert resumed.valid_tool_names == expected
+    assert resumed.valid_tool_names == {t["function"]["name"] for t in resumed.tools} == expected
+    assert actions(resumed) == actions(first)
 
     # Without recall, a later fact too long for the ordinary update block must still arrive.
     records.append(_record("late", "Correction: " + "the release window moved. " * 40,
                            updated_at="2099-01-01T00:00:00Z"))
-    assert ("the release window moved" in provider.prefetch("When is the release?", session_id="s")) is replaces
+    delivered = provider.prefetch("When is the release?", session_id="s")
+    assert ("the release window moved" in delivered) is (replaces and keep == "memory")
+
+
+@pytest.mark.parametrize("approval", [False, True], ids=["direct", "write-approval"])
+def test_memd_memory_replace_and_remove_edit_the_store_under_the_memory_write_gate(
+        tmp_path, monkeypatch, approval):
+    import json
+    from memd.clients.python import hermes_bridge, native_store
+
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    (tmp_path / "config.yaml").write_text(
+        f"memory:\n  provider: hermes-memd\n  write_approval: {str(approval).lower()}\n", encoding="utf-8")
+    namespace = hermes_bridge.MemdMemoryProvider._scope(tmp_path, {"namespace": "hermes"})["namespace"]
+    records = {namespace: [_record("port", "Fact: port is 7318."), _record("zone", "Fact: zone is east.")]}
+
+    class Client(InventoryClient):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+        def compare_exchange(self, scope, expected, desired):
+            self.records[scope["namespace"]] = desired
+            return True
+
+    for module in (hermes_bridge, native_store):
+        monkeypatch.setattr(module, "MemdClient", lambda **_kwargs: Client(records))
+    provider = hermes_bridge.MemdMemoryProvider({"endpoint": "tcp:127.0.0.1:1", "namespace": "hermes"})
+    monkeypatch.setattr(provider, "_finish_setup", lambda *_: None)
+    provider.initialize("s", hermes_home=tmp_path, agent_context="primary")
+
+    def call(**args):
+        return json.loads(provider.handle_tool_call("memd_memory", args))
+
+    replaced = call(action="replace", old_text="port is", record={"content": "Fact: port is 7460."})
+    removed = call(action="remove", old_text="zone is")
+    stored = [row["content"] for row in records[namespace]]
+    assert replaced["success"] and removed["success"]
+    if approval:
+        assert replaced["staged"] and removed["staged"]
+        assert stored == ["Fact: port is 7318.", "Fact: zone is east."]
+    else:
+        assert stored == ["Fact: port is 7460."]

@@ -1317,6 +1317,7 @@ def _init_memory(agent, _agent_cfg, skip_memory, platform, memory_manager=None):
     agent._compact_initial_context_requested = compact.get("enabled") is True
     agent._compact_initial_context_extract_on_compaction = compact.get("extract_on_compaction", True) is True
     agent._compact_initial_context_single_tool = compact.get("single_tool_when_complete") is True
+    agent._compact_initial_context_kept_tool = str(compact.get("single_tool") or "memory")
     from agent.compact_initial_context import DEFAULT_TOKEN_BUDGET
     try:
         agent._initial_context_token_budget = max(1, int(compact.get("token_budget", DEFAULT_TOKEN_BUDGET)))
