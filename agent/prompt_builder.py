@@ -236,6 +236,12 @@ def build_memory_guidance(
 MEMORY_GUIDANCE = build_memory_guidance(True, True)
 USER_PROFILE_GUIDANCE = build_memory_guidance(False, True)
 
+# A session whose only memory tool is ``memd_memory`` (replaces the memory and session-search guidance).
+MEMD_ONLY_GUIDANCE = (
+    "Past events are saved in memory but not listed in the memory snapshot. For a question about something "
+    "that happened, call memd_memory with action recall first; search chat history only if recall finds nothing."
+)
+
 SESSION_SEARCH_GUIDANCE = (
     "When the answer depends on details from a past conversation that are not in the current context, "
     "use session_search to find them before asking the user to repeat themselves. It is not needed for "

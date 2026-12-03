@@ -841,6 +841,10 @@ def test_one_memory_tool_remains_only_for_a_complete_list_and_stays_that_way_on_
     inject_memory_provider_tools(resumed)
     assert resumed.valid_tool_names == {t["function"]["name"] for t in resumed.tools} == expected
     assert actions(resumed) == actions(first)
+    # Events are never listed, so a sole memd_memory session must be told to recall them.
+    from agent.system_prompt import _tool_guidance_block
+    from agent.prompt_builder import MEMD_ONLY_GUIDANCE
+    assert (MEMD_ONLY_GUIDANCE in (_tool_guidance_block(first) or "")) is (expected == {"memd_memory"})
 
     # Without recall, a later fact too long for the ordinary update block must still arrive.
     records.append(_record("late", "Correction: " + "the release window moved. " * 40,

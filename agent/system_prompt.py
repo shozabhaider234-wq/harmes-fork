@@ -290,9 +290,11 @@ def _tool_guidance_block(agent: Any) -> Optional[str]:
     _kanban_guidance = getattr(agent, "_kanban_worker_guidance", None)
     if _kanban_guidance is None and "kanban_show" in names and owned_kanban_task():
         _kanban_guidance = KANBAN_GUIDANCE
+    memd_only = getattr(agent, "_builtin_memory_hidden", False) is True and "memd_memory" in names
     tool_guidance = [
         memory_guidance,
-        SESSION_SEARCH_GUIDANCE if "session_search" in names else None,
+        _pb.MEMD_ONLY_GUIDANCE if memd_only else None,
+        SESSION_SEARCH_GUIDANCE if "session_search" in names and not memd_only else None,
         SKILLS_GUIDANCE if "skill_manage" in names else None,
         _kanban_guidance,
     ]
