@@ -25,6 +25,8 @@ ENVS = FORK / 'benchmarks' / 'hermes_vs_memd' / 'envs'
 PYTHONS = {UPSTREAM: ENVS / 'upstream-py3140' / 'Scripts' / 'python.exe',
            FORK: ENVS / 'fork-py3140' / 'Scripts' / 'python.exe'}
 INSTALLED = Path(os.environ.get('LOCALAPPDATA', '')) / 'hermes'
+# The fork's plugin needs the daemon built from the same source; the installed one may be older.
+BUILT = FORK / 'memd' / 'target-gnu' / 'release' / 'memd.exe'
 WORK = Path('E:/AI_Project_Sem3/bench-tmp/ram')
 MB = 1024 * 1024
 # arm: (source, memd, one home shared by every agent)
@@ -277,7 +279,7 @@ def make_home(home, memd, port):
     for item in [*source.glob('*.py'), source / 'plugin.yaml']:
         shutil.copy2(item, plugin / item.name)
     (home / 'memd').mkdir()
-    shutil.copy2(INSTALLED / 'memd' / 'memd.exe', home / 'memd' / 'memd.exe')
+    shutil.copy2(BUILT, home / 'memd' / 'memd.exe')
     for folder in ('models', 'lib'):
         shutil.copytree(INSTALLED / 'memd' / folder, home / 'memd' / folder)
     shutil.copy2(INSTALLED / 'memd.json', home / 'memd.json')

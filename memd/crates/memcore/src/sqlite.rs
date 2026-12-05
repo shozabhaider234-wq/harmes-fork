@@ -11,7 +11,7 @@ use std::{
 };
 
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
-fn invalid(message: &str) -> Box<dyn std::error::Error + Send + Sync> {
+pub(crate) fn invalid(message: &str) -> Box<dyn std::error::Error + Send + Sync> {
     std::io::Error::new(std::io::ErrorKind::InvalidInput, message).into()
 }
 fn default_namespace() -> String {
@@ -65,7 +65,7 @@ impl MemoryRecord {
             superseded_by: None,
         }
     }
-    fn validate(&self) -> Result<()> {
+    pub(crate) fn validate(&self) -> Result<()> {
         if [
             &self.entry.id,
             &self.namespace,
@@ -306,13 +306,13 @@ impl SqliteStore {
             config,
         })
     }
-    fn check_embedding(&self, e: &Embedding) -> Result<()> {
+    pub(crate) fn check_embedding(&self, e: &Embedding) -> Result<()> {
         if e.model_id() != self.model_id || e.dim() != self.dimension {
             return Err(invalid("embedding model or dimension mismatch"));
         }
         Ok(())
     }
-    fn db(&self) -> Result<std::sync::MutexGuard<'_, Connection>> {
+    pub(crate) fn db(&self) -> Result<std::sync::MutexGuard<'_, Connection>> {
         self.connection
             .lock()
             .map_err(|_| invalid("database lock poisoned"))
@@ -344,7 +344,7 @@ impl SqliteStore {
         tx.commit()?;
         Ok(id)
     }
-    fn save_in_transaction(
+    pub(crate) fn save_in_transaction(
         &self, tx: &Connection, record: &MemoryRecord, embedding: &Embedding,
         require_existing: bool, normalized: &str,
     ) -> Result<String> {
@@ -407,7 +407,7 @@ impl SqliteStore {
         )?;
         Ok(record.entry.id.clone())
     }
-    fn validate_supersession(tx: &Connection, record: &MemoryRecord) -> Result<()> {
+    pub(crate) fn validate_supersession(tx: &Connection, record: &MemoryRecord) -> Result<()> {
         let has_incoming_links: bool = tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM memories WHERE superseded_by=?1)",
             [&record.entry.id], |row| row.get(0),
@@ -504,12 +504,10 @@ impl SqliteStore {
         }
         for old in expected {
             if !ids.contains(&old.entry.id) {
-                tx.execute("UPDATE memories SET superseded_by=NULL,payload=json_set(payload,'$.superseded_by',NULL) WHERE superseded_by=?1", [&old.entry.id])?;
-                tx.execute("DELETE FROM memories WHERE id=?1", [&old.entry.id])?;
+                Self::delete_in_transaction(&tx, &old.entry.id)?;
             } else if prepared.iter().any(|(r, _)| r.entry.id == old.entry.id) {
                 // Vacate dedup keys during a batch (e.g. two entries exchanging text).
-                // Keep rowids, FTS relationships and public IDs stable.
-                tx.execute("UPDATE memories SET normalized_text=char(0)||id WHERE id=?1", [&old.entry.id])?;
+                Self::vacate_in_transaction(&tx, &old.entry.id)?;
             }
         }
         for (record, embedding) in &prepared {
@@ -524,6 +522,16 @@ impl SqliteStore {
         }
         tx.commit()?;
         Ok(true)
+    }
+    /// Delete one record, first clearing the links that pointed at it.
+    pub(crate) fn delete_in_transaction(tx: &Connection, id: &str) -> Result<bool> {
+        tx.execute("UPDATE memories SET superseded_by=NULL,payload=json_set(payload,'$.superseded_by',NULL) WHERE superseded_by=?1", [id])?;
+        Ok(tx.execute("DELETE FROM memories WHERE id=?1", [id])? > 0)
+    }
+    /// Free a record's dedup key before rewriting it; rowid, FTS rows and public ID stay.
+    pub(crate) fn vacate_in_transaction(tx: &Connection, id: &str) -> Result<()> {
+        tx.execute("UPDATE memories SET normalized_text=char(0)||id WHERE id=?1", [id])?;
+        Ok(())
     }
     pub fn ingest(&self, record: &MemoryRecord, provider: &dyn EmbeddingBackend) -> Result<String> {
         record.validate()?;
@@ -552,8 +560,7 @@ impl SqliteStore {
     pub fn delete(&self, id: &str) -> Result<bool> {
         let mut db = self.db()?;
         let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        tx.execute("UPDATE memories SET superseded_by=NULL,payload=json_set(payload,'$.superseded_by',NULL) WHERE superseded_by=?1", [id])?;
-        let removed = tx.execute("DELETE FROM memories WHERE id=?1", [id])? > 0;
+        let removed = Self::delete_in_transaction(&tx, id)?;
         tx.commit()?;
         Ok(removed)
     }

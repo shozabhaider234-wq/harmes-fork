@@ -5,7 +5,8 @@ provider. Read [NATIVE_REVIEW.md](NATIVE_REVIEW.md) before switching an existing
 profile: it documents exact review behavior, explicit import/export and rollback.
 There is no automatic Markdown import, dual-write, or custom extraction trigger.
 Rebuild the daemon and update the installed plugin together: the adapter requires
-the backward-compatible v1 `inventory` and `compare_exchange` additions.
+the backward-compatible v1 `inventory`, `native_edit` and `compare_exchange`
+additions. With an older daemon, saves fail with `unknown_operation`.
 
 ## Explicit ONNX Runtime loading
 

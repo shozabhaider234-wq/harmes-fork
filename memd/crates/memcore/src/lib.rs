@@ -1,9 +1,11 @@
 //! Core memory representation, indexing, and retrieval engine.
 
 pub mod embedding;
+pub mod native;
 pub mod sqlite;
 pub mod storage;
 pub mod types;
+pub use native::{NativeEdit, NativeOp, NativeOutcome, NativeStatus};
 pub use sqlite::{
     MemoryKind, MemoryRecord, RankedMemory, RetrievalMode, RetrievalScope, SqliteConfig,
     SqliteStore, SyntheticEmbedding,

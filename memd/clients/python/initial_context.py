@@ -147,7 +147,7 @@ def _candidates(client, scope: dict) -> tuple[list[tuple[str, str]], bool]:
         groups = [client.inventory({**scope, "namespace": namespace}) for namespace in _namespaces(scope)]
         listed_all = True
     except ConnectionError:
-        # inventory has no paging, so a very large store exceeds the client's response limit.
+        # An older daemon cannot page the inventory, so a very large store exceeds the response limit.
         # In a real outage the retrieval below raises as well.
         logger.warning("memd inventory failed; building a partial snapshot from retrieval", exc_info=True)
         groups = [[{**hit.get("entry", {}), "id": hit.get("id")} for hit in hits]

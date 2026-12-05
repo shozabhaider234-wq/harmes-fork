@@ -1,0 +1,318 @@
+//! Native curated-memory edits, applied whole inside one transaction so a save never ships the
+//! inventory to the client and back, and the paged listing of that inventory.
+use crate::sqlite::{invalid, Result};
+use crate::{Embedding, EmbeddingBackend, MemoryRecord, RetrievalScope, SqliteStore};
+use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+use std::collections::HashMap;
+
+/// Hermes renders entries joined by "\n§\n" and counts those characters against the limit.
+const DELIMITER_CHARS: usize = 3;
+const SCOPE_FILTER: &str = "namespace=?1 AND access_scope=?2 AND agent_id=?3";
+
+/// `old_text` selects one entry (whole-entry match first, then substring); `matched_entry` pins
+/// the exact entry a staged write was reviewed against.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(tag = "action", rename_all = "snake_case")]
+pub enum NativeOp {
+    /// A complete new record. Content already present is not added again.
+    Add { record: Map<String, Value> },
+    /// `record` holds only the fields to set on the selected entry; `metadata` is merged.
+    Replace {
+        #[serde(default)]
+        old_text: String,
+        matched_entry: Option<String>,
+        record: Map<String, Value>,
+    },
+    Remove {
+        #[serde(default)]
+        old_text: String,
+        matched_entry: Option<String>,
+    },
+    Clear,
+}
+
+impl NativeOp {
+    fn new_content(&self) -> Result<Option<&str>> {
+        match self {
+            Self::Add { record } | Self::Replace { record, .. } => record
+                .get("content")
+                .and_then(Value::as_str)
+                .filter(|content| !content.trim().is_empty())
+                .map(Some)
+                .ok_or_else(|| invalid("record.content must be a non-empty string")),
+            _ => Ok(None),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct NativeEdit {
+    pub ops: Vec<NativeOp>,
+    /// Character budget for the joined entries.
+    pub limit: Option<usize>,
+    /// A batch is held to the budget as a whole and may not remove every entry.
+    #[serde(default)]
+    pub batch: bool,
+    /// A committed record carrying this review receipt means the edit has already been applied.
+    pub operation_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NativeStatus {
+    Committed,
+    Unchanged,
+    Replayed,
+    /// Nothing was written: an entry did not match, or the budget or emptying rule refused it.
+    Rejected,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct NativeOutcome {
+    pub status: NativeStatus,
+    /// Distinct entries and their joined length after the edit (before it, when nothing changed).
+    pub count: usize,
+    pub chars: usize,
+    /// Per operation: the entry a replace or remove selected, and the record it left behind.
+    pub previous: Vec<Option<String>>,
+    pub ids: Vec<Option<String>>,
+}
+
+/// One distinct entry; records of different kinds may share its text.
+#[derive(Default)]
+struct Slot {
+    content: String,
+    stored: Option<String>,
+    ids: Vec<String>,
+    fresh: Option<Map<String, Value>>,
+    changes: Vec<Map<String, Value>>,
+}
+
+fn measure(slots: &[Slot]) -> (usize, usize) {
+    let text: usize = slots.iter().map(|slot| slot.content.chars().count()).sum();
+    (slots.len(), text + slots.len().saturating_sub(1) * DELIMITER_CHARS)
+}
+
+fn owner(scope: &RetrievalScope) -> Result<[&str; 3]> {
+    if scope.namespace.trim().is_empty() || scope.access_scope.trim().is_empty()
+        || scope.session_id.is_some() || scope.kind.is_some() || scope.tag.is_some() {
+        return Err(invalid("inventory requires an ownership scope without search filters"));
+    }
+    Ok([&scope.namespace, &scope.access_scope, scope.agent_id.as_deref().unwrap_or("")])
+}
+
+fn entries(db: &Connection, owner: [&str; 3]) -> Result<Vec<Slot>> {
+    let mut statement = db.prepare(&format!("SELECT id,content FROM memories WHERE {SCOPE_FILTER} ORDER BY rowid"))?;
+    let rows = statement.query_map(params![owner[0], owner[1], owner[2]], |row| {
+        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+    })?;
+    let mut slots: Vec<Slot> = Vec::new();
+    let mut seen: HashMap<String, usize> = HashMap::new();
+    for row in rows {
+        let (id, content) = row?;
+        let index = *seen.entry(content.clone()).or_insert_with(|| {
+            slots.push(Slot { stored: Some(content.clone()), content, ..Slot::default() });
+            slots.len() - 1
+        });
+        slots[index].ids.push(id);
+    }
+    Ok(slots)
+}
+
+fn locate(slots: &[Slot], old_text: &str, matched: Option<&str>) -> Option<usize> {
+    if let Some(entry) = matched {
+        return slots.iter().position(|slot| slot.content == entry);
+    }
+    if old_text.is_empty() {
+        return None;
+    }
+    if let Some(index) = slots.iter().position(|slot| slot.content == old_text) {
+        return Some(index);
+    }
+    let mut found = slots.iter().enumerate().filter(|(_, slot)| slot.content.contains(old_text));
+    let (index, first) = found.next()?;
+    found.all(|(_, slot)| slot.content == first.content).then_some(index)
+}
+
+fn overlay(record: &mut Map<String, Value>, changes: &Map<String, Value>) {
+    for (key, value) in changes {
+        match (record.get_mut(key), value) {
+            (Some(Value::Object(old)), Value::Object(new)) if key == "metadata" => old.extend(new.clone()),
+            _ => {
+                record.insert(key.clone(), value.clone());
+            }
+        }
+    }
+}
+
+fn scoped_record(fields: Map<String, Value>, content: &str, scope: &RetrievalScope) -> Result<MemoryRecord> {
+    let mut record: MemoryRecord = serde_json::from_value(Value::Object(fields))?;
+    // Refreshes the derived search text, which a caller never supplies.
+    record.entry.set_content(content.to_owned());
+    record.validate()?;
+    if record.namespace != scope.namespace || record.access_scope != scope.access_scope
+        || record.agent_id != scope.agent_id {
+        return Err(invalid("batch record outside ownership scope or duplicate ID"));
+    }
+    Ok(record)
+}
+
+impl SqliteStore {
+    /// Records after `after` (a cursor from the previous page, 0 to start), at most about
+    /// `max_bytes` of stored JSON. The second value is the cursor of the next page, if any.
+    pub fn inventory_page(
+        &self, scope: &RetrievalScope, after: i64, max_bytes: usize,
+    ) -> Result<(Vec<MemoryRecord>, Option<i64>)> {
+        let owner = owner(scope)?;
+        let db = self.db()?;
+        let mut statement = db.prepare(&format!(
+            "SELECT rowid,payload FROM memories WHERE {SCOPE_FILTER} AND rowid>?4 ORDER BY rowid"))?;
+        let mut rows = statement.query(params![owner[0], owner[1], owner[2], after])?;
+        let (mut page, mut bytes, mut last) = (Vec::new(), 0, after);
+        while let Some(row) = rows.next()? {
+            let payload: String = row.get(1)?;
+            if !page.is_empty() && bytes + payload.len() > max_bytes {
+                return Ok((page, Some(last)));
+            }
+            bytes += payload.len();
+            last = row.get(0)?;
+            page.push(serde_json::from_str(&payload)?);
+        }
+        Ok((page, None))
+    }
+
+    /// Apply every operation or none. Writers are serialized by the transaction, so concurrent
+    /// edits of one inventory all succeed unless their own operation no longer applies.
+    pub fn edit_native(
+        &self, scope: &RetrievalScope, edit: &NativeEdit, provider: &dyn EmbeddingBackend,
+    ) -> Result<NativeOutcome> {
+        let owner = owner(scope)?;
+        // Embeddings are prepared outside the lock.
+        let mut embeddings: HashMap<&str, Embedding> = HashMap::new();
+        for op in &edit.ops {
+            if let Some(content) = op.new_content()? {
+                let embedding = provider.embed_passage(content)?;
+                self.check_embedding(&embedding)?;
+                embeddings.insert(content, embedding);
+            }
+        }
+        let mut db = self.db()?;
+        let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let mut slots = entries(&tx, owner)?;
+        let before = measure(&slots);
+        let mut previous = vec![None; edit.ops.len()];
+        let mut ids = vec![None; edit.ops.len()];
+        let outcome = |status, (count, chars), previous, ids| NativeOutcome { status, count, chars, previous, ids };
+        if let Some(operation) = &edit.operation_id {
+            let applied: bool = tx.query_row(&format!(
+                "SELECT EXISTS(SELECT 1 FROM memories WHERE {SCOPE_FILTER}
+                    AND json_extract(payload,'$.metadata.review_operation_id')=?4)"),
+                params![owner[0], owner[1], owner[2], operation], |row| row.get(0))?;
+            if applied {
+                for (index, op) in edit.ops.iter().enumerate() {
+                    if let NativeOp::Add { .. } = op {
+                        let content = op.new_content()?;
+                        ids[index] = slots.iter().find(|s| Some(s.content.as_str()) == content)
+                            .and_then(|s| s.ids.first().cloned());
+                    }
+                }
+                return Ok(outcome(NativeStatus::Replayed, before, previous, ids));
+            }
+        }
+        let mut removed = Vec::new();
+        let mut budgeted = edit.batch;
+        for (index, op) in edit.ops.iter().enumerate() {
+            match op {
+                NativeOp::Add { record } => {
+                    let content = op.new_content()?.unwrap_or_default();
+                    if let Some(slot) = slots.iter().find(|slot| slot.content == content) {
+                        ids[index] = slot.ids.first().cloned();
+                        continue;
+                    }
+                    ids[index] = record.get("id").and_then(Value::as_str).map(str::to_owned);
+                    slots.push(Slot { content: content.to_owned(), fresh: Some(record.clone()), ..Slot::default() });
+                    budgeted = true;
+                }
+                NativeOp::Replace { old_text, matched_entry, record } => {
+                    let Some(found) = locate(&slots, old_text, matched_entry.as_deref()) else {
+                        return Ok(outcome(NativeStatus::Rejected, before, previous, ids));
+                    };
+                    let slot = &mut slots[found];
+                    let content = op.new_content()?.unwrap_or_default().to_owned();
+                    previous[index] = Some(std::mem::replace(&mut slot.content, content));
+                    match &mut slot.fresh {
+                        Some(fresh) => overlay(fresh, record),
+                        None => slot.changes.push(record.clone()),
+                    }
+                    ids[index] = slot.ids.first().cloned().or_else(|| {
+                        slot.fresh.as_ref()?.get("id")?.as_str().map(str::to_owned)
+                    });
+                    budgeted = true;
+                }
+                NativeOp::Remove { old_text, matched_entry } => {
+                    let Some(found) = locate(&slots, old_text, matched_entry.as_deref()) else {
+                        return Ok(outcome(NativeStatus::Rejected, before, previous, ids));
+                    };
+                    let slot = slots.remove(found);
+                    previous[index] = Some(slot.content);
+                    removed.extend(slot.ids);
+                }
+                NativeOp::Clear => removed.extend(slots.drain(..).flat_map(|slot| slot.ids)),
+            }
+        }
+        let after = measure(&slots);
+        if (budgeted && edit.limit.is_some_and(|limit| after.1 > limit))
+            || (edit.batch && before.0 > 0 && after.0 == 0) {
+            return Ok(outcome(NativeStatus::Rejected, before, previous, ids));
+        }
+        let mut writes = Vec::new();
+        for slot in slots {
+            if let Some(fresh) = slot.fresh {
+                let record = scoped_record(fresh, &slot.content, scope)?;
+                if tx.query_row("SELECT EXISTS(SELECT 1 FROM memories WHERE id=?1)", [&record.entry.id],
+                    |row| row.get::<_, bool>(0))? {
+                    return Err(invalid("batch ID already exists outside inventory"));
+                }
+                writes.push(record);
+            } else if slot.stored.as_deref() != Some(slot.content.as_str()) {
+                let mut copies = slot.ids.into_iter();
+                let id = copies.next().ok_or_else(|| invalid("entry has no stored record"))?;
+                removed.extend(copies);
+                let payload: Option<String> = tx.query_row("SELECT payload FROM memories WHERE id=?1", [&id],
+                    |row| row.get(0)).optional()?;
+                let mut fields: Map<String, Value> =
+                    serde_json::from_str(&payload.ok_or_else(|| invalid("entry has no stored record"))?)?;
+                for changes in &slot.changes {
+                    overlay(&mut fields, changes);
+                }
+                fields.insert("id".into(), Value::String(id));
+                writes.push(scoped_record(fields, &slot.content, scope)?);
+            }
+        }
+        if writes.is_empty() && removed.is_empty() {
+            return Ok(outcome(NativeStatus::Unchanged, before, previous, ids));
+        }
+        for id in &removed {
+            Self::delete_in_transaction(&tx, id)?;
+        }
+        // Vacate dedup keys first, so two entries may exchange text within one batch.
+        for record in &writes {
+            Self::vacate_in_transaction(&tx, &record.entry.id)?;
+        }
+        for record in &writes {
+            let content = record.entry.content();
+            let embedding = embeddings.get(content).ok_or_else(|| invalid("entry has no embedding"))?;
+            let normalized = content.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase();
+            if self.save_in_transaction(&tx, record, embedding, false, &normalized)? != record.entry.id {
+                return Err(invalid("batch contains duplicate normalized content"));
+            }
+        }
+        for record in &writes {
+            Self::validate_supersession(&tx, record)?;
+        }
+        tx.commit()?;
+        Ok(outcome(NativeStatus::Committed, after, previous, ids))
+    }
+}

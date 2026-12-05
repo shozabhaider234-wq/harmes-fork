@@ -872,9 +872,14 @@ def test_memd_memory_replace_and_remove_edit_the_store_under_the_memory_write_ga
         def __exit__(self, *_):
             return False
 
-        def compare_exchange(self, scope, expected, desired):
-            self.records[scope["namespace"]] = desired
-            return True
+        def edit_native(self, scope, edit):
+            rows, (op,) = list(self.records[scope["namespace"]]), edit["ops"]
+            index = next(i for i, row in enumerate(rows) if op["old_text"] in row["content"])
+            previous = rows[index]["content"]
+            rows[index:index + 1] = [{**rows[index], **op["record"]}] if op["action"] == "replace" else []
+            self.records[scope["namespace"]] = rows
+            return {"status": "committed", "count": len(rows), "chars": sum(len(r["content"]) for r in rows),
+                    "previous": [previous], "ids": [None]}
 
     for module in (hermes_bridge, native_store):
         monkeypatch.setattr(module, "MemdClient", lambda **_kwargs: Client(records))

@@ -1,8 +1,8 @@
 //! Versioned local IPC server for Hermes memory clients.
 
 use memcore::{
-    EmbeddingBackend, MemoryCategory, MemoryEntry, MemoryRecord, RetrievalMode, RetrievalScope,
-    SqliteConfig, SqliteStore,
+    EmbeddingBackend, MemoryCategory, MemoryEntry, MemoryRecord, NativeEdit, RetrievalMode,
+    RetrievalScope, SqliteConfig, SqliteStore,
 };
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, BufWriter, Write};
@@ -13,6 +13,8 @@ use std::thread;
 
 const PROTOCOL_VERSION: u64 = 1;
 const MAX_REQUEST_BYTES: usize = 1024 * 1024;
+/// Stored JSON per inventory page, leaving room under the client's 1 MiB response cap.
+const INVENTORY_PAGE_BYTES: usize = 768 * 1024;
 
 #[cfg(windows)]
 mod windows_pipe;
@@ -36,6 +38,13 @@ pub struct MemoryHit {
 pub trait MemoryEngine: Send + Sync {
     fn inventory(&self, _scope: RetrievalScope) -> Result<Vec<MemoryRecord>, String> {
         Err("inventory unsupported by this backend".into())
+    }
+    /// One page of the inventory as `{"entries": [...], "next": cursor or null}`.
+    fn inventory_page(&self, _scope: RetrievalScope, _after: i64) -> Result<Value, String> {
+        Err("inventory unsupported by this backend".into())
+    }
+    fn edit_native(&self, _scope: RetrievalScope, _edit: NativeEdit) -> Result<Value, String> {
+        Err("native edits unsupported by this backend".into())
     }
     fn compare_exchange(
         &self,
@@ -189,6 +198,15 @@ fn parse_record(value: Value) -> Result<MemoryRecord, String> {
 impl<B: EmbeddingBackend> MemoryEngine for MemCoreEngine<B> {
     fn inventory(&self, scope: RetrievalScope) -> Result<Vec<MemoryRecord>, String> {
         self.store.inventory(&scope).map_err(|e| e.to_string())
+    }
+    fn inventory_page(&self, scope: RetrievalScope, after: i64) -> Result<Value, String> {
+        let (entries, next) = self.store.inventory_page(&scope, after, INVENTORY_PAGE_BYTES)
+            .map_err(|e| e.to_string())?;
+        Ok(json!({"entries": entries, "next": next}))
+    }
+    fn edit_native(&self, scope: RetrievalScope, edit: NativeEdit) -> Result<Value, String> {
+        let outcome = self.store.edit_native(&scope, &edit, &self.backend).map_err(|e| e.to_string())?;
+        serde_json::to_value(outcome).map_err(|e| e.to_string())
     }
     fn compare_exchange(
         &self,
@@ -379,14 +397,31 @@ pub fn handle_request(request: Value, engine: &dyn MemoryEngine) -> Value {
     };
 
     let result = match op {
-        "inventory" | "compare_exchange" => {
+        "inventory" | "compare_exchange" | "native_edit" => {
             let scope = match request.get("scope").cloned().map(serde_json::from_value::<RetrievalScope>) {
                 Some(Ok(scope)) => scope,
                 _ => return error_response(id, "invalid_request", "valid scope is required"),
             };
             if op == "inventory" {
-                match engine.inventory(scope) {
-                    Ok(entries) => json!({"entries":entries}),
+                // Without a cursor the whole inventory is returned, as older clients expect.
+                let listed = match request.get("after") {
+                    None => engine.inventory(scope).map(|entries| json!({"entries":entries})),
+                    Some(after) => match after.as_i64() {
+                        Some(after) => engine.inventory_page(scope, after),
+                        None => return error_response(id, "invalid_request", "after must be an integer"),
+                    },
+                };
+                match listed {
+                    Ok(result) => result,
+                    Err(e) => return error_response(id, "engine_error", &e),
+                }
+            } else if op == "native_edit" {
+                let edit = match request.get("edit").cloned().map(serde_json::from_value::<NativeEdit>) {
+                    Some(Ok(edit)) => edit,
+                    _ => return error_response(id, "invalid_request", "valid edit is required"),
+                };
+                match engine.edit_native(scope, edit) {
+                    Ok(outcome) => outcome,
                     Err(e) => return error_response(id, "engine_error", &e),
                 }
             } else {
@@ -506,7 +541,7 @@ pub fn handle_request(request: Value, engine: &dyn MemoryEngine) -> Value {
             return error_response(
                 id,
                 "unknown_operation",
-                "supported ops: ping, store, retrieve, search_sessions, update_memory, get_memory, source_lookup, delete_memory",
+                "supported ops: ping, store, retrieve, search_sessions, update_memory, get_memory, source_lookup, delete_memory, inventory, compare_exchange, native_edit, storage_stats",
             )
         }
     };

@@ -300,7 +300,7 @@ class MemoryStore:
             return entries + [content], "Entry added."
         # Append-only: skip the drift guard (appending never clobbers foreign
         # content) but still refuse a failed read — add rewrites the WHOLE file.
-        return self._mutate(target, _add, skip_drift=True)
+        return self._commit(target, _add, [{"action": "add", "content": content}], skip_drift=True)
 
     def replace(self, target: str, old_text: str, new_content: str,
                 matched_entry: Optional[str] = None) -> Dict[str, Any]:
@@ -365,7 +365,9 @@ class MemoryStore:
                     f"or 'remove' other stale or less important entries to make room (see current_entries "
                     f"below), then retry — all in this turn."))
             return replaced, "Entry replaced.", {"replaced_entry": entries[idx]}
-        return self._mutate(target, _apply)
+        op = {"action": "remove" if new_content is None else "replace", "content": new_content,
+              "old_text": old_text, "matched_entry": matched_entry}
+        return self._commit(target, _apply, [op])
 
     @staticmethod
     def _apply_batch_op(working: List[str], act: str, content: str, old_text: str,
@@ -425,15 +427,18 @@ class MemoryStore:
             if scan_error:
                 return _error(f"Operation {i + 1}: {scan_error}")
 
+        normalized = [{"action": op.get("action"), "content": (op.get("content") or op.get("new_text") or "").strip(),
+                       "old_text": (op.get("old_text") or "").strip(), "matched_entry": op.get("matched_entry")}
+                      for op in ops]
+
         def _apply(entries, limit):
             working = list(entries)  # only committed if the whole batch validates
             matched = []  # per op, the entry a replace/remove selected (None for add)
-            for i, op in enumerate(ops):
-                act = op.get("action")
+            for i, op in enumerate(normalized):
+                act = op["action"]
                 msg, previous_content = self._apply_batch_op(
-                    working, act, (op.get("content") or op.get("new_text") or "").strip(),
-                    (op.get("old_text") or "").strip(), f"Operation {i + 1} ({act or 'unknown'})",
-                    op.get("matched_entry"))
+                    working, act, op["content"], op["old_text"], f"Operation {i + 1} ({act or 'unknown'})",
+                    op["matched_entry"])
                 if msg:
                     return self._batch_failure(target, msg)
                 matched.append(previous_content)
@@ -455,17 +460,29 @@ class MemoryStore:
                     f"entries in the same batch, then retry."))
             if not commit:
                 return {"success": True, "matched_entries": matched}
-            # op index -> full entry text its replace/remove selected (#117952), 1-based to
-            # match the "Operation N" error numbering the model sees for failed ops.
-            replaced, removed = {}, {}
-            for i, (op, previous_content) in enumerate(zip(ops, matched), 1):
-                if previous_content is not None:
-                    (replaced if op.get("action") == "replace" else removed)[i] = previous_content
-            replaced_fields = {"replaced_entries": replaced} if replaced else {}
-            if removed:
-                replaced_fields["removed_entries"] = removed
-            return working, f"Applied {len(operations)} operation(s).", replaced_fields
-        return self._mutate(target, _apply, skip_drift=not commit)
+            return working, f"Applied {len(operations)} operation(s).", self._batch_fields(normalized, matched)
+        if not commit:
+            return self._mutate(target, _apply, skip_drift=True)
+        return self._commit(target, _apply, normalized, batch=True)
+
+    @staticmethod
+    def _batch_fields(ops: List[Dict[str, Any]], matched: List[Optional[str]]) -> Dict[str, Any]:
+        """op index -> full entry text its replace/remove selected (#117952), 1-based to
+        match the "Operation N" error numbering the model sees for failed ops."""
+        replaced, removed = {}, {}
+        for i, (op, previous_content) in enumerate(zip(ops, matched), 1):
+            if previous_content is not None:
+                (replaced if op["action"] == "replace" else removed)[i] = previous_content
+        fields = {"replaced_entries": replaced} if replaced else {}
+        if removed:
+            fields["removed_entries"] = removed
+        return fields
+
+    def _commit(self, target: str, mutate, ops: List[Dict[str, Any]], *, batch: bool = False,
+                skip_drift: bool = False) -> Dict[str, Any]:
+        """Persist the add/replace/remove *ops* that *mutate* expresses. A backend able to apply
+        operations itself overrides this; the file store rewrites through ``_mutate``."""
+        return self._mutate(target, mutate, skip_drift=skip_drift)
 
     def format_for_system_prompt(self, target: str) -> Optional[str]:
         """Frozen load-time snapshot (NOT live state — mid-session writes don't touch

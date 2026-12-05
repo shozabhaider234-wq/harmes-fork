@@ -4,10 +4,25 @@
 
 `inventory` takes an explicit `scope` (namespace, access_scope, exact agent_id)
 and returns `result.entries`: complete MemoryRecords in stable insertion order.
-Session/kind/tag search filters are rejected. This is the bounded curated-store
+Session/kind/tag search filters are rejected. This is the curated-store
 inventory, not top-k retrieval; expired records remain editable. Client response
-and transport request limits remain 1 MiB. Oversized inventories fail visibly;
-do not use this interface as an unbounded transcript store.
+and transport request limits remain 1 MiB. With an integer `after` (0 to start)
+the result is one page of at most about 768 KiB of records plus `result.next`,
+the cursor of the following page or `null`. Pages are separate reads, not one
+snapshot. Without `after` the whole inventory is returned and an oversized one
+fails visibly. Do not use this interface as an unbounded transcript store.
+
+`native_edit` takes the scope and `edit`: `ops` plus optional `limit` (characters
+of the entries joined by a three-character delimiter), `batch` and `operation_id`.
+Operations are `add` (a complete `record`), `replace` (`old_text` or the pinned
+`matched_entry`, and the `record` fields to set; `metadata` is merged), `remove`
+(`old_text` or `matched_entry`) and `clear`. All apply in one transaction or
+none, so writers sharing a daemon are serialized, not rejected. `result.status`
+is `committed`, `unchanged`, `replayed` (a record already carries the
+`operation_id` as its `review_operation_id`) or `rejected` (no unique match, over
+`limit`, or a batch would remove every entry). `result` also gives the entry
+`count` and joined `chars`, and per operation the `previous` entry and record `ids`.
+The request holds only the operations, so its size does not grow with the store.
 
 `compare_exchange` takes the same scope plus `expected` and `desired` arrays of
 complete MemoryRecords (the existing serialized record schema). It returns
@@ -23,7 +38,8 @@ Deletes remove row/vector/FTS data atomically. Embedding failure or any batch er
 leaves the inventory unchanged. MockEngine deliberately reports unsupported.
 
 These operations add no extractor or scheduler. Native Python MemoryStore
-validates the existing tool operation, then conditionally commits its result.
+validates the existing tool operation and sends it as `native_edit`;
+`compare_exchange` remains for moving and reclaiming records between stores.
 Local transport clients remain trusted; ownership scopes are not authentication.
 
 ## Transport decision (locked for v1)

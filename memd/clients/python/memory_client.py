@@ -103,7 +103,18 @@ class MemdClient:
         return self.request("ping")
 
     def inventory(self, scope: dict[str, Any]) -> list[dict[str, Any]]:
-        return self.request("inventory", scope=scope)["entries"]
+        """Every record of an ownership scope, read in pages that fit the 1 MiB wire cap."""
+        entries: list[dict[str, Any]] = []
+        after: int | None = 0
+        while after is not None:
+            page = self.request("inventory", scope=scope, after=after)
+            entries += page["entries"]
+            after = page.get("next")
+        return entries
+
+    def edit_native(self, scope: dict[str, Any], edit: dict[str, Any]) -> dict[str, Any]:
+        """Apply native memory operations atomically in the daemon (``native_edit``)."""
+        return self.request("native_edit", scope=scope, edit=edit)
 
     def compare_exchange(self, scope, expected, desired) -> bool:
         return self.request("compare_exchange", scope=scope, expected=expected, desired=desired)["committed"]
