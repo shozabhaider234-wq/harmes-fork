@@ -53,6 +53,30 @@ fn native_inventory_concurrent_writers_cannot_lose_a_commit() {
     assert_eq!(f.db().inventory(&scope).unwrap().len(), 1);
 }
 
+#[test]
+fn keyword_search_cost_does_not_depend_on_how_few_results_are_asked_for() {
+    let f = Fixture::new();
+    for i in 0..1500 {
+        f.put(&format!("m{i}"), &format!("Project {i} deploys the service to its own region"));
+    }
+    let timed = |k: usize| {
+        let started = std::time::Instant::now();
+        let hits = f
+            .db()
+            .retrieve("which region does the service deploy to", &RetrievalScope::default(), k, RetrievalMode::Keyword, &f.provider)
+            .unwrap();
+        assert_eq!(hits.len(), k);
+        (started.elapsed(), hits.into_iter().map(|hit| hit.record.entry.id).collect::<Vec<_>>())
+    };
+    let (many_time, many) = timed(50);
+    let (few_time, few) = timed(5);
+    assert_eq!(few, many[..5]);
+    assert!(
+        few_time < many_time * 5 + std::time::Duration::from_millis(100),
+        "5 results took {few_time:?}, 50 results took {many_time:?}"
+    );
+}
+
 struct Fixture {
     path: std::path::PathBuf,
     store: Option<SqliteStore>,

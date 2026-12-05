@@ -607,7 +607,9 @@ impl SqliteStore {
                     AND rowid IN (SELECT m.rowid FROM memories m WHERE {FILTER}) ORDER BY distance)
                     SELECT rowid,distance FROM candidates ORDER BY distance,rowid")
             } else {
-                format!("SELECT m.rowid,bm25(memories_fts) FROM memories_fts JOIN memories m ON m.rowid=memories_fts.rowid
+                // CROSS JOIN keeps the full-text match as the outer loop. Left to choose, SQLite uses a
+                // small bound LIMIT to start from the scope index and re-runs the match for every row.
+                format!("SELECT m.rowid,bm25(memories_fts) FROM memories_fts CROSS JOIN memories m ON m.rowid=memories_fts.rowid
                     WHERE memories_fts MATCH :query AND {FILTER} ORDER BY bm25(memories_fts),m.rowid LIMIT :k")
             };
             let query_value = if vector {
