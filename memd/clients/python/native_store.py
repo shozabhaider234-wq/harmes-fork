@@ -1,14 +1,19 @@
 """Native Hermes memory semantics with Rust inventory/transaction persistence."""
 import copy
+import random
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import datetime, timezone
 from difflib import SequenceMatcher
 import threading
+import time
 from uuid import uuid4
 
 from tools.memory_tool_store import MemoryStore
 from .memory_client import MemdClient
+
+# How long a save keeps retrying while other writers of the same inventory commit first.
+COMMIT_DEADLINE_SECONDS = 10.0
 
 
 class RustMemoryStore(MemoryStore):
@@ -100,20 +105,28 @@ class RustMemoryStore(MemoryStore):
         with self._lock:
             try:
                 with MemdClient(**self.endpoint) as client:
-                    records = client.inventory(self._scope(target))
-                    self._set_entries(target, list(dict.fromkeys(r["content"] for r in records)))
-                    operation = self._provenance.get().get("review_operation_id")
-                    if operation and any(r.get("metadata", {}).get("review_operation_id") == operation for r in records):
-                        # The receipt was committed in the SAME Rust CAS as the memory. A lost
-                        # response or process crash cannot replay an already committed operation.
-                        return self._success_response(target, None)
-                    result = mutate(self._entries_for(target), self._char_limit(target))
-                    if isinstance(result, dict):
-                        return result
-                    desired = self._desired(target, records, result[0])
-                    if not client.compare_exchange(self._scope(target), records, desired):
-                        return {"success":False, "error":"Memory changed concurrently; retry against the current inventory."}
-                    self._set_entries(target, result[0])
-                    return self._success_response(target, result[1], **(result[2] if len(result)>2 else {}))
+                    deadline = time.monotonic() + COMMIT_DEADLINE_SECONDS
+                    pause = 0.01
+                    while True:
+                        records = client.inventory(self._scope(target))
+                        self._set_entries(target, list(dict.fromkeys(r["content"] for r in records)))
+                        operation = self._provenance.get().get("review_operation_id")
+                        if operation and any(r.get("metadata", {}).get("review_operation_id") == operation for r in records):
+                            # The receipt was committed in the SAME Rust CAS as the memory. A lost
+                            # response or process crash cannot replay an already committed operation.
+                            return self._success_response(target, None)
+                        result = mutate(self._entries_for(target), self._char_limit(target))
+                        if isinstance(result, dict):
+                            return result
+                        desired = self._desired(target, records, result[0])
+                        if client.compare_exchange(self._scope(target), records, desired):
+                            self._set_entries(target, result[0])
+                            return self._success_response(target, result[1], **(result[2] if len(result)>2 else {}))
+                        if time.monotonic() >= deadline:
+                            return {"success":False, "error":"Memory changed concurrently; retry against the current inventory."}
+                        # Another writer committed first. Redo the edit on what it left; the jitter
+                        # keeps agents that collided from colliding again.
+                        time.sleep(random.uniform(0, pause))
+                        pause = min(pause * 2, 0.2)
             except Exception as error:
                 return {"success":False, "error":f"Rust memory persistence failed: {error}"}

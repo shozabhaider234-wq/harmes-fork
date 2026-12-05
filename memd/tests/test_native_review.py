@@ -92,6 +92,30 @@ def test_native_store_lifecycle_and_shared_explicit_path(runtime, monkeypatch):
     assert not (home / "memories" / "USER.md").exists()
 
 
+def test_save_survives_other_writers_committing_first(runtime, monkeypatch):
+    """Agents sharing one daemon: losing the compare-and-swap race must not fail the save."""
+    _, server, _ = runtime
+    from tools.memory_tool import load_on_disk_store
+    store = load_on_disk_store()
+    client_class = sys.modules[type(store).__module__].MemdClient
+    real = client_class.compare_exchange
+    rivals = []
+
+    def raced(client, scope, expected, desired):
+        if len(rivals) < 5:
+            rivals.append(f"rival fact {len(rivals)}")
+            with server.client() as other:
+                other.store({"content": rivals[-1], **scope})
+        return real(client, scope, expected, desired)
+
+    monkeypatch.setattr(client_class, "compare_exchange", raced)
+    result = store.add("memory", "our own fact")
+    assert result["success"], result
+    with server.client() as client:
+        saved = [record["content"] for record in client.inventory(store._scope("memory"))]
+    assert sorted(saved) == sorted([*rivals, "our own fact"])
+
+
 def response(text=None, operation=None):
     calls = None if operation is None else [SimpleNamespace(
         id="review-memory", type="function", function=SimpleNamespace(name="memory", arguments=json.dumps(operation)))]
