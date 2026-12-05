@@ -9,12 +9,24 @@ import threading
 from typing import Any
 
 DEFAULT_TIMEOUT = 5.0  # seconds, per connect and per I/O operation
+MAX_LINE_BYTES = 1_048_576  # the daemon's cap on one request or response line
+_PART_CHARS = 262_144  # of an oversized request per line; JSON escaping at most doubles it
+_SECONDS_PER_RECORD = 0.1  # extra wait for a large exchange, whose changed records are embedded first
+# What this plugin needs the daemon to advertise in ``ping``.
+REQUIRED_CAPABILITIES = ("inventory_pages", "native_edit", "request_parts")
 
 
 class MemoryServiceError(RuntimeError):
     def __init__(self, code: str, message: str):
         super().__init__(f"{code}: {message}")
         self.code = code
+
+
+class IncompatibleDaemonError(MemoryServiceError):
+    def __init__(self, missing):
+        super().__init__("incompatible_daemon",
+                         f"the running memd daemon is older than this plugin (missing: {', '.join(missing)}). "
+                         "Rebuild it with `hermes memory setup`, stop the running memd process and start Hermes again.")
 
 
 class MemdClient:
@@ -72,52 +84,103 @@ class MemdClient:
             try:
                 self._connect()
                 encoded = json.dumps(payload, separators=(",", ":")).encode() + b"\n"
-                if self._socket is not None:
-                    self._socket.sendall(encoded)
-                else:
-                    remaining = memoryview(encoded)
-                    while remaining:
-                        written = self._pipe.write(remaining)
-                        if not written:
-                            raise ConnectionError("memd pipe closed during write")
-                        remaining = remaining[written:]
-                line = self._reader.readline(1_048_577)
-                if not line or len(line) > 1_048_576:
-                    raise ConnectionError("memd closed the connection or returned an oversized response")
-                response = json.loads(line)
-                if not isinstance(response, dict) or response.get("v") != 1:
-                    raise ConnectionError("memd returned an invalid protocol response")
-                if response.get("id") != request_id:
-                    if response.get("id") is None and response.get("error", {}).get("code") == "request_too_large":
-                        raise MemoryServiceError("request_too_large",response["error"]["message"])
-                    raise ConnectionError("memd response id did not match the request")
-                if response.get("ok") is not True:
-                    error = response.get("error") or {}
-                    raise MemoryServiceError(str(error.get("code", "error")), str(error.get("message", "request failed")))
-                return response["result"]
+                # Only a whole-inventory exchange may be larger than a line; the daemon refuses the rest.
+                if op == "compare_exchange" and len(encoded) > MAX_LINE_BYTES:
+                    return self._exchange_in_parts(request_id, encoded)
+                return self._exchange(request_id, encoded)
             except Exception:
                 self._disconnect()
                 raise
 
+    def _exchange(self, request_id: str, encoded: bytes) -> dict[str, Any]:
+        if self._socket is not None:
+            self._socket.sendall(encoded)
+        else:
+            remaining = memoryview(encoded)
+            while remaining:
+                written = self._pipe.write(remaining)
+                if not written:
+                    raise ConnectionError("memd pipe closed during write")
+                remaining = remaining[written:]
+        line = self._reader.readline(MAX_LINE_BYTES + 1)
+        if not line or len(line) > MAX_LINE_BYTES:
+            raise ConnectionError("memd closed the connection or returned an oversized response")
+        response = json.loads(line)
+        if not isinstance(response, dict) or response.get("v") != 1:
+            raise ConnectionError("memd returned an invalid protocol response")
+        if response.get("id") != request_id:
+            if response.get("id") is None and response.get("error", {}).get("code") == "request_too_large":
+                raise MemoryServiceError("request_too_large",response["error"]["message"])
+            raise ConnectionError("memd response id did not match the request")
+        if response.get("ok") is not True:
+            error = response.get("error") or {}
+            raise MemoryServiceError(str(error.get("code", "error")), str(error.get("message", "request failed")))
+        return response["result"]
+
+    def _exchange_in_parts(self, request_id: str, encoded: bytes) -> dict[str, Any]:
+        """Send an oversized request as fragments the daemon joins; the last one returns its result."""
+        text = encoded[:-1].decode("ascii")  # json.dumps escapes everything else
+        for start in range(0, len(text), _PART_CHARS):
+            part = {"v": 1, "id": request_id, "op": "part", "data": text[start:start + _PART_CHARS],
+                    "last": start + _PART_CHARS >= len(text)}
+            try:
+                result = self._exchange(request_id, json.dumps(part, separators=(",", ":")).encode() + b"\n")
+            except MemoryServiceError as error:
+                if error.code == "unknown_operation":
+                    raise IncompatibleDaemonError(["request_parts"]) from error
+                raise
+        return result
+
+    def _wait_for(self, seconds: float) -> None:
+        self._connect()
+        if self._socket is not None:
+            self._socket.settimeout(seconds)
+        else:
+            self._pipe.timeout = seconds
+
     def ping(self) -> dict[str, Any]:
         return self.request("ping")
 
+    def require_compatible(self) -> None:
+        offered = self.ping().get("capabilities") or []
+        missing = [name for name in REQUIRED_CAPABILITIES if name not in offered]
+        if missing:
+            raise IncompatibleDaemonError(missing)
+
     def inventory(self, scope: dict[str, Any]) -> list[dict[str, Any]]:
         """Every record of an ownership scope, read in pages that fit the 1 MiB wire cap."""
-        entries: list[dict[str, Any]] = []
+        return list(self.inventory_records(scope))
+
+    def inventory_records(self, scope: dict[str, Any], since: float | None = None):
+        """The same records one page at a time, for callers that keep only part of each. With
+        ``since`` (Unix seconds) the daemon returns just the records updated later."""
         after: int | None = 0
         while after is not None:
-            page = self.request("inventory", scope=scope, after=after)
-            entries += page["entries"]
-            after = page.get("next")
-        return entries
+            options = {} if since is None else {"since": since}
+            page = self.request("inventory", scope=scope, after=after, **options)
+            if "next" not in page:  # an older daemon ignores the cursor
+                raise IncompatibleDaemonError(["inventory_pages"])
+            yield from page["entries"]
+            after = page["next"]
 
     def edit_native(self, scope: dict[str, Any], edit: dict[str, Any]) -> dict[str, Any]:
         """Apply native memory operations atomically in the daemon (``native_edit``)."""
-        return self.request("native_edit", scope=scope, edit=edit)
+        try:
+            return self.request("native_edit", scope=scope, edit=edit)
+        except MemoryServiceError as error:
+            if error.code == "unknown_operation":
+                raise IncompatibleDaemonError(["native_edit"]) from error
+            raise
 
     def compare_exchange(self, scope, expected, desired) -> bool:
-        return self.request("compare_exchange", scope=scope, expected=expected, desired=desired)["committed"]
+        held = {record["id"]: record for record in expected}
+        changed = sum(held.get(record["id"]) != record for record in desired)
+        self._wait_for(self.timeout + changed * _SECONDS_PER_RECORD)
+        try:
+            return self.request("compare_exchange", scope=scope, expected=expected, desired=desired)["committed"]
+        finally:
+            if self._socket is not None or self._pipe is not None:
+                self._wait_for(self.timeout)
 
     def store(self, entry: dict[str, Any]) -> str:
         return self.request("store", entry=entry)["id"]

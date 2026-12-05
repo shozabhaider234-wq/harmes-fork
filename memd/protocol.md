@@ -9,8 +9,9 @@ inventory, not top-k retrieval; expired records remain editable. Client response
 and transport request limits remain 1 MiB. With an integer `after` (0 to start)
 the result is one page of at most about 768 KiB of records plus `result.next`,
 the cursor of the following page or `null`. Pages are separate reads, not one
-snapshot. Without `after` the whole inventory is returned and an oversized one
-fails visibly. Do not use this interface as an unbounded transcript store.
+snapshot. A numeric `since` (Unix seconds) with `after` limits the pages to
+records updated later, read through an index. Without `after` the whole inventory
+is returned and an oversized one fails visibly. Do not use this interface as an unbounded transcript store.
 
 `native_edit` takes the scope and `edit`: `ops` plus optional `limit` (characters
 of the entries joined by a three-character delimiter), `batch` and `operation_id`.
@@ -53,13 +54,20 @@ rather than adding a second IPC abstraction library.
 
 Loopback TCP is development-only and is not a supported production transport because it has no per-user access control. Do not freeze or depend on TCP-specific protocol behavior.
 
-Each request and response is one UTF-8 JSON object followed by `\n` (JSON Lines). A client may send multiple requests on one connection; each receives one response in order. Maximum request size is 1 MiB. The required request `id` is a string or number and is echoed unchanged.
+Each request and response is one UTF-8 JSON object followed by `\n` (JSON Lines). A client may send multiple requests on one connection; each receives one response in order. Maximum request line is 1 MiB. A `compare_exchange` larger than that is sent as
+`part` requests, each `{"op":"part","data":"<fragment of the request JSON>","last":false}`
+with the same `id`; the daemon joins them (at most 64 MiB, per connection) and the
+line with `"last":true` is answered with the result of the joined request. No other
+operation may exceed 1 MiB. The required request `id` is a string or number and is echoed unchanged.
 
 Every request has `v: 1`, an `id` (string or number, echoed in the response), and an `op`. Success is `{ "v": 1, "id": ..., "ok": true, "result": ... }`. Failure is `{ "v": 1, "id": ..., "ok": false, "error": { "code": "...", "message": "..." } }`. Invalid JSON has a null id. The server keeps serving after a malformed request, but closes a connection after an oversized request.
 
 ## Operations
 
-- `ping`: `{ "v": 1, "id": "r1", "op": "ping" }` returns `{ "status": "ok" }`.
+- `ping`: `{ "v": 1, "id": "r1", "op": "ping" }` returns `{ "status": "ok", "protocol": 1, "capabilities": [...] }`.
+  The durable engine advertises `request_parts`, `inventory_pages` and `native_edit`. The
+  Python plugin requires all three and refuses a daemon without them at setup; capabilities
+  are only ever added within protocol 1, so an older client keeps working with a newer daemon.
 - `store`: `{ "v": 1, "id": "r2", "op": "store", "entry": { "content": "..." } }` returns `{ "id": "..." }`. `entry` is an opaque JSON object; its fields are owned by the shared A1/A2 entry contract.
 - `retrieve`: `{ "v": 1, "id": "r3", "op": "retrieve", "query": "...", "k": 5 }` returns `{"hits":[{"id":"...","entry":{...},"score":0.0,"source_ref":"..."}]}`; `source_ref` is optional. `k` is clamped to 100.
 - `search_sessions`: `{ "v": 1, "id": "r4", "op": "search_sessions", "query": "..." }` returns `{"hits":[...]}`. Hit shape will be aligned with A1's shared contract.
@@ -108,7 +116,8 @@ Namespace/scope/agent match exactly; omitted agent only sees unowned records.
 Optional `retrieve.mode` is `vector`, `keyword` or `hybrid`. Explicit scope/mode
 selects the new interface; legacy requests retain cosine similarity and the 0.3
 threshold in the default/private/unowned scope. Keyword scores are negative BM25
-(higher is better); hybrid scores use RRF, default constant 60. Explicit vector
+(higher is better); hybrid scores use RRF, default constant 10, over at least 100
+candidates from each branch whatever `k` is. Explicit vector
 search returns cosine similarity without a threshold. `entry.vector_distance` is
 present for vector candidates (cosine distance, lower is better). All modes filter
 expired records. Results include the typed record and its original entry fields.

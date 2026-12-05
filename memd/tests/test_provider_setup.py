@@ -79,12 +79,11 @@ def test_provider_starts_installed_daemon_when_pipe_is_down(tmp_path, monkeypatc
         def __exit__(self, *_args):
             pass
 
-        def ping(self):
+        def require_compatible(self):
             if calls.count("offline") < 2:
                 calls.append("offline")
                 raise OSError("pipe is not listening")
             calls.append("online")
-            return {"status": "ok"}
 
     monkeypatch.setattr(bridge, "MemdClient", Client)
     monkeypatch.setattr(bridge.subprocess, "Popen", lambda args, **kwargs: calls.append((args, kwargs)))
@@ -136,7 +135,7 @@ def test_waiting_for_a_started_daemon_has_an_overall_time_limit(tmp_path, monkey
         def __exit__(self, *_args):
             pass
 
-        def ping(self):
+        def require_compatible(self):
             clock[0] += self.timeout
             raise TimeoutError("memd pipe I/O timed out")
 

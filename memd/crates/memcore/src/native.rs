@@ -10,6 +10,8 @@ use std::collections::HashMap;
 /// Hermes renders entries joined by "\n§\n" and counts those characters against the limit.
 const DELIMITER_CHARS: usize = 3;
 const SCOPE_FILTER: &str = "namespace=?1 AND access_scope=?2 AND agent_id=?3";
+/// Indexed as written here; the timestamp stays in the payload, so no schema version changes.
+pub(crate) const UPDATED: &str = "julianday(json_extract(payload,'$.updated_at'))";
 
 /// `old_text` selects one entry (whole-entry match first, then substring); `matched_entry` pins
 /// the exact entry a staged write was reviewed against.
@@ -162,14 +164,19 @@ fn scoped_record(fields: Map<String, Value>, content: &str, scope: &RetrievalSco
 impl SqliteStore {
     /// Records after `after` (a cursor from the previous page, 0 to start), at most about
     /// `max_bytes` of stored JSON. The second value is the cursor of the next page, if any.
+    /// With `since` (Unix seconds) only records updated later are read, through an index.
     pub fn inventory_page(
-        &self, scope: &RetrievalScope, after: i64, max_bytes: usize,
+        &self, scope: &RetrievalScope, after: i64, since: Option<f64>, max_bytes: usize,
     ) -> Result<(Vec<MemoryRecord>, Option<i64>)> {
         let owner = owner(scope)?;
         let db = self.db()?;
+        let (source, newer) = match since {
+            Some(_) => ("memories INDEXED BY memories_updated", format!("AND {UPDATED}>julianday(?5,'unixepoch')")),
+            None => ("memories", "AND ?5 IS NULL".to_owned()),
+        };
         let mut statement = db.prepare(&format!(
-            "SELECT rowid,payload FROM memories WHERE {SCOPE_FILTER} AND rowid>?4 ORDER BY rowid"))?;
-        let mut rows = statement.query(params![owner[0], owner[1], owner[2], after])?;
+            "SELECT rowid,payload FROM {source} WHERE {SCOPE_FILTER} AND rowid>?4 {newer} ORDER BY rowid"))?;
+        let mut rows = statement.query(params![owner[0], owner[1], owner[2], after, since])?;
         let (mut page, mut bytes, mut last) = (Vec::new(), 0, after);
         while let Some(row) = rows.next()? {
             let payload: String = row.get(1)?;

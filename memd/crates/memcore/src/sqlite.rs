@@ -10,6 +10,9 @@ use std::{
     time::Duration,
 };
 
+/// Records each branch of a hybrid search offers to the fusion, however few results are asked for.
+const HYBRID_CANDIDATES: usize = 100;
+
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 pub(crate) fn invalid(message: &str) -> Box<dyn std::error::Error + Send + Sync> {
     std::io::Error::new(std::io::ErrorKind::InvalidInput, message).into()
@@ -161,7 +164,7 @@ impl Default for SqliteConfig {
             cache_kib: 4096,
             busy_timeout_ms: 5000,
             max_top_k: 100,
-            rrf_constant: 60.0,
+            rrf_constant: 10.0,
         }
     }
 }
@@ -298,6 +301,9 @@ impl SqliteStore {
         if version < 3 {
             tx.execute_batch(include_str!("migrations/003.sql"))?;
         }
+        // Lists recent writes without reading the whole inventory. On this expression alone,
+        // so no other query's plan can prefer it.
+        tx.execute_batch(&format!("CREATE INDEX IF NOT EXISTS memories_updated ON memories({})", crate::native::UPDATED))?;
         tx.commit()?;
         Ok(Self {
             connection: Mutex::new(db),
@@ -467,13 +473,15 @@ impl SqliteStore {
     ) -> Result<bool> {
         let mut ids = std::collections::HashSet::new();
         let mut prepared = Vec::new();
+        let known: std::collections::HashMap<&str, &MemoryRecord> =
+            expected.iter().map(|old| (old.entry.id.as_str(), old)).collect();
         for record in desired {
             record.validate()?;
             if record.namespace != scope.namespace || record.access_scope != scope.access_scope
                 || record.agent_id != scope.agent_id || !ids.insert(&record.entry.id) {
                 return Err(invalid("batch record outside ownership scope or duplicate ID"));
             }
-            let previous = expected.iter().find(|old| old.entry.id == record.entry.id);
+            let previous = known.get(record.entry.id.as_str()).copied();
             if previous.map(serde_json::to_value).transpose()? != Some(serde_json::to_value(record)?) {
                 let mut record = record.clone();
                 if let Some(old) = previous {
@@ -497,15 +505,17 @@ impl SqliteStore {
         }
         // Reject IDs belonging to any other inventory, even on trusted local transport.
         for record in desired {
-            if !expected.iter().any(|old| old.entry.id == record.entry.id)
+            if !known.contains_key(record.entry.id.as_str())
                 && tx.query_row("SELECT EXISTS(SELECT 1 FROM memories WHERE id=?1)", [&record.entry.id], |row| row.get::<_, bool>(0))? {
                 return Err(invalid("batch ID already exists outside inventory"));
             }
         }
+        let rewritten: std::collections::HashSet<&str> =
+            prepared.iter().map(|(record, _)| record.entry.id.as_str()).collect();
         for old in expected {
             if !ids.contains(&old.entry.id) {
                 Self::delete_in_transaction(&tx, &old.entry.id)?;
-            } else if prepared.iter().any(|(r, _)| r.entry.id == old.entry.id) {
+            } else if rewritten.contains(old.entry.id.as_str()) {
                 // Vacate dedup keys during a batch (e.g. two entries exchanging text).
                 Self::vacate_in_transaction(&tx, &old.entry.id)?;
             }
@@ -589,6 +599,9 @@ impl SqliteStore {
             return Ok(Vec::new());
         }
         let k = k.min(self.config.max_top_k);
+        // Fusion needs more than the results asked for from each branch: with only those, a record
+        // that one branch ranks first loses to any record both branches place somewhere in the list.
+        let candidates = if matches!(mode, RetrievalMode::Hybrid) { k.max(HYBRID_CANDIDATES) } else { k };
         let embedding = if matches!(mode, RetrievalMode::Keyword) {
             None
         } else {
@@ -626,7 +639,7 @@ impl SqliteStore {
             };
             let mut statement = tx.prepare(&sql)?;
             let rows = statement.query_map(rusqlite::named_params! {
-                ":query":query_value, ":k":k, ":ns":scope.namespace, ":scope":scope.access_scope,
+                ":query":query_value, ":k":candidates, ":ns":scope.namespace, ":scope":scope.access_scope,
                 ":agent":scope.agent_id.as_deref().unwrap_or(""), ":session":scope.session_id,
                 ":kind":scope.kind.map(kind_name), ":tag":scope.tag, ":now":Utc::now().timestamp(),
                 ":include_superseded":include_superseded

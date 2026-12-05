@@ -6,7 +6,9 @@ profile: it documents exact review behavior, explicit import/export and rollback
 There is no automatic Markdown import, dual-write, or custom extraction trigger.
 Rebuild the daemon and update the installed plugin together: the adapter requires
 the backward-compatible v1 `inventory`, `native_edit` and `compare_exchange`
-additions. With an older daemon, saves fail with `unknown_operation`.
+additions. The plugin checks what the daemon advertises in `ping` and refuses an
+older one with `incompatible_daemon`: rebuild with `hermes memory setup`, stop the
+running memd process and start Hermes again.
 
 ## Explicit ONNX Runtime loading
 
@@ -115,8 +117,9 @@ transaction for each of the memory and user scopes, then verifies the copy. The 
 never changes or deletes a source file (see `hermes memd reclaim` below). `<HERMES_HOME>/memd/custody.json` lists the IDs
 the profile has taken over, so a record deleted later is not copied again; do not
 remove it. A record with the same text as one already held is not copied. A failure
-is logged, never stops the session, and is retried by the next process. A scope too
-large to stay editable within the 1 MiB request limit is not copied. Existing installs
+is logged, never stops the session, and is retried by the next process. A large
+scope is copied in the same single transaction, sent in parts; the daemon embeds each
+copied record, so moving thousands of records delays that session start. Existing installs
 must rerun `hermes memory setup` (and update the installed plugin copy): an older
 daemon rejects some copies and rewrites `updated_at` on the others. Limit: a record
 deleted before this ledger saw it can return from an old copy of the database, such
@@ -148,8 +151,8 @@ appear. It then saves every listed record to
 `<HERMES_HOME>/memd/reclaimed/<UTC time>.jsonl` (one payload per line) and synchronizes
 the file; if that fails, nothing is removed. Deletion uses `compare_exchange`, rechecking
 the owner each time, with at most three attempts per scope if this database changes. A
-failure exits 1; scopes already reported as removed stay removed. A scope too large for
-one 1 MiB request cannot be reclaimed.
+failure exits 1; scopes already reported as removed stay removed. A scope whose
+exchange exceeds 64 MiB (some tens of thousands of records) cannot be reclaimed.
 
 If an owner's database is later restored from an older backup, a removed record may
 exist only in the saved file, and restoring it is manual. Those files hold memory

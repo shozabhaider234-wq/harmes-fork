@@ -41,7 +41,7 @@ class RustMemoryStore(MemoryStore):
         # No Markdown content is read, imported or written.
         target = "user" if path.name == "USER.md" else "memory"
         with MemdClient(**self.endpoint) as client:
-            return [record["content"] for record in client.inventory(self._scope(target))]
+            return [record["content"] for record in client.inventory_records(self._scope(target))]
 
     def _path_for(self, target):
         return self.home / "memories" / ("USER.md" if target == "user" else "MEMORY.md")
@@ -94,8 +94,7 @@ class RustMemoryStore(MemoryStore):
             self._explicit_record.reset(token)
 
     def _read_entries(self, client, target):
-        records = client.inventory(self._scope(target))
-        self._set_entries(target, list(dict.fromkeys(r["content"] for r in records)))
+        self._set_entries(target, list(dict.fromkeys(r["content"] for r in client.inventory_records(self._scope(target)))))
         return self._entries_for(target)
 
     def _send(self, client, target, ops, *, limit, batch=False):

@@ -20,9 +20,6 @@ logger = logging.getLogger(__name__)
 # Written by earlier setups; never read as a live location. store_path stays on disk as a move source.
 SAVED_LOCATION_KEYS = ("store_path", "daemon_path", "model_dir", "ort_dylib")
 _SAVED_PIPE = re.compile(r"pipe:hermes-memd(-[0-9a-f]{64})?")
-# compare_exchange carries the inventory twice and a request is capped at 1 MiB, so a larger
-# result could be committed once and then never edited again.
-_MAX_INVENTORY_BYTES = (1024 * 1024 - 4096) // 2
 
 
 def is_saved_default(endpoint):
@@ -148,8 +145,12 @@ class _Ledger:
 
 def _move_scope(client, ledger, scope, records):
     for _attempt in range(3):
-        held = client.inventory(scope)
-        ledger.add(record["id"] for record in held)  # before copying, so a crash cannot cause a re-import
+        if records:
+            held = client.inventory(scope)
+            ids = [record["id"] for record in held]
+        else:  # nothing to copy: only custody of what is held needs recording
+            held, ids = [], [record["id"] for record in client.inventory_records(scope)]
+        ledger.add(ids)  # before copying, so a crash cannot cause a re-import
         taken = ledger.read()
         by_content = {_content_key(record): record["id"] for record in held}
         copies, duplicates = [], {}
@@ -171,10 +172,7 @@ def _move_scope(client, ledger, scope, records):
                 link = link if link in present and link != record["id"] else None
                 copies[index] = {**record, "superseded_by": link}
         if copies:
-            desired = held + copies
-            if len(json.dumps(desired, separators=(",", ":"))) > _MAX_INVENTORY_BYTES:
-                raise RuntimeError(f"{scope['namespace']} is too large to move in one request")
-            if not client.compare_exchange(scope, held, desired):
+            if not client.compare_exchange(scope, held, held + copies):
                 continue
             stored = {record["id"]: record for record in client.inventory(scope)}
             if any(_comparable(stored.get(copy["id"], {})) != _comparable(copy) for copy in copies):

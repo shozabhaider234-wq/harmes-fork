@@ -42,7 +42,7 @@ class PersistentClientTests(unittest.TestCase):
         while time.monotonic() < deadline and self.process.poll() is None:
             try:
                 with self.client() as client:
-                    self.assertEqual(client.ping(), {"status": "ok"})
+                    self.assertEqual(client.ping()["status"], "ok")
                 return
             except OSError:
                 time.sleep(0.02)
@@ -89,7 +89,7 @@ class PersistentClientTests(unittest.TestCase):
             self.assertEqual(client.source_lookup("episodic"), {"source_ref":source, "session_id":"session-a"})
             with self.assertRaises(MemoryServiceError):
                 client.store({"content":"invalid kind", "kind":"prime_artifact"})
-            self.assertEqual(client.ping(), {"status":"ok"})
+            self.assertEqual(client.ping()["status"], "ok")
         self.stop()
         self.start()
         with self.client() as client:
@@ -147,7 +147,7 @@ class NamedPipeClientTests(PersistentClientTests):
             with self.assertRaises(MemoryServiceError) as version:
                 client.request("ping", v=2)
             self.assertEqual(version.exception.code,"unsupported_version")
-            self.assertEqual(client.ping(), {"status":"ok"})
+            self.assertEqual(client.ping()["status"], "ok")
             with self.assertRaises(MemoryServiceError) as oversized:
                 client.store({"content":"x" * (1024 * 1024)})
             self.assertEqual(oversized.exception.code, "request_too_large")
@@ -158,7 +158,7 @@ class NamedPipeClientTests(PersistentClientTests):
             with self.client() as abandoned:
                 abandoned._connect()
         with self.client() as healthy:
-            self.assertEqual(healthy.ping(),{"status":"ok"})
+            self.assertEqual(healthy.ping()["status"], "ok")
         with MemdClient(pipe_name=self.root.name,timeout=0.1) as stalled:
             stalled._connect()
             stalled._pipe.write(b"{")  # Deliberately incomplete request: server awaits newline.

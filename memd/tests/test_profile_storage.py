@@ -32,7 +32,7 @@ def _launch_args(home, config, monkeypatch):
         def __exit__(self, *_args):
             pass
 
-        def ping(self):
+        def require_compatible(self):
             pings.append(1)
             if not launches:
                 raise OSError("not listening")

@@ -27,6 +27,9 @@ class InventoryClient(FakeClient):
             raise ConnectionError("memd closed the connection or returned an oversized response")
         return self.records.get(scope["namespace"], [])
 
+    def inventory_records(self, scope, since=None):
+        yield from self.inventory(scope)
+
 
 def _record(memory_id, content, **extra):
     return {"id": memory_id, "content": content, "kind": "semantic", "tags": [], "importance": 0.7,

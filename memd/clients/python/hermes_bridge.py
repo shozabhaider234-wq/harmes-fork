@@ -20,11 +20,11 @@ from agent.memory_provider import MemoryProvider
 from hermes_constants import get_hermes_home, hermes_home_key
 
 if __package__:
-    from .memory_client import DEFAULT_TIMEOUT, MemdClient
+    from .memory_client import DEFAULT_TIMEOUT, IncompatibleDaemonError, MemdClient
     from .context_builder import ContextBuilder
     from . import profile_storage
 else:
-    from memory_client import DEFAULT_TIMEOUT, MemdClient
+    from memory_client import DEFAULT_TIMEOUT, IncompatibleDaemonError, MemdClient
     from context_builder import ContextBuilder
     import profile_storage
 
@@ -231,8 +231,10 @@ class MemdMemoryProvider(MemoryProvider):
         options = endpoint_options(config["endpoint"])
         try:
             with MemdClient(**options, timeout=1) as client:
-                client.ping()
+                client.require_compatible()
                 return
+        except IncompatibleDaemonError:
+            raise  # it holds the endpoint, so starting another cannot help
         except Exception:
             pass
         paths = profile_storage.runtime_paths(home)
@@ -256,8 +258,10 @@ class MemdMemoryProvider(MemoryProvider):
         with self._start_lock:
             try:
                 with MemdClient(**options, timeout=1) as client:
-                    client.ping()
+                    client.require_compatible()
                     return
+            except IncompatibleDaemonError:
+                raise
             except Exception:
                 pass
             with log_path.open("ab") as log:
@@ -272,8 +276,10 @@ class MemdMemoryProvider(MemoryProvider):
             while time.monotonic() < deadline:
                 try:
                     with MemdClient(**options, timeout=1) as client:
-                        client.ping()
+                        client.require_compatible()
                         return
+                except IncompatibleDaemonError:
+                    raise
                 except Exception:
                     time.sleep(0.1)
         raise RuntimeError(f"memd did not become ready; see {log_path}")

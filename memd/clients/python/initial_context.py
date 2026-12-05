@@ -103,7 +103,9 @@ def updates_since(client, scope: dict, snapshot_text: str, snapshot_time: float,
     listed = {line[2:] for line in snapshot_text.splitlines() if line.startswith("- ")}
     changed = []
     for namespace in _namespaces(scope):
-        for row in client.inventory({**scope, "namespace": namespace}):
+        # Only what was written since: this runs with every message. A second of slack covers
+        # the daemon's coarser date arithmetic; the exact comparison is below.
+        for row in client.inventory_records({**scope, "namespace": namespace}, since=snapshot_time - 1):
             content, written = _one_line(row), _timestamp(row.get("updated_at"))
             key = (str(row.get("id")), content)
             if content and written > snapshot_time and key not in delivered and content not in listed \
@@ -141,14 +143,21 @@ def _retrieve(client, scope: dict) -> list[list[dict]]:
     ]
 
 
+def _ranking_fields(row: dict) -> dict:
+    """What listing needs of an eligible record; the rest of it need not be kept."""
+    return {key: row[key] for key in ("id", "content", "updated_at", "importance") if key in row}
+
+
 def _candidates(client, scope: dict) -> tuple[list[tuple[str, str]], bool]:
     """``(facts, listed_all)``: eligible ``(id, one-line content)`` pairs, most useful first."""
     try:
-        groups = [client.inventory({**scope, "namespace": namespace}) for namespace in _namespaces(scope)]
+        # Filtered while paging, so records that cannot be listed are never all held at once.
+        groups = [[_ranking_fields(row) for row in client.inventory_records({**scope, "namespace": namespace})
+                   if _eligible(row)] for namespace in _namespaces(scope)]
         listed_all = True
     except ConnectionError:
-        # An older daemon cannot page the inventory, so a very large store exceeds the response limit.
-        # In a real outage the retrieval below raises as well.
+        # A listing that breaks off still yields a partial snapshot; in a real outage the
+        # retrieval below raises as well.
         logger.warning("memd inventory failed; building a partial snapshot from retrieval", exc_info=True)
         groups = [[{**hit.get("entry", {}), "id": hit.get("id")} for hit in hits]
                   for hits in _retrieve(client, scope)]
@@ -156,7 +165,7 @@ def _candidates(client, scope: dict) -> tuple[list[tuple[str, str]], bool]:
     facts: list[tuple[str, str]] = []
     seen: set[str] = set()
     for rows in groups:
-        rows = sorted((row for row in rows if _eligible(row)),
+        rows = sorted(rows if listed_all else filter(_eligible, rows),
                       key=lambda row: (str(row.get("updated_at") or ""), str(row.get("id"))), reverse=True)
         rows.sort(key=lambda row: row["importance"] if row.get("importance") is not None else 0.5,
                   reverse=True)

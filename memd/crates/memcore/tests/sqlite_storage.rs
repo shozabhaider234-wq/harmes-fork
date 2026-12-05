@@ -77,6 +77,26 @@ fn keyword_search_cost_does_not_depend_on_how_few_results_are_asked_for() {
     );
 }
 
+#[test]
+fn hybrid_ranking_does_not_depend_on_how_few_results_are_asked_for() {
+    let f = Fixture::new();
+    for i in 0..80 {
+        f.put(&format!("m{i}"), &format!("service {} region {} note {i}", i % 7, i % 11));
+    }
+    let ids = |k: usize| {
+        f.db()
+            .retrieve("service 3 region 5 note 47", &RetrievalScope::default(), k, RetrievalMode::Hybrid, &f.provider)
+            .unwrap()
+            .into_iter()
+            .map(|hit| hit.record.entry.id)
+            .collect::<Vec<_>>()
+    };
+    let many = ids(60);
+    for k in [1, 3, 10] {
+        assert_eq!(ids(k), many[..k], "asking for {k}");
+    }
+}
+
 struct Fixture {
     path: std::path::PathBuf,
     store: Option<SqliteStore>,

@@ -15,6 +15,8 @@ const PROTOCOL_VERSION: u64 = 1;
 const MAX_REQUEST_BYTES: usize = 1024 * 1024;
 /// Stored JSON per inventory page, leaving room under the client's 1 MiB response cap.
 const INVENTORY_PAGE_BYTES: usize = 768 * 1024;
+/// A request sent in parts (moving or reclaiming a large namespace) may grow to this once joined.
+const MAX_ASSEMBLED_BYTES: usize = 64 * 1024 * 1024;
 
 #[cfg(windows)]
 mod windows_pipe;
@@ -36,11 +38,16 @@ pub struct MemoryHit {
 
 /// Shared engine boundary for the JSONL protocol and its mock/durable backends.
 pub trait MemoryEngine: Send + Sync {
+    /// What `ping` advertises, so a client can refuse a daemon that lacks something it needs.
+    /// `request_parts` belongs to the transport and so to every engine.
+    fn capabilities(&self) -> &'static [&'static str] {
+        &["request_parts"]
+    }
     fn inventory(&self, _scope: RetrievalScope) -> Result<Vec<MemoryRecord>, String> {
         Err("inventory unsupported by this backend".into())
     }
     /// One page of the inventory as `{"entries": [...], "next": cursor or null}`.
-    fn inventory_page(&self, _scope: RetrievalScope, _after: i64) -> Result<Value, String> {
+    fn inventory_page(&self, _scope: RetrievalScope, _after: i64, _since: Option<f64>) -> Result<Value, String> {
         Err("inventory unsupported by this backend".into())
     }
     fn edit_native(&self, _scope: RetrievalScope, _edit: NativeEdit) -> Result<Value, String> {
@@ -196,11 +203,14 @@ fn parse_record(value: Value) -> Result<MemoryRecord, String> {
 }
 
 impl<B: EmbeddingBackend> MemoryEngine for MemCoreEngine<B> {
+    fn capabilities(&self) -> &'static [&'static str] {
+        &["request_parts", "inventory_pages", "native_edit"]
+    }
     fn inventory(&self, scope: RetrievalScope) -> Result<Vec<MemoryRecord>, String> {
         self.store.inventory(&scope).map_err(|e| e.to_string())
     }
-    fn inventory_page(&self, scope: RetrievalScope, after: i64) -> Result<Value, String> {
-        let (entries, next) = self.store.inventory_page(&scope, after, INVENTORY_PAGE_BYTES)
+    fn inventory_page(&self, scope: RetrievalScope, after: i64, since: Option<f64>) -> Result<Value, String> {
+        let (entries, next) = self.store.inventory_page(&scope, after, since, INVENTORY_PAGE_BYTES)
             .map_err(|e| e.to_string())?;
         Ok(json!({"entries": entries, "next": next}))
     }
@@ -406,9 +416,10 @@ pub fn handle_request(request: Value, engine: &dyn MemoryEngine) -> Value {
                 // Without a cursor the whole inventory is returned, as older clients expect.
                 let listed = match request.get("after") {
                     None => engine.inventory(scope).map(|entries| json!({"entries":entries})),
-                    Some(after) => match after.as_i64() {
-                        Some(after) => engine.inventory_page(scope, after),
-                        None => return error_response(id, "invalid_request", "after must be an integer"),
+                    Some(after) => match (after.as_i64(), request.get("since").map(Value::as_f64)) {
+                        (Some(after), None) => engine.inventory_page(scope, after, None),
+                        (Some(after), Some(Some(since))) => engine.inventory_page(scope, after, Some(since)),
+                        _ => return error_response(id, "invalid_request", "after must be an integer and since a number"),
                     },
                 };
                 match listed {
@@ -436,7 +447,7 @@ pub fn handle_request(request: Value, engine: &dyn MemoryEngine) -> Value {
                 }
             }
         }
-        "ping" => json!({"status": "ok"}),
+        "ping" => json!({"status": "ok", "protocol": PROTOCOL_VERSION, "capabilities": engine.capabilities()}),
         "storage_stats" => match engine.storage_stats() {
             Ok(stats) => stats, Err(e) => return error_response(id, "engine_error", &e),
         },
@@ -549,12 +560,44 @@ pub fn handle_request(request: Value, engine: &dyn MemoryEngine) -> Value {
     json!({"v": PROTOCOL_VERSION, "id": id, "ok": true, "result": result})
 }
 
+/// Buffer one fragment of a request too large for a single line; the last one runs the joined
+/// request, whose response (carrying its own id) answers that fragment.
+fn handle_part(part: Value, buffered: &mut String, engine: &dyn MemoryEngine) -> Value {
+    let id = part.get("id").cloned().unwrap_or(Value::Null);
+    let (Some(data), Some(last)) = (part.get("data").and_then(Value::as_str), part.get("last").and_then(Value::as_bool)) else {
+        buffered.clear();
+        return error_response(id, "invalid_request", "part requires data and last");
+    };
+    if buffered.len() + data.len() > MAX_ASSEMBLED_BYTES {
+        buffered.clear();
+        return error_response(id, "request_too_large", "joined request exceeds 64 MiB");
+    }
+    buffered.push_str(data);
+    if !last {
+        return json!({"v": PROTOCOL_VERSION, "id": id, "ok": true, "result": {"buffered": buffered.len()}});
+    }
+    match serde_json::from_str::<Value>(&std::mem::take(buffered)) {
+        // Only a whole-inventory exchange may be larger than a line; every other request keeps the cap.
+        Ok(request) if request.get("op").and_then(Value::as_str) != Some("compare_exchange") => {
+            error_response(request.get("id").cloned().unwrap_or(Value::Null), "request_too_large", "request exceeds 1 MiB")
+        }
+        // A record that could not be listed afterwards must not get in this way.
+        Ok(request) if request["desired"].as_array().is_some_and(|records| records.iter()
+            .any(|record| record["content"].as_str().is_some_and(|text| text.len() > INVENTORY_PAGE_BYTES / 2))) => {
+            error_response(request.get("id").cloned().unwrap_or(Value::Null), "invalid_request", "record content exceeds 384 KiB")
+        }
+        Ok(request) => handle_request(request, engine),
+        Err(_) => error_response(id, "invalid_json", "joined parts must be valid JSON"),
+    }
+}
+
 fn serve_connection<S: std::io::Read + Write>(
     stream: S,
     engine: Arc<dyn MemoryEngine>,
 ) -> std::io::Result<()> {
     let mut reader = BufReader::new(stream);
     let mut line = Vec::new();
+    let mut buffered = String::new();
     loop {
         line.clear();
         let mut complete_line = false;
@@ -585,6 +628,10 @@ fn serve_connection<S: std::io::Read + Write>(
             return Ok(());
         }
         let response = match serde_json::from_slice::<Value>(&line) {
+            Ok(request) if request.get("op").and_then(Value::as_str) == Some("part")
+                && request.get("v").and_then(Value::as_u64) == Some(PROTOCOL_VERSION) => {
+                handle_part(request, &mut buffered, engine.as_ref())
+            }
             Ok(request) => handle_request(request, engine.as_ref()),
             Err(_) => error_response(
                 Value::Null,
