@@ -10,6 +10,29 @@ use std::{
     time::Duration,
 };
 
+/// How much more the vector branch counts in a hybrid search whose query holds no digit. A number
+/// usually names something exactly, which word matching finds and embeddings confuse; without one,
+/// matching the question's common words mostly adds noise. Measured by `adaptive_eval.py`.
+const SEMANTIC_WEIGHT: f64 = 4.0;
+
+/// Make sqlite-vec available to every connection opened after this.
+pub(crate) fn register_vec() {
+    static REGISTER: Once = Once::new();
+    REGISTER.call_once(|| unsafe {
+        // sqlite-vec's documented static entrypoint has SQLite's extension-init ABI.
+        rusqlite::ffi::sqlite3_auto_extension(Some(std::mem::transmute::<
+            *const (),
+            unsafe extern "C" fn(
+                *mut rusqlite::ffi::sqlite3,
+                *mut *mut std::ffi::c_char,
+                *const rusqlite::ffi::sqlite3_api_routines,
+            ) -> std::ffi::c_int,
+        >(
+            sqlite_vec::sqlite3_vec_init as *const (),
+        )));
+    });
+}
+
 /// Records each branch of a hybrid search offers to the fusion, however few results are asked for.
 const HYBRID_CANDIDATES: usize = 100;
 
@@ -187,7 +210,7 @@ fn kind_name(kind: MemoryKind) -> &'static str {
         MemoryKind::Episodic => "episodic",
     }
 }
-fn vector_blob(embedding: &Embedding) -> Vec<u8> {
+pub(crate) fn vector_blob(embedding: &Embedding) -> Vec<u8> {
     embedding
         .as_slice()
         .iter()
@@ -236,20 +259,7 @@ impl SqliteStore {
                 "invalid model, dimension (1..8192), cache, top-k (1..4096), or RRF config",
             ));
         }
-        static REGISTER: Once = Once::new();
-        REGISTER.call_once(|| unsafe {
-            // sqlite-vec's documented static entrypoint has SQLite's extension-init ABI.
-            rusqlite::ffi::sqlite3_auto_extension(Some(std::mem::transmute::<
-                *const (),
-                unsafe extern "C" fn(
-                    *mut rusqlite::ffi::sqlite3,
-                    *mut *mut std::ffi::c_char,
-                    *const rusqlite::ffi::sqlite3_api_routines,
-                ) -> std::ffi::c_int,
-            >(
-                sqlite_vec::sqlite3_vec_init as *const (),
-            )));
-        });
+        register_vec();
         let path = path.as_ref();
         if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
             std::fs::create_dir_all(parent)?;
@@ -614,6 +624,7 @@ impl SqliteStore {
             .map(|t| format!("\"{}\"", t.replace('"', "\"\"")))
             .collect::<Vec<_>>()
             .join(" OR ");
+        let semantic = if query.bytes().any(|byte| byte.is_ascii_digit()) { 1.0 } else { SEMANTIC_WEIGHT };
         let mut db = self.db()?;
         let tx = db.transaction()?; // One snapshot for both hybrid branches and payload reads.
         let mut hits: BTreeMap<i64, (f64, Option<f64>)> = BTreeMap::new();
@@ -648,7 +659,7 @@ impl SqliteStore {
                 let (id, raw) = row?;
                 let entry = hits.entry(id).or_insert((0.0, None));
                 entry.0 += if matches!(mode, RetrievalMode::Hybrid) {
-                    1.0 / (self.config.rrf_constant + rank as f64 + 1.0)
+                    (if vector { semantic } else { 1.0 }) / (self.config.rrf_constant + rank as f64 + 1.0)
                 } else if vector {
                     1.0 - raw
                 } else {

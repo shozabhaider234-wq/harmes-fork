@@ -50,6 +50,9 @@ pub trait MemoryEngine: Send + Sync {
     fn inventory_page(&self, _scope: RetrievalScope, _after: i64, _since: Option<f64>) -> Result<Value, String> {
         Err("inventory unsupported by this backend".into())
     }
+    fn snapshot_candidates(&self, _scopes: Vec<RetrievalScope>, _limit: usize) -> Result<Value, String> {
+        Err("snapshot candidates unsupported by this backend".into())
+    }
     fn edit_native(&self, _scope: RetrievalScope, _edit: NativeEdit) -> Result<Value, String> {
         Err("native edits unsupported by this backend".into())
     }
@@ -204,7 +207,7 @@ fn parse_record(value: Value) -> Result<MemoryRecord, String> {
 
 impl<B: EmbeddingBackend> MemoryEngine for MemCoreEngine<B> {
     fn capabilities(&self) -> &'static [&'static str] {
-        &["request_parts", "inventory_pages", "native_edit"]
+        &["request_parts", "inventory_pages", "native_edit", "snapshot_candidates"]
     }
     fn inventory(&self, scope: RetrievalScope) -> Result<Vec<MemoryRecord>, String> {
         self.store.inventory(&scope).map_err(|e| e.to_string())
@@ -213,6 +216,11 @@ impl<B: EmbeddingBackend> MemoryEngine for MemCoreEngine<B> {
         let (entries, next) = self.store.inventory_page(&scope, after, since, INVENTORY_PAGE_BYTES)
             .map_err(|e| e.to_string())?;
         Ok(json!({"entries": entries, "next": next}))
+    }
+    fn snapshot_candidates(&self, scopes: Vec<RetrievalScope>, limit: usize) -> Result<Value, String> {
+        let snapshot = self.store.snapshot_candidates(&scopes, limit, INVENTORY_PAGE_BYTES / 2)
+            .map_err(|e| e.to_string())?;
+        serde_json::to_value(snapshot).map_err(|e| e.to_string())
     }
     fn edit_native(&self, scope: RetrievalScope, edit: NativeEdit) -> Result<Value, String> {
         let outcome = self.store.edit_native(&scope, &edit, &self.backend).map_err(|e| e.to_string())?;
@@ -445,6 +453,16 @@ pub fn handle_request(request: Value, engine: &dyn MemoryEngine) -> Value {
                     Ok(committed) => json!({"committed":committed}),
                     Err(e) => return error_response(id, "engine_error", &e),
                 }
+            }
+        }
+        "snapshot_candidates" => {
+            let scopes = request.get("scopes").cloned().map(serde_json::from_value::<Vec<RetrievalScope>>);
+            let (Some(Ok(scopes)), Some(limit)) = (scopes, request.get("limit").and_then(Value::as_u64)) else {
+                return error_response(id, "invalid_request", "scopes and a non-negative limit are required");
+            };
+            match engine.snapshot_candidates(scopes, limit as usize) {
+                Ok(snapshot) => snapshot,
+                Err(e) => return error_response(id, "engine_error", &e),
             }
         }
         "ping" => json!({"status": "ok", "protocol": PROTOCOL_VERSION, "capabilities": engine.capabilities()}),

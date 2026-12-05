@@ -478,6 +478,18 @@ class MemoryStore:
             fields["removed_entries"] = removed
         return fields
 
+    def clear(self, target: str) -> Dict[str, Any]:
+        """Erase *target* on the user's request (``hermes memory reset`` and its web twin)."""
+        return self._mutate(target, lambda entries, limit: ([], "Memory cleared."))
+
+    def export_entries(self, target: str) -> List[str]:
+        """Every stored entry of *target*, read fresh."""
+        result = self._mutate(target, lambda entries, limit: {"success": True, "entries": list(entries)},
+                              skip_drift=True)
+        if not result.get("success"):
+            raise RuntimeError(result.get("error"))
+        return result["entries"]
+
     def _commit(self, target: str, mutate, ops: List[Dict[str, Any]], *, batch: bool = False,
                 skip_drift: bool = False) -> Dict[str, Any]:
         """Persist the add/replace/remove *ops* that *mutate* expresses. A backend able to apply

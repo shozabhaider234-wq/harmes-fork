@@ -2,10 +2,14 @@
 
 pub mod embedding;
 pub mod native;
+pub mod reembed;
+pub mod snapshot;
 pub mod sqlite;
 pub mod storage;
 pub mod types;
 pub use native::{NativeEdit, NativeOp, NativeOutcome, NativeStatus};
+pub use reembed::reembed;
+pub use snapshot::{Snapshot, SnapshotFact};
 pub use sqlite::{
     MemoryKind, MemoryRecord, RankedMemory, RetrievalMode, RetrievalScope, SqliteConfig,
     SqliteStore, SyntheticEmbedding,

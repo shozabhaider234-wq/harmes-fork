@@ -97,6 +97,44 @@ fn hybrid_ranking_does_not_depend_on_how_few_results_are_asked_for() {
     }
 }
 
+/// Puts texts containing "meaning" next to every query and everything else farther, in order.
+struct Placed;
+impl EmbeddingBackend for Placed {
+    fn model_id(&self) -> &str {
+        "placed"
+    }
+    fn dim(&self) -> usize {
+        2
+    }
+    fn embed(&self, role: EmbedRole, text: &str) -> Result<Embedding, EmbeddingError> {
+        let angle: f32 = match role {
+            EmbedRole::Query => 0.0,
+            _ if text.contains("meaning") => 0.0,
+            _ if text.contains("filler") => 0.5,
+            _ => 1.0,
+        };
+        Embedding::from_raw(self.model_id(), vec![angle.cos(), angle.sin()], 2)
+    }
+}
+
+#[test]
+fn a_question_without_numbers_trusts_meaning_over_shared_words() {
+    let path = Fixture::new();
+    let store = SqliteStore::open(path.path.with_extension("placed.db"), "placed", 2, SqliteConfig::default()).unwrap();
+    let mut texts = vec!["meaning only".to_owned(), "shared words here".to_owned()];
+    texts.extend((0..12).map(|i| format!("filler {i}")));
+    for (i, text) in texts.iter().enumerate() {
+        store.ingest(&Fixture::record(&format!("m{i}"), text), &Placed).unwrap();
+    }
+    let first = |query: &str| {
+        store.retrieve(query, &RetrievalScope::default(), 3, RetrievalMode::Hybrid, &Placed).unwrap()[0]
+            .record.entry.id.clone()
+    };
+    assert_eq!(first("shared words"), "m0");
+    // A number in the query usually names something exactly, so word matches keep their full say.
+    assert_eq!(first("shared words 99"), "m1");
+}
+
 struct Fixture {
     path: std::path::PathBuf,
     store: Option<SqliteStore>,

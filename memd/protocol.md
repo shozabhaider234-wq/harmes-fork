@@ -15,6 +15,9 @@ is returned and an oversized one fails visibly. Do not use this interface as an 
 
 `native_edit` takes the scope and `edit`: `ops` plus optional `limit` (characters
 of the entries joined by a three-character delimiter), `batch` and `operation_id`.
+`kind` (`semantic` by default, or `episodic`) names the entries `limit`, `count` and
+`chars` cover; each kind has its own capacity, and a replace or remove looks among
+that kind first.
 Operations are `add` (a complete `record`), `replace` (`old_text` or the pinned
 `matched_entry`, and the `record` fields to set; `metadata` is merged), `remove`
 (`old_text` or `matched_entry`) and `clear`. All apply in one transaction or
@@ -24,6 +27,12 @@ is `committed`, `unchanged`, `replayed` (a record already carries the
 `limit`, or a batch would remove every entry). `result` also gives the entry
 `count` and joined `chars`, and per operation the `previous` entry and record `ids`.
 The request holds only the operations, so its size does not grow with the store.
+
+`snapshot_candidates` takes `scopes` (in priority order) and `limit`. It returns
+`result.entries` (`id` and one-line `content`) and `result.total`: the current,
+semantic, non-sensitive, distinct facts, ordered within each scope by importance
+then recency, cut at `limit` (and about 384 KiB). The plugin lists records itself
+when a daemon answers `unknown_operation`.
 
 `compare_exchange` takes the same scope plus `expected` and `desired` arrays of
 complete MemoryRecords (the existing serialized record schema). It returns
@@ -65,8 +74,8 @@ Every request has `v: 1`, an `id` (string or number, echoed in the response), an
 ## Operations
 
 - `ping`: `{ "v": 1, "id": "r1", "op": "ping" }` returns `{ "status": "ok", "protocol": 1, "capabilities": [...] }`.
-  The durable engine advertises `request_parts`, `inventory_pages` and `native_edit`. The
-  Python plugin requires all three and refuses a daemon without them at setup; capabilities
+  The durable engine advertises `request_parts`, `inventory_pages`, `native_edit` and
+  `snapshot_candidates`. The Python plugin requires the first three and refuses a daemon without them at setup; capabilities
   are only ever added within protocol 1, so an older client keeps working with a newer daemon.
 - `store`: `{ "v": 1, "id": "r2", "op": "store", "entry": { "content": "..." } }` returns `{ "id": "..." }`. `entry` is an opaque JSON object; its fields are owned by the shared A1/A2 entry contract.
 - `retrieve`: `{ "v": 1, "id": "r3", "op": "retrieve", "query": "...", "k": 5 }` returns `{"hits":[{"id":"...","entry":{...},"score":0.0,"source_ref":"..."}]}`; `source_ref` is optional. `k` is clamped to 100.
@@ -117,7 +126,8 @@ Optional `retrieve.mode` is `vector`, `keyword` or `hybrid`. Explicit scope/mode
 selects the new interface; legacy requests retain cosine similarity and the 0.3
 threshold in the default/private/unowned scope. Keyword scores are negative BM25
 (higher is better); hybrid scores use RRF, default constant 10, over at least 100
-candidates from each branch whatever `k` is. Explicit vector
+candidates from each branch whatever `k` is. When the query holds no digit the
+vector branch counts four times. Explicit vector
 search returns cosine similarity without a threshold. `entry.vector_distance` is
 present for vector candidates (cosine distance, lower is better). All modes filter
 expired records. Results include the typed record and its original entry fields.

@@ -532,7 +532,7 @@ async def reset_memory(body: MemoryReset, profile: Optional[str] = None):
         for fname, key in _MEMORY_FILES:
             if not store.uses_markdown:
                 if target in {"all", key}:
-                    result = store._mutate(key, lambda entries, limit: ([], "Memory cleared."))
+                    result = store.clear(key)
                     if not result.get("success"):
                         raise HTTPException(status_code=500, detail=result.get("error"))
                     deleted.append(fname)

@@ -94,8 +94,10 @@ def _timestamp(value) -> float:
 
 
 def updates_since(client, scope: dict, snapshot_text: str, snapshot_time: float,
-                  delivered: set, token_counter=None, list_only: bool = False) -> tuple[str, set]:
-    """Eligible facts written after the snapshot that are neither listed in it nor already delivered.
+                  delivered: set, token_counter=None, list_only: bool = False,
+                  conversation: str = "") -> tuple[str, set]:
+    """Eligible facts written after the snapshot that are neither listed in it, already delivered
+    nor found in ``conversation`` (what the session still holds, from this or an earlier process).
 
     Returns ``(text, keys)``; the caller adds ``keys`` to ``delivered``. ``("", set())`` when
     nothing changed, so an unchanged store adds no tokens.
@@ -108,7 +110,7 @@ def updates_since(client, scope: dict, snapshot_text: str, snapshot_time: float,
         for row in client.inventory_records({**scope, "namespace": namespace}, since=snapshot_time - 1):
             content, written = _one_line(row), _timestamp(row.get("updated_at"))
             key = (str(row.get("id")), content)
-            if content and written > snapshot_time and key not in delivered and content not in listed \
+            if content and written > snapshot_time and key not in delivered and content not in listed and content not in conversation \
                     and _eligible(row):
                 changed.append((written, content, key))
     builder = ContextBuilder(token_counter=token_counter)
@@ -148,8 +150,16 @@ def _ranking_fields(row: dict) -> dict:
     return {key: row[key] for key in ("id", "content", "updated_at", "importance") if key in row}
 
 
-def _candidates(client, scope: dict) -> tuple[list[tuple[str, str]], bool]:
-    """``(facts, listed_all)``: eligible ``(id, one-line content)`` pairs, most useful first."""
+def _candidates(client, scope: dict, limit: int) -> tuple[list[tuple[str, str]], bool, int]:
+    """``(facts, listed_all, total)``: eligible ``(id, one-line content)`` pairs, most useful first.
+
+    A daemon that can select returns the first ``limit`` of ``total``; more than that cannot fit
+    the token budget the limit comes from.
+    """
+    select = getattr(client, "snapshot_candidates", None)
+    selected = select([{**scope, "namespace": namespace} for namespace in _namespaces(scope)], limit) if select else None
+    if selected is not None:
+        return [(row["id"], row["content"]) for row in selected["entries"]], True, selected["total"]
     try:
         # Filtered while paging, so records that cannot be listed are never all held at once.
         groups = [[_ranking_fields(row) for row in client.inventory_records({**scope, "namespace": namespace})
@@ -174,12 +184,13 @@ def _candidates(client, scope: dict) -> tuple[list[tuple[str, str]], bool]:
             if content and content.casefold() not in seen:
                 seen.add(content.casefold())
                 facts.append((str(row["id"]), content))
-    return facts, listed_all
+    return facts, listed_all, len(facts)
 
 
 def _build_lines(client, scope: dict, builder: ContextBuilder, token_budget: int,
                  updates_delivered: bool, list_only: bool, memd_only: bool) -> tuple[str, dict]:
-    facts, listed_all = _candidates(client, scope)
+    # Every listed line costs at least a token, so no budget holds more facts than it has tokens.
+    facts, listed_all, total = _candidates(client, scope, max(token_budget, PARTIAL_TOKEN_BUDGET))
     not_listed = _NOT_LISTED_UPDATES_DELIVERED if updates_delivered else _NOT_LISTED
 
     def render(status: str, shown: list[tuple[str, str]], header: str = _HEADER) -> str:
@@ -191,11 +202,11 @@ def _build_lines(client, scope: dict, builder: ContextBuilder, token_budget: int
     def partial(count: int) -> str:
         if not listed_all:
             return "Partial: only some stored facts are listed; others may be stored."
-        return f"Partial: {count} of {len(facts)} eligible durable facts are listed; others may be stored."
+        return f"Partial: {count} of {total} eligible durable facts are listed; others may be stored."
 
     shown = facts
     complete = False
-    if listed_all:
+    if listed_all and total == len(facts):
         text = render(f"Complete: all {len(facts)} eligible durable facts are listed.", facts)
         complete = builder._count(text) <= token_budget
     marker = ""
@@ -219,7 +230,7 @@ def _build_lines(client, scope: dict, builder: ContextBuilder, token_budget: int
         "selected_memory_ids": [memory_id for memory_id, _ in shown],
         "generation_method": (("memd_inventory" if listed_all else "memd_retrieval")
                               + marker + "+plain"),
-        "retrieved_count": len(facts),
+        "retrieved_count": total,
         "selected_count": len(shown),
         "truncated": not complete,
         "complete": complete,

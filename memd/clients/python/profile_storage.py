@@ -38,13 +38,21 @@ def default_endpoint(home, identity):
     return "unix:" + str(Path(home) / "memd" / "memd.sock")
 
 
+# Written by ``hermes memd reembed``: which model and database are current, relative to ``memd/``.
+POINTER = "model.json"
+_ORIGINAL = {"model_dir": "models/all-MiniLM-L6-v2", "revision": "model-v1", "store": "memories.db"}
+
+
 def runtime_paths(home):
     root = Path(home) / "memd"
+    # A damaged pointer raises: falling back would serve the retired database or the wrong model.
+    pointer = root / POINTER
+    current = json.loads(pointer.read_text(encoding="utf-8")) if pointer.is_file() else _ORIGINAL
     library = {"win32": "onnxruntime.dll", "darwin": "libonnxruntime.dylib"}.get(sys.platform, "libonnxruntime.so")
     return {"binary": root / ("memd.exe" if os.name == "nt" else "memd"),
-            "model_dir": root / "models" / "all-MiniLM-L6-v2",
+            "model_dir": root / current["model_dir"], "revision": current["revision"],
             "ort_dylib": root / "lib" / library,
-            "store": root / "memories.db"}
+            "store": root / current["store"]}
 
 
 def saved_store_path(home):
@@ -63,7 +71,10 @@ def _source_files(home):
     own = runtime_paths(home)["store"]
     candidates = []
     for peer in [_get_default_hermes_home(), *_iter_named_profile_dirs(live_only=True), Path(home)]:
-        candidates.append(runtime_paths(peer)["store"])
+        try:
+            candidates.append(runtime_paths(peer)["store"])
+        except Exception as error:
+            logger.warning("memd move: cannot locate the database of %s: %s", peer, error)
         try:
             legacy = saved_store_path(peer)
         except Exception as error:

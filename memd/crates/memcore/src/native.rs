@@ -1,7 +1,7 @@
 //! Native curated-memory edits, applied whole inside one transaction so a save never ships the
 //! inventory to the client and back, and the paged listing of that inventory.
 use crate::sqlite::{invalid, Result};
-use crate::{Embedding, EmbeddingBackend, MemoryRecord, RetrievalScope, SqliteStore};
+use crate::{Embedding, EmbeddingBackend, MemoryKind, MemoryRecord, RetrievalScope, SqliteStore};
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -52,7 +52,11 @@ impl NativeOp {
 #[derive(Debug, Clone, Deserialize)]
 pub struct NativeEdit {
     pub ops: Vec<NativeOp>,
-    /// Character budget for the joined entries.
+    /// Which entries `limit` and the returned count cover: standing facts or past events, each
+    /// with its own capacity. A replace or remove looks among these first, then among the others.
+    #[serde(default)]
+    pub kind: MemoryKind,
+    /// Character budget for the joined entries of `kind`.
     pub limit: Option<usize>,
     /// A batch is held to the budget as a whole and may not remove every entry.
     #[serde(default)]
@@ -82,9 +86,10 @@ pub struct NativeOutcome {
     pub ids: Vec<Option<String>>,
 }
 
-/// One distinct entry; records of different kinds may share its text.
+/// One distinct entry of one kind.
 #[derive(Default)]
 struct Slot {
+    kind: MemoryKind,
     content: String,
     stored: Option<String>,
     ids: Vec<String>,
@@ -92,12 +97,17 @@ struct Slot {
     changes: Vec<Map<String, Value>>,
 }
 
-fn measure(slots: &[Slot]) -> (usize, usize) {
-    let text: usize = slots.iter().map(|slot| slot.content.chars().count()).sum();
-    (slots.len(), text + slots.len().saturating_sub(1) * DELIMITER_CHARS)
+fn measure(slots: &[Slot], kind: MemoryKind) -> (usize, usize) {
+    let (count, text) = slots.iter().filter(|slot| slot.kind == kind)
+        .fold((0, 0), |(count, text), slot| (count + 1, text + slot.content.chars().count()));
+    (count, text + usize::saturating_sub(count, 1) * DELIMITER_CHARS)
 }
 
-fn owner(scope: &RetrievalScope) -> Result<[&str; 3]> {
+fn kind_of(stored: &str) -> MemoryKind {
+    if stored == "episodic" { MemoryKind::Episodic } else { MemoryKind::Semantic }
+}
+
+pub(crate) fn owner(scope: &RetrievalScope) -> Result<[&str; 3]> {
     if scope.namespace.trim().is_empty() || scope.access_scope.trim().is_empty()
         || scope.session_id.is_some() || scope.kind.is_some() || scope.tag.is_some() {
         return Err(invalid("inventory requires an ownership scope without search filters"));
@@ -106,16 +116,17 @@ fn owner(scope: &RetrievalScope) -> Result<[&str; 3]> {
 }
 
 fn entries(db: &Connection, owner: [&str; 3]) -> Result<Vec<Slot>> {
-    let mut statement = db.prepare(&format!("SELECT id,content FROM memories WHERE {SCOPE_FILTER} ORDER BY rowid"))?;
+    let mut statement = db.prepare(&format!("SELECT id,content,kind FROM memories WHERE {SCOPE_FILTER} ORDER BY rowid"))?;
     let rows = statement.query_map(params![owner[0], owner[1], owner[2]], |row| {
-        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, String>(2)?))
     })?;
     let mut slots: Vec<Slot> = Vec::new();
-    let mut seen: HashMap<String, usize> = HashMap::new();
+    let mut seen: HashMap<(bool, String), usize> = HashMap::new();
     for row in rows {
-        let (id, content) = row?;
-        let index = *seen.entry(content.clone()).or_insert_with(|| {
-            slots.push(Slot { stored: Some(content.clone()), content, ..Slot::default() });
+        let (id, content, kind) = row?;
+        let kind = kind_of(&kind);
+        let index = *seen.entry((kind == MemoryKind::Episodic, content.clone())).or_insert_with(|| {
+            slots.push(Slot { kind, stored: Some(content.clone()), content, ..Slot::default() });
             slots.len() - 1
         });
         slots[index].ids.push(id);
@@ -123,19 +134,23 @@ fn entries(db: &Connection, owner: [&str; 3]) -> Result<Vec<Slot>> {
     Ok(slots)
 }
 
-fn locate(slots: &[Slot], old_text: &str, matched: Option<&str>) -> Option<usize> {
-    if let Some(entry) = matched {
-        return slots.iter().position(|slot| slot.content == entry);
+/// The entry selected among those of `kind`; the other kind is searched only when none matches.
+fn locate(slots: &[Slot], old_text: &str, matched: Option<&str>, kind: MemoryKind) -> Option<usize> {
+    for wanted in [true, false] {
+        let among = || slots.iter().enumerate().filter(move |(_, slot)| (slot.kind == kind) == wanted);
+        let whole = matched.unwrap_or(old_text);
+        if let Some((index, _)) = among().find(|(_, slot)| slot.content == whole) {
+            return Some(index);
+        }
+        if matched.is_some() || old_text.is_empty() {
+            continue;
+        }
+        let mut found = among().filter(|(_, slot)| slot.content.contains(old_text));
+        if let Some((index, first)) = found.next() {
+            return found.all(|(_, slot)| slot.content == first.content).then_some(index);
+        }
     }
-    if old_text.is_empty() {
-        return None;
-    }
-    if let Some(index) = slots.iter().position(|slot| slot.content == old_text) {
-        return Some(index);
-    }
-    let mut found = slots.iter().enumerate().filter(|(_, slot)| slot.content.contains(old_text));
-    let (index, first) = found.next()?;
-    found.all(|(_, slot)| slot.content == first.content).then_some(index)
+    None
 }
 
 fn overlay(record: &mut Map<String, Value>, changes: &Map<String, Value>) {
@@ -208,7 +223,7 @@ impl SqliteStore {
         let mut db = self.db()?;
         let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let mut slots = entries(&tx, owner)?;
-        let before = measure(&slots);
+        let before = measure(&slots, edit.kind);
         let mut previous = vec![None; edit.ops.len()];
         let mut ids = vec![None; edit.ops.len()];
         let outcome = |status, (count, chars), previous, ids| NativeOutcome { status, count, chars, previous, ids };
@@ -234,18 +249,20 @@ impl SqliteStore {
             match op {
                 NativeOp::Add { record } => {
                     let content = op.new_content()?.unwrap_or_default();
-                    if let Some(slot) = slots.iter().find(|slot| slot.content == content) {
+                    let kind = kind_of(record.get("kind").and_then(Value::as_str).unwrap_or_default());
+                    if let Some(slot) = slots.iter().find(|slot| slot.kind == kind && slot.content == content) {
                         ids[index] = slot.ids.first().cloned();
                         continue;
                     }
                     ids[index] = record.get("id").and_then(Value::as_str).map(str::to_owned);
-                    slots.push(Slot { content: content.to_owned(), fresh: Some(record.clone()), ..Slot::default() });
-                    budgeted = true;
+                    slots.push(Slot { kind, content: content.to_owned(), fresh: Some(record.clone()), ..Slot::default() });
+                    budgeted |= kind == edit.kind;
                 }
                 NativeOp::Replace { old_text, matched_entry, record } => {
-                    let Some(found) = locate(&slots, old_text, matched_entry.as_deref()) else {
+                    let Some(found) = locate(&slots, old_text, matched_entry.as_deref(), edit.kind) else {
                         return Ok(outcome(NativeStatus::Rejected, before, previous, ids));
                     };
+                    budgeted |= slots[found].kind == edit.kind;
                     let slot = &mut slots[found];
                     let content = op.new_content()?.unwrap_or_default().to_owned();
                     previous[index] = Some(std::mem::replace(&mut slot.content, content));
@@ -256,10 +273,9 @@ impl SqliteStore {
                     ids[index] = slot.ids.first().cloned().or_else(|| {
                         slot.fresh.as_ref()?.get("id")?.as_str().map(str::to_owned)
                     });
-                    budgeted = true;
                 }
                 NativeOp::Remove { old_text, matched_entry } => {
-                    let Some(found) = locate(&slots, old_text, matched_entry.as_deref()) else {
+                    let Some(found) = locate(&slots, old_text, matched_entry.as_deref(), edit.kind) else {
                         return Ok(outcome(NativeStatus::Rejected, before, previous, ids));
                     };
                     let slot = slots.remove(found);
@@ -269,7 +285,7 @@ impl SqliteStore {
                 NativeOp::Clear => removed.extend(slots.drain(..).flat_map(|slot| slot.ids)),
             }
         }
-        let after = measure(&slots);
+        let after = measure(&slots, edit.kind);
         if (budgeted && edit.limit.is_some_and(|limit| after.1 > limit))
             || (edit.batch && before.0 > 0 && after.0 == 0) {
             return Ok(outcome(NativeStatus::Rejected, before, previous, ids));

@@ -212,7 +212,7 @@ class MemdMemoryProvider(MemoryProvider):
             try:
                 previous = json.loads(path.read_text(encoding="utf-8-sig"))
                 preserved = {key: value for key, value in previous.items()
-                             if key in {"endpoint", "namespace", "top_k", "token_budget", "safe_available_tokens", "detail_budgets", "minimum_utility_per_token", "safety_margin_tokens", "additional_safety_margin_tokens", "tool_result_wrapper_tokens", "other_tool_result_reserve_tokens"}}
+                             if key in {"endpoint", "namespace", "top_k", "token_budget", "safe_available_tokens", "detail_budgets", "minimum_utility_per_token", "safety_margin_tokens", "additional_safety_margin_tokens", "tool_result_wrapper_tokens", "other_tool_result_reserve_tokens", "task_prefetch", "episodic_char_limit"}}
                 if profile_storage.is_saved_default(preserved.get("endpoint")):
                     del preserved["endpoint"]
                 elif "endpoint" in preserved:
@@ -249,7 +249,7 @@ class MemdMemoryProvider(MemoryProvider):
         elif options.get("socket_path"):
             Path(options["socket_path"]).parent.mkdir(parents=True, exist_ok=True)
             args += ["--socket", options["socket_path"]]
-        args += ["--store", store_path, "--model-dir", model_dir, "--model-revision", "model-v1"]
+        args += ["--store", store_path, "--model-dir", model_dir, "--model-revision", paths["revision"]]
         if paths["ort_dylib"].is_file():
             args += ["--ort-dylib", str(paths["ort_dylib"])]
         Path(store_path).parent.mkdir(parents=True, exist_ok=True)
@@ -371,21 +371,46 @@ class MemdMemoryProvider(MemoryProvider):
         return row if row and str(row["generation_method"]).endswith("+plain") else None
 
     def prefetch(self, query, *, session_id=""):
-        """Facts written after this session's snapshot, delivered once with the user's message.
-
-        The snapshot is frozen, so without this a corrected fact is answered with its old value.
+        """What to deliver once with the user's message: facts written after this session's snapshot
+        (it is frozen, so without this a corrected fact is answered with its old value) and, when
+        ``task_prefetch`` is on, the memories matching the message.
         """
         home, state, config, scope, session_id = self._binding(session_id)
-        snapshot = self._plain_snapshot(session_id) if state["context"] == "primary" else None
-        if snapshot is None:
+        if state["context"] != "primary":
             return ""
-        from .initial_context import LIST_ONLY_MARKER, updates_since
+        from . import task_prefetch
+        snapshot, options = self._plain_snapshot(session_id), task_prefetch.settings(config)
+        if snapshot is None and options is None:
+            return ""
         delivered = state.setdefault("delivered_updates", {}).setdefault(session_id, set())
+        parts = []
+        conversation = self._conversation(session_id)
         with MemdClient(**endpoint_options(config["endpoint"])) as client:
-            text, keys = updates_since(client, scope, snapshot["context_text"], snapshot["created_at"], delivered,
-                                       list_only=LIST_ONLY_MARKER in snapshot["generation_method"])
-        delivered.update(keys)
-        return text
+            if snapshot is not None:
+                from .initial_context import LIST_ONLY_MARKER, updates_since
+                text, keys = updates_since(client, scope, snapshot["context_text"], snapshot["created_at"],
+                                           delivered, list_only=LIST_ONLY_MARKER in snapshot["generation_method"],
+                                           conversation=conversation)
+                delivered.update(keys)
+                parts.append(text)
+            if options is not None:
+                text, keys = task_prefetch.task_memories(client, scope, query, options, delivered,
+                                                         snapshot["context_text"] if snapshot else "",
+                                                         conversation=conversation)
+                delivered.update(keys)
+                parts.append(text)
+        return "\n\n".join(part for part in parts if part)
+
+    def _conversation(self, session_id):
+        """Everything still in this session's context as stored: what was attached, recalled or said.
+        Unlike the in-process record it survives a resume, and it drops rewound and compacted turns."""
+        try:
+            with closing(self._history_db()) as db:
+                rows = db.execute("SELECT content, api_content FROM messages WHERE session_id=? AND active=1",
+                                  (session_id,)).fetchall()
+        except sqlite3.Error:
+            return ""
+        return "\n".join(str(value) for row in rows for value in row if value)
 
     def on_pre_compress(self, messages, **kwargs):
         """Delivered updates live in messages that compression may drop, so deliver them again."""
@@ -404,6 +429,8 @@ class MemdMemoryProvider(MemoryProvider):
         from .native_store import RustMemoryStore
         home = get_hermes_home()
         config = self._config(home)
+        if "episodic_char_limit" in config:
+            kwargs.setdefault("episodic_char_limit", int(config["episodic_char_limit"]))
         return RustMemoryStore(endpoint=endpoint_options(config["endpoint"]), scope=self._scope(home, config),
                                home=home, **kwargs)
 

@@ -125,6 +125,25 @@ daemon rejects some copies and rewrites `updated_at` on the others. Limit: a rec
 deleted before this ledger saw it can return from an old copy of the database, such
 as one made by `hermes profile create --clone-all`.
 
+### Standing memory and past events
+
+The built-in memory limits (`memory_char_limit`, `user_char_limit`) and the memory block
+in the system prompt cover semantic records only. Past events (`kind: episodic`) have
+their own capacity, `episodic_char_limit` in `memd.json` (100,000 characters by default),
+are never injected as standing memory, and are reached with `memd_memory` recall or the
+experimental prefetch. A memory reset erases both, and a Markdown export writes both.
+
+### Changing the embedding model (`hermes memd reembed`)
+
+`hermes memd reembed --model-dir DIR` previews and `--apply` moves this profile's records to the
+model in `DIR` (`model.onnx` and its tokenizer files). Stop Hermes and this profile's memd first;
+a database in use is refused. The daemon builds a re-embedded copy beside the current database
+under an exclusive lock, writes `<HERMES_HOME>/memd/model.json` (the current model folder, its
+revision and the database name), and retires the old database so it cannot be opened again.
+Nothing is deleted. Never replace `model.onnx` by hand: vectors of two models would be mixed.
+To go back, run the command again with the previous model folder, which keeps later writes.
+Profiles with an explicit `endpoint` are refused. A different model needs its own prefetch cut-off.
+
 ### Removing the old copies (`hermes memd reclaim`)
 
 Nothing is removed automatically. `hermes memd reclaim` previews, and

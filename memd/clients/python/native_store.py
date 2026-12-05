@@ -12,14 +12,23 @@ from .memory_client import MemdClient
 # say it does apply, another writer changed them in between, and the edit is sent again.
 EDIT_ATTEMPTS = 5
 _CONFLICT = "Memory changed concurrently; retry against the current inventory."
+# Past events accumulate and are searched, never injected, so they get their own, much larger room.
+EPISODIC_CHAR_LIMIT = 100_000
+
+
+def _kind(record):
+    return record.get("kind", "semantic")
 
 
 class RustMemoryStore(MemoryStore):
     uses_markdown = False
 
-    def __init__(self, *, endpoint, scope, home, **kwargs):
+    def __init__(self, *, endpoint, scope, home, episodic_char_limit=EPISODIC_CHAR_LIMIT, **kwargs):
         super().__init__(**kwargs)
         self.endpoint, self.scope, self.home = endpoint, scope, home
+        self.episodic_char_limit = episodic_char_limit
+        # Standing memory is the semantic records; only remembering an event works on the others.
+        self._working_kind = ContextVar("memd_working_kind", default="semantic")
         self._lock = threading.RLock()
         self._provenance = ContextVar("memd_native_provenance", default={})
         self._explicit_record = ContextVar("memd_explicit_record", default={})
@@ -36,12 +45,15 @@ class RustMemoryStore(MemoryStore):
         finally:
             self._provenance.reset(token)
 
+    def _char_limit(self, target):
+        return self.episodic_char_limit if self._working_kind.get() == "episodic" else super()._char_limit(target)
+
     def _read_file(self, path):
         # The inherited loader supplies native threat scanning and a frozen snapshot.
         # No Markdown content is read, imported or written.
         target = "user" if path.name == "USER.md" else "memory"
         with MemdClient(**self.endpoint) as client:
-            return [record["content"] for record in client.inventory_records(self._scope(target))]
+            return [r["content"] for r in client.inventory_records(self._scope(target)) if _kind(r) == "semantic"]
 
     def _path_for(self, target):
         return self.home / "memories" / ("USER.md" if target == "user" else "MEMORY.md")
@@ -81,6 +93,7 @@ class RustMemoryStore(MemoryStore):
         token = self._explicit_record.set(record)
         written = []
         collect = self._written.set(written)
+        working = self._working_kind.set(_kind(record))
         try:
             with self.write_context(metadata):
                 result = self.add(target, record["content"])
@@ -90,15 +103,19 @@ class RustMemoryStore(MemoryStore):
                 raise RuntimeError("memory write failed: the daemon returned no record ID")
             return written[-1]
         finally:
+            self._working_kind.reset(working)
             self._written.reset(collect)
             self._explicit_record.reset(token)
 
     def _read_entries(self, client, target):
-        self._set_entries(target, list(dict.fromkeys(r["content"] for r in client.inventory_records(self._scope(target)))))
+        kind = self._working_kind.get()
+        self._set_entries(target, list(dict.fromkeys(
+            r["content"] for r in client.inventory_records(self._scope(target)) if _kind(r) == kind)))
         return self._entries_for(target)
 
     def _send(self, client, target, ops, *, limit, batch=False):
         edit = {"ops":[self._wire(target, op) for op in ops], "limit":limit, "batch":batch,
+                "kind":self._working_kind.get(),
                 "operation_id":self._provenance.get().get("review_operation_id")}
         return client.edit_native(self._scope(target), edit)
 
@@ -119,7 +136,7 @@ class RustMemoryStore(MemoryStore):
             new = None if op["action"] == "remove" else op["content"]
             if old in entries:
                 entries[entries.index(old):entries.index(old) + 1] = [] if new is None else [new]
-            elif new is not None and new not in entries and status == "committed":
+            elif op["action"] == "add" and new not in entries and status == "committed":
                 entries.append(new)
         self._set_entries(target, entries)
         if status == "replayed":
@@ -160,13 +177,27 @@ class RustMemoryStore(MemoryStore):
     @staticmethod
     def _difference(old, new):
         """Operations that turn *old* into *new*, for callers that hand over a whole list."""
-        if old and not new:
-            return [{"action":"clear"}]
         gone = [entry for entry in old if entry not in new]
         came = [entry for entry in new if entry not in old]
         ops = [{"action":"replace", "old_text":a, "matched_entry":a, "content":b} for a, b in zip(gone, came)]
         ops += [{"action":"remove", "old_text":a, "matched_entry":a} for a in gone[len(came):]]
         return ops + [{"action":"add", "content":b} for b in came[len(gone):]]
+
+    def clear(self, target):
+        """Erase everything stored for *target*, past events included."""
+        with self._lock:
+            try:
+                with MemdClient(**self.endpoint) as client:
+                    outcome = self._send(client, target, [{"action":"clear"}], limit=None)
+                self._set_entries(target, [])
+                return self._saved(target, outcome, "Memory cleared.", {})
+            except Exception as error:
+                return {"success":False, "error":f"Rust memory persistence failed: {error}"}
+
+    def export_entries(self, target):
+        """Every stored text of *target*, past events included, for a copy kept outside memd."""
+        with MemdClient(**self.endpoint) as client:
+            return list(dict.fromkeys(r["content"] for r in client.inventory_records(self._scope(target))))
 
     def _mutate(self, target, mutate, *, skip_drift=False):
         """Read the whole inventory and run *mutate* on it: dry runs, exports, resets and

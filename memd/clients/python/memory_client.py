@@ -163,6 +163,16 @@ class MemdClient:
             yield from page["entries"]
             after = page["next"]
 
+    def snapshot_candidates(self, scopes: list[dict[str, Any]], limit: int) -> dict[str, Any] | None:
+        """The facts a startup list may hold, selected by the daemon: ``{"entries", "total"}``.
+        None from a daemon that cannot select, whose records the caller then lists itself."""
+        try:
+            return self.request("snapshot_candidates", scopes=scopes, limit=limit)
+        except MemoryServiceError as error:
+            if error.code == "unknown_operation":
+                return None
+            raise
+
     def edit_native(self, scope: dict[str, Any], edit: dict[str, Any]) -> dict[str, Any]:
         """Apply native memory operations atomically in the daemon (``native_edit``)."""
         try:

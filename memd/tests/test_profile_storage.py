@@ -68,14 +68,14 @@ def test_locations_follow_the_home_even_in_a_clone_all_copy(tmp_path, monkeypatc
 
 
 class _Daemon:
-    def __init__(self, store: Path):
+    def __init__(self, store: Path, *options: str):
         assert BINARY.is_file(), f"build memd first or set MEMD_BIN: {BINARY}"
         with socket.socket() as reserve:
             reserve.bind(("127.0.0.1", 0))
             self.address = reserve.getsockname()
         store.parent.mkdir(parents=True, exist_ok=True)
         self.process = subprocess.Popen(
-            [str(BINARY), "--tcp", f"127.0.0.1:{self.address[1]}", "--store", str(store), "--synthetic"],
+            [str(BINARY), "--tcp", f"127.0.0.1:{self.address[1]}", "--store", str(store), "--synthetic", *options],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         deadline = time.monotonic() + 15
         while True:

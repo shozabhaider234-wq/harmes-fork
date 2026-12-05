@@ -1,0 +1,86 @@
+"""Experimental task prefetch: matching memories ride with a message once, and only when switched on."""
+import memd.clients.python.hermes_bridge as bridge
+from memd.tests.test_profile_storage import _Daemon, _record
+
+
+def test_matching_memories_arrive_once_and_only_when_enabled(tmp_path):
+    daemon = _Daemon(tmp_path / "memories.db")
+    home = tmp_path / ".hermes"
+    home.mkdir()
+    endpoint = f"tcp:127.0.0.1:{daemon.address[1]}"
+    try:
+        scope = bridge.MemdMemoryProvider._scope(home, {})
+        with daemon.client() as client:
+            for record in (
+                    _record(scope, "event", "export job failed on Tuesday", kind="episodic"),
+                    _record(scope, "secret", "export job password is hunter2", tags=["secret"]),
+                    _record(scope, "stale", "export job failed on Monday", expires_at="2020-01-01T00:00:00Z"),
+                    _record(scope, "far", "completely unrelated gardening note")):
+                client.store(record)
+
+        def provider(task_prefetch, context="primary"):
+            made = bridge.MemdMemoryProvider({"endpoint": endpoint, "task_prefetch": task_prefetch})
+            made.initialize("s", hermes_home=str(home), agent_context=context)
+            return made
+
+        question = "why did the export job fail on Tuesday"
+        from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+        token = set_hermes_home_override(home)
+        try:
+            assert provider(False).prefetch(question) == ""
+            assert provider(True, "subagent").prefetch(question) == ""
+            on = provider({"max_distance": 0.6})
+            first = on.prefetch(question)
+            assert "export job failed on Tuesday" in first
+            assert "hunter2" not in first and "Monday" not in first and "gardening" not in first
+            assert on.prefetch(question) == ""  # already in the conversation
+            on.on_pre_compress([])
+            assert on.prefetch(question) == first  # compression may have dropped it
+        finally:
+            reset_hermes_home_override(token)
+    finally:
+        daemon.stop()
+
+
+def test_a_resumed_session_does_not_attach_what_its_conversation_still_holds(tmp_path):
+    """The record of what was attached must survive the process: it is the conversation itself."""
+    import sqlite3
+    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+
+    daemon = _Daemon(tmp_path / "memories.db")
+    home = tmp_path / ".hermes"
+    home.mkdir()
+    state = sqlite3.connect(home / "state.db")
+    state.execute("CREATE TABLE messages(session_id TEXT, content TEXT, api_content TEXT, active INTEGER)")
+    state.commit()
+    token = set_hermes_home_override(home)
+    try:
+        scope = bridge.MemdMemoryProvider._scope(home, {})
+        with daemon.client() as client:
+            client.store(_record(scope, "event", "export job failed on Tuesday", kind="episodic"))
+
+        def resumed():  # a new process each time
+            made = bridge.MemdMemoryProvider(
+                {"endpoint": f"tcp:127.0.0.1:{daemon.address[1]}", "task_prefetch": {"max_distance": 0.6}})
+            made.initialize("s", hermes_home=str(home))
+            return made
+
+        question = "why did the export job fail on Tuesday"
+        first = resumed().prefetch(question)
+        assert "export job failed on Tuesday" in first
+        state.execute("INSERT INTO messages VALUES('s', ?, ?, 1)", (question, question + "\n\n" + first))
+        state.execute("INSERT INTO messages VALUES('other', 'export job failed on Tuesday', NULL, 1)")
+        state.commit()
+        assert resumed().prefetch(question) == ""
+        # A search result already in context counts as well; rewound or compacted rows do not.
+        state.execute("UPDATE messages SET api_content=NULL, content=? WHERE session_id='s'",
+                      ('{"summary": "export job failed on Tuesday"}',))
+        state.commit()
+        assert resumed().prefetch(question) == ""
+        state.execute("UPDATE messages SET active=0 WHERE session_id='s'")
+        state.commit()
+        assert resumed().prefetch(question) == first
+    finally:
+        state.close()
+        reset_hermes_home_override(token)
+        daemon.stop()
