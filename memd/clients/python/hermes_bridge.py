@@ -212,7 +212,7 @@ class MemdMemoryProvider(MemoryProvider):
             try:
                 previous = json.loads(path.read_text(encoding="utf-8-sig"))
                 preserved = {key: value for key, value in previous.items()
-                             if key in {"endpoint", "namespace", "top_k", "token_budget", "safe_available_tokens", "detail_budgets", "minimum_utility_per_token", "safety_margin_tokens", "additional_safety_margin_tokens", "tool_result_wrapper_tokens", "other_tool_result_reserve_tokens", "task_prefetch", "episodic_char_limit"}}
+                             if key in {"endpoint", "namespace", "top_k", "token_budget", "safe_available_tokens", "detail_budgets", "minimum_utility_per_token", "safety_margin_tokens", "additional_safety_margin_tokens", "tool_result_wrapper_tokens", "other_tool_result_reserve_tokens", "task_prefetch", "episodic_char_limit", "write_checks"}}
                 if profile_storage.is_saved_default(preserved.get("endpoint")):
                     del preserved["endpoint"]
                 elif "endpoint" in preserved:
@@ -431,6 +431,8 @@ class MemdMemoryProvider(MemoryProvider):
         config = self._config(home)
         if "episodic_char_limit" in config:
             kwargs.setdefault("episodic_char_limit", int(config["episodic_char_limit"]))
+        if "write_checks" in config:
+            kwargs.setdefault("write_checks", bool(config["write_checks"]))
         return RustMemoryStore(endpoint=endpoint_options(config["endpoint"]), scope=self._scope(home, config),
                                home=home, **kwargs)
 

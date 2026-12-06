@@ -334,6 +334,14 @@ def apply_memory_pending(payload: Dict[str, Any], store: "MemoryStore") -> Dict[
                                      payload.get("matched_entry"))
 
 
+# 'user' is the person; 'memory' is their work and world. Models filed project facts under the person
+# when this only said "your notes", so the examples are spelled out.
+_TARGETS_TEXT = (
+    "TARGETS: 'user' = facts about the person themselves: identity, role, preferences, habits, "
+    "personal constraints. 'memory' = facts about their work and world: the project, its stack, "
+    "team, tools, decisions, schedules, and conventions; plus your own notes and lessons."
+)
+
 MEMORY_SCHEMA = {
     "name": "memory",
     "description": (
@@ -355,8 +363,7 @@ MEMORY_SCHEMA = {
         "where it loads only when relevant; keep durable memory small.\n\n"
         "IF FULL: an add is rejected with the current entries shown. Reissue as ONE batch that "
         "removes or shortens enough stale entries and adds the new one together.\n\n"
-        "TARGETS: 'user' = who the user is (name, role, preferences, style). 'memory' = your "
-        "notes (environment, conventions, tool quirks, lessons).\n\n"
+        + _TARGETS_TEXT + "\n\n"
         "SKIP: trivial/obvious info, easily re-discovered facts, raw data dumps, task progress, "
         "completed-work logs, temporary TODO state (use session_search for those). Reusable "
         "procedures belong in a skill, not memory."
@@ -430,8 +437,7 @@ def _build_memory_schema_overrides() -> Dict[str, Any]:
     if narrowed := _SINGLE_TARGET_TEXT.get(tuple(targets)):
         target_schema["description"], replacement = narrowed
         description = description.replace(
-            "TARGETS: 'user' = who the user is (name, role, preferences, style). 'memory' = your "
-            "notes (environment, conventions, tool quirks, lessons).", replacement)
+            _TARGETS_TEXT, replacement)
     return {"description": description, "parameters": parameters}
 
 

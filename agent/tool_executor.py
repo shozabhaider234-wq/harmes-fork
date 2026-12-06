@@ -737,7 +737,10 @@ def _dispatch_authorized_once(
         )
 
     if ref.name == "memory":
-        agent._turns_since_memory = 0
+        # Selective review counts turns since the last review whether or not the model saved, so a
+        # model that saves on its own does not switch the review off.
+        if not getattr(agent, "_selective_review", False):
+            agent._turns_since_memory = 0
     elif ref.name == "skill_manage":
         agent._iters_since_skill = 0
 

@@ -1325,6 +1325,9 @@ DEFAULT_CONFIG = {
         "user_char_limit": 1375,     # ~500 tokens at 2.75 chars/token
         # Periodic built-in memory review; 0 when an external provider auto-extracts.
         "nudge_interval": 10,
+        # true = the periodic review runs only when the messages since the last one hold a statement
+        # about the user or project that the model did not save itself (fewer, cheaper reviews).
+        "selective_review": False,
         # External memory provider plugin (empty = built-in only); only ONE at a time: "openviking",
         # "mem0", "holographic", "retaindb", "byterover", or a catalog-installed one ("hindsight").
         "provider": "",

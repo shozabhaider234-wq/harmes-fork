@@ -760,6 +760,12 @@ def finalize_turn(
         interrupted=interrupted, messages=messages,
     )
 
+    if _should_review_memory and getattr(agent, "_selective_review", False):
+        from agent.review_selector import unsaved_statements
+        _watermark = getattr(agent, "_review_watermark", 0)
+        _should_review_memory = bool(unsaved_statements(messages, _watermark))
+        agent._review_watermark = len(messages)
+
     # Background memory/skill review runs AFTER delivery so it never competes with the
     # user's task. Suppressed by skip_background_review (e.g. cron): the fork costs
     # ~30K tokens / event with no human-in-the-loop benefit. Best-effort; the review

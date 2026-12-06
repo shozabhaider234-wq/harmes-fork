@@ -6,6 +6,7 @@ import threading
 from uuid import uuid4
 
 from tools.memory_tool_store import MemoryStore
+from . import write_checks
 from .memory_client import MemdClient
 
 # The daemon refuses an edit that no longer applies; the current entries then say why. If they
@@ -29,9 +30,10 @@ def _not_among(result):
 class RustMemoryStore(MemoryStore):
     uses_markdown = False
 
-    def __init__(self, *, endpoint, scope, home, episodic_char_limit=EPISODIC_CHAR_LIMIT, **kwargs):
+    def __init__(self, *, endpoint, scope, home, episodic_char_limit=EPISODIC_CHAR_LIMIT, write_checks=True, **kwargs):
         super().__init__(**kwargs)
         self.endpoint, self.scope, self.home = endpoint, scope, home
+        self.write_checks = write_checks
         self.episodic_char_limit = episodic_char_limit
         # Standing memory is the semantic records; only remembering an event works on the others.
         self._working_kind = ContextVar("memd_working_kind", default="semantic")
@@ -142,8 +144,8 @@ class RustMemoryStore(MemoryStore):
             r["content"] for r in client.inventory_records(self._scope(target)) if everything or _kind(r) == kind)))
         return self._entries_for(target)
 
-    def _send(self, client, target, ops, *, limit, batch=False):
-        edit = {"ops":[self._wire(target, op) for op in ops], "limit":limit, "batch":batch,
+    def _send(self, client, target, ops, *, limit, batch=False, dry_run=False):
+        edit = {"ops":[self._wire(target, op) for op in ops], "limit":limit, "batch":batch, "dry_run":dry_run,
                 "kind":self._working_kind.get(), "other_limit":None if limit is None else self._other_char_limit(target),
                 "operation_id":self._provenance.get().get("review_operation_id")}
         return client.edit_native(self._scope(target), edit)
@@ -182,6 +184,52 @@ class RustMemoryStore(MemoryStore):
         return self._saved(target, outcome, f"Entry {verb}.", {f"{verb}_entry":previous[0]})
 
     def _commit(self, target, mutate, ops, *, batch=False, skip_drift=False):
+        """Check a single new memory against the most similar stored one, then apply it (see ``write_checks``):
+        a repeat is not stored again, a correction replaces what it corrects, a conflict is stored with a
+        warning, and a dated incident is recorded as an event."""
+        explicit = self._explicit_record.get()  # set by memd_memory remember: a deliberate, already classified write
+        if not (self.write_checks and not explicit and not batch and len(ops) == 1
+                and ops[0]["action"] == "add" and ops[0].get("content")):
+            return self._apply(target, mutate, ops, batch=batch)
+        content = ops[0]["content"]
+        event = self._working_kind.get() == "semantic" and write_checks.is_event(content)
+        tokens = []
+        if event:
+            tokens = [(self._working_kind, self._working_kind.set("episodic")),
+                      (self._explicit_record, self._explicit_record.set({**explicit, "kind":"episodic"}))]
+        try:
+            near = None
+            try:
+                with self._lock, MemdClient(**self.endpoint) as client:
+                    outcome = self._send(client, target, ops, limit=self._char_limit(target), dry_run=True)
+                if outcome["status"] != "checked":  # a daemon that does not know dry runs wrote it
+                    return self._committed(target, ops, outcome, False)
+                near = (outcome.get("near") or [None])[0]
+            except Exception:
+                near = None  # the check is advisory: without it the memory is simply stored
+            if not near:
+                return self._apply(target, mutate, ops, batch=False)
+            verdict = write_checks.decide(near["content"], content, near["distance"])
+            if verdict == "duplicate":
+                return self._saved(target, outcome, f"Not added: already stored as \"{near['content']}\".", {})
+            if verdict == "correction" and not event:
+                changed = {**self._explicit_record.get()}
+                changed["metadata"] = {**changed.get("metadata", {}), "previous_content":near["content"]}
+                token = self._explicit_record.set(changed)
+                try:
+                    replace = {"action":"replace", "old_text":near["content"], "matched_entry":near["content"], "content":content}
+                    return self._apply(target, mutate, [replace], batch=False)
+                finally:
+                    self._explicit_record.reset(token)
+            result = self._apply(target, mutate, ops, batch=False)
+            if verdict == "conflict" and result.get("success"):
+                result["warning"] = f"This may disagree with the stored memory \"{near['content']}\"; replace it if it is out of date."
+            return result
+        finally:
+            for variable, token in reversed(tokens):
+                variable.reset(token)
+
+    def _apply(self, target, mutate, ops, *, batch=False):
         """Send the operations themselves: the daemon applies them atomically, so a save costs
         the same however large the inventory is, and writers never overwrite each other."""
         valid = all(op["action"] in ("add", "replace", "remove")

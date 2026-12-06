@@ -1,6 +1,6 @@
 //! Native curated-memory edits, applied whole inside one transaction so a save never ships the
 //! inventory to the client and back, and the paged listing of that inventory.
-use crate::sqlite::{invalid, Result};
+use crate::sqlite::{invalid, vector_blob, Result};
 use crate::{Embedding, EmbeddingBackend, MemoryKind, MemoryRecord, RetrievalScope, SqliteStore};
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use serde::{Deserialize, Serialize};
@@ -64,6 +64,9 @@ pub struct NativeEdit {
     /// A batch is held to the budget as a whole and may not remove every entry.
     #[serde(default)]
     pub batch: bool,
+    /// Write nothing: report, for each add, the most similar stored entry of the same kind.
+    #[serde(default)]
+    pub dry_run: bool,
     /// A committed record carrying this review receipt means the edit has already been applied.
     pub operation_id: Option<String>,
 }
@@ -76,6 +79,15 @@ pub enum NativeStatus {
     Replayed,
     /// Nothing was written: an entry did not match, or the budget or emptying rule refused it.
     Rejected,
+    /// A dry run: nothing was written; `near` says what each add is closest to.
+    Checked,
+}
+
+/// The stored entry nearest to a new one.
+#[derive(Debug, Clone, Serialize)]
+pub struct Near {
+    pub content: String,
+    pub distance: f64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -87,6 +99,8 @@ pub struct NativeOutcome {
     /// Per operation: the entry a replace or remove selected, and the record it left behind.
     pub previous: Vec<Option<String>>,
     pub ids: Vec<Option<String>>,
+    /// Per operation, for a dry run: the nearest stored entry of an add's kind.
+    pub near: Vec<Option<Near>>,
 }
 
 /// One distinct entry of one kind.
@@ -179,6 +193,19 @@ fn scoped_record(fields: Map<String, Value>, content: &str, scope: &RetrievalSco
     Ok(record)
 }
 
+/// The stored, current entry of `kind` closest in meaning to `embedding`.
+fn nearest(db: &Connection, owner: [&str; 3], kind: MemoryKind, embedding: &Embedding) -> Result<Option<Near>> {
+    let kind_name = if kind == MemoryKind::Episodic { "episodic" } else { "semantic" };
+    Ok(db.query_row(
+        "WITH candidates AS MATERIALIZED (SELECT rowid,distance FROM memory_vectors WHERE embedding MATCH ?1 AND k=1
+            AND rowid IN (SELECT m.rowid FROM memories m WHERE m.namespace=?2 AND m.access_scope=?3 AND m.agent_id=?4
+                AND m.kind=?5 AND m.superseded_by IS NULL) ORDER BY distance)
+         SELECT m.content,c.distance FROM candidates c JOIN memories m ON m.rowid=c.rowid ORDER BY c.distance LIMIT 1",
+        params![vector_blob(embedding), owner[0], owner[1], owner[2], kind_name],
+        |row| Ok(Near { content: row.get(0)?, distance: row.get(1)? }),
+    ).optional()?)
+}
+
 impl SqliteStore {
     /// Records after `after` (a cursor from the previous page, 0 to start), at most about
     /// `max_bytes` of stored JSON. The second value is the cursor of the next page, if any.
@@ -229,7 +256,26 @@ impl SqliteStore {
         let before = measure(&slots, edit.kind);
         let mut previous = vec![None; edit.ops.len()];
         let mut ids = vec![None; edit.ops.len()];
-        let outcome = |status, (count, chars), previous, ids| NativeOutcome { status, count, chars, previous, ids };
+        let outcome = |status, (count, chars), previous, ids| NativeOutcome { status, count, chars, previous, ids, near: Vec::new() };
+        if edit.dry_run {
+            let mut near = Vec::with_capacity(edit.ops.len());
+            for op in &edit.ops {
+                near.push(match op {
+                    NativeOp::Add { record } => {
+                        let kind = kind_of(record.get("kind").and_then(Value::as_str).unwrap_or_default());
+                        let content = op.new_content()?.unwrap_or_default();
+                        match embeddings.get(content) {
+                            Some(embedding) => nearest(&tx, owner, kind, embedding)?,
+                            None => None,
+                        }
+                    }
+                    _ => None,
+                });
+            }
+            let mut checked = outcome(NativeStatus::Checked, before, previous, ids);
+            checked.near = near;
+            return Ok(checked);
+        }
         if let Some(operation) = &edit.operation_id {
             let applied: bool = tx.query_row(&format!(
                 "SELECT EXISTS(SELECT 1 FROM memories WHERE {SCOPE_FILTER}
