@@ -9,6 +9,9 @@ from agent.degraded import report_degraded
 
 logger = logging.getLogger(__name__)
 
+# A ceiling, not a target. Large enough to list a store filled to the default memory limits.
+DEFAULT_TOKEN_BUDGET = 1500
+
 
 def load_or_create(agent, provider, create: bool = True):
     """``(text, snapshot)`` for the agent's session, or ``(unavailable notice, None)``. Never raises.
@@ -68,7 +71,9 @@ def _load(agent, provider, create: bool):
             raise RuntimeError("session row must exist before compact-context persistence")
         ensure()
 
-    budget = max(1, int(getattr(agent, "_initial_context_token_budget", 800)))
+    budget = max(1, int(getattr(agent, "_initial_context_token_budget", DEFAULT_TOKEN_BUDGET)))
+    # Taken before reading memory, so a fact written during the build counts as newer.
+    as_of = time.time()
     text, receipt = provider.build_initial_context(
         token_budget=budget,
         token_counter=getattr(agent, "_initial_context_token_counter", None),
@@ -78,7 +83,7 @@ def _load(agent, provider, create: bool):
         "context_text": text,
         "snapshot_version": 1,
         "snapshot_hash": hashlib.sha256(text.encode("utf-8")).hexdigest(),
-        "created_at": time.time(),
+        "created_at": as_of,
         "token_count": int(receipt["token_count"]),
         "token_budget": budget,
         "selected_memory_ids": receipt["selected_memory_ids"],

@@ -19,18 +19,24 @@ Two files make up the agent's memory:
 
 ### Rust-backed compact initial context
 
-With the `hermes-memd` Rust provider, you can replace these full prompt snapshots with one deterministic, lineage-scoped selection:
+With the `hermes-memd` Rust provider, you can replace these full prompt snapshots with one deterministic, lineage-scoped snapshot:
 
 ```yaml
 memory:
   provider: hermes-memd
   compact_initial_context:
     enabled: true
-    token_budget: 800
+    token_budget: 1500    # ceiling for a complete list; a partial list stops at 800
     extract_on_compaction: true
 ```
 
-Hermes selects durable records from the Rust memory and user namespaces with the existing retrieval and `ContextBuilder` pipeline. The resulting snapshot is frozen when created, persisted per session id, and reused byte-for-byte on resume and ordinary calls, even while memd is down. In-place compaction keeps it; a compression that creates a new session id can take a fresh one. `memd_memory.recall` remains a separate, task-specific path. The budget defaults to 800 tokens; Hermes uses the active tokenizer if one is provided, otherwise its padded rough estimator, so the estimate is approximate. Set `enabled: false` or omit this block to retain the legacy prompt snapshots. This setting does not migrate or delete memory data.
+Hermes lists the eligible records in the Rust memory and user namespaces, one fact per line, user facts first, then by importance and recency. Eligible records are durable ones that are not expired, replaced, or tagged as sensitive (secret, credential, token). When they all fit the budget the snapshot says the list is complete. Otherwise it says how many of the eligible facts it shows and that others may be stored; it only ever includes whole facts. Neither statement covers episodic records, past transcripts, or facts written later. If a namespace is too large for memd to list in one response (around a thousand records, fewer if they are long), Hermes builds a partial snapshot from a few broad searches and gives no total.
+
+The snapshot is frozen when created, persisted per session id, and reused byte-for-byte on resume and ordinary calls, even while memd is down. In-place compaction keeps it; a compression that creates a new session id can take a fresh one. `memd_memory.recall` remains a separate, task-specific path.
+
+A frozen snapshot cannot show a later correction, so facts written to memd after it was created are added to your next message, once each, up to about 200 tokens (newest first; the block says how many were left out). They are saved with that message and replayed unchanged, so the cached prompt prefix is not rewritten, and nothing is added when memory has not changed. After a compression they are added again. A deleted record is not announced, and resuming a session in a new process can repeat earlier updates once. Subagents do not receive them.
+
+The budget is a ceiling and defaults to 1,500 tokens, enough to list a store filled to the default memory character limits. Only a complete list may use more than 800 tokens: when the facts do not all fit, the partial list stops at 800, because longer partial lists cost more on every request without reducing memory lookups in testing. If you set a lower value or raise the character limits, the snapshot may be partial. Hermes uses the active tokenizer if one is provided, otherwise its padded rough estimator, so the count is approximate. Set `enabled: false` or omit this block to retain the legacy prompt snapshots. This setting does not migrate or delete memory data.
 
 If no valid snapshot can be used or created (memd outage, load error, missing or invalid `memd.json`, or an invalid saved row), the conversation continues. Hermes warns you once per cause, logs the details, and shows the model this notice instead of any memory block (the two recall sentences are omitted when `memd_memory` is not available):
 
