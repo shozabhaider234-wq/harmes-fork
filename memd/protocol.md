@@ -16,8 +16,8 @@ is returned and an oversized one fails visibly. Do not use this interface as an 
 `native_edit` takes the scope and `edit`: `ops` plus optional `limit` (characters
 of the entries joined by a three-character delimiter), `batch` and `operation_id`.
 `kind` (`semantic` by default, or `episodic`) names the entries `limit`, `count` and
-`chars` cover; each kind has its own capacity, and a replace or remove looks among
-that kind first.
+`chars` cover; each kind has its own capacity (`other_limit` is the other kind's, checked
+when the edit reaches into it), and a replace or remove looks among that kind first.
 Operations are `add` (a complete `record`), `replace` (`old_text` or the pinned
 `matched_entry`, and the `record` fields to set; `metadata` is merged), `remove`
 (`old_text` or `matched_entry`) and `clear`. All apply in one transaction or

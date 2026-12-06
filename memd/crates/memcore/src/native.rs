@@ -58,6 +58,9 @@ pub struct NativeEdit {
     pub kind: MemoryKind,
     /// Character budget for the joined entries of `kind`.
     pub limit: Option<usize>,
+    /// The same for the other kind, which only matters when an edit reaches into it.
+    #[serde(default)]
+    pub other_limit: Option<usize>,
     /// A batch is held to the budget as a whole and may not remove every entry.
     #[serde(default)]
     pub batch: bool,
@@ -244,7 +247,9 @@ impl SqliteStore {
             }
         }
         let mut removed = Vec::new();
-        let mut budgeted = edit.batch;
+        let index_of = |kind: MemoryKind| usize::from(kind == MemoryKind::Episodic);
+        let mut touched = [false; 2];
+        touched[index_of(edit.kind)] = edit.batch;
         for (index, op) in edit.ops.iter().enumerate() {
             match op {
                 NativeOp::Add { record } => {
@@ -256,13 +261,13 @@ impl SqliteStore {
                     }
                     ids[index] = record.get("id").and_then(Value::as_str).map(str::to_owned);
                     slots.push(Slot { kind, content: content.to_owned(), fresh: Some(record.clone()), ..Slot::default() });
-                    budgeted |= kind == edit.kind;
+                    touched[index_of(kind)] = true;
                 }
                 NativeOp::Replace { old_text, matched_entry, record } => {
                     let Some(found) = locate(&slots, old_text, matched_entry.as_deref(), edit.kind) else {
                         return Ok(outcome(NativeStatus::Rejected, before, previous, ids));
                     };
-                    budgeted |= slots[found].kind == edit.kind;
+                    touched[index_of(slots[found].kind)] = true;
                     let slot = &mut slots[found];
                     let content = op.new_content()?.unwrap_or_default().to_owned();
                     previous[index] = Some(std::mem::replace(&mut slot.content, content));
@@ -286,8 +291,11 @@ impl SqliteStore {
             }
         }
         let after = measure(&slots, edit.kind);
-        if (budgeted && edit.limit.is_some_and(|limit| after.1 > limit))
-            || (edit.batch && before.0 > 0 && after.0 == 0) {
+        let over = [MemoryKind::Semantic, MemoryKind::Episodic].into_iter().any(|kind| {
+            let limit = if kind == edit.kind { edit.limit } else { edit.other_limit };
+            touched[index_of(kind)] && limit.is_some_and(|limit| measure(&slots, kind).1 > limit)
+        });
+        if over || (edit.batch && before.0 > 0 && after.0 == 0) {
             return Ok(outcome(NativeStatus::Rejected, before, previous, ids));
         }
         let mut writes = Vec::new();

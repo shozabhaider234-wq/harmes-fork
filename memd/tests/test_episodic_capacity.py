@@ -39,3 +39,46 @@ def test_events_have_their_own_capacity_and_stay_out_of_standing_memory(runtime)
     _cmd_memory_reset(SimpleNamespace(target="memory", yes=True))  # a reset still erases everything
     with server.client() as client:
         assert client.inventory(store._scope("memory")) == []
+
+
+def test_events_can_be_staged_for_approval_then_edited_and_removed(runtime):  # noqa: F811
+    """With write approval on, changing or deleting an event is staged (pinned to the whole entry) and then applies."""
+    import json
+    from hermes_cli.write_approval_commands import _approve
+    from plugins.memory import load_memory_provider
+    from tools import write_approval as wa
+    from tools.memory_tool import load_on_disk_store, memory_tool
+    home, server, config = runtime
+    config["memory"]["write_approval"] = True
+    (home / "config.yaml").write_text(json.dumps(config), encoding="utf-8")
+    provider = load_memory_provider("hermes-memd")
+    provider.initialize("s", hermes_home=home)
+    for text in ("event one: the export job failed", "event two: the import job failed"):
+        provider.ingest_memory({"content": text, "kind": "episodic"})
+    store = load_on_disk_store()
+    assert store.add("memory", "Standing fact: builds use cargo")["success"]
+
+    def staged(**call):
+        result = json.loads(memory_tool(store=store, **call))
+        assert result.get("staged"), result
+        return result["pending_id"]
+
+    def contents():
+        with server.client() as client:
+            return [record["content"] for record in client.inventory(store._scope("memory"))]
+
+    removal = staged(action="remove", target="memory", old_text="event one")
+    edit = staged(action="batch", target="memory",
+                  operations=[{"action": "replace", "old_text": "event two", "content": "event two: corrected"}])
+    pinned = {rec["id"]: rec["payload"] for rec in wa.list_pending(wa.MEMORY)}
+    assert pinned[removal]["matched_entry"] == "event one: the export job failed"
+    assert contents().count("event one: the export job failed") == 1  # staged, not applied
+    out = _approve(wa.MEMORY, ["all"], store)
+    assert "Failed" not in out, out
+    assert sorted(contents()) == ["Standing fact: builds use cargo", "event two: corrected"]
+
+    # The event capacity still holds when the edit goes through the standing-memory path.
+    store.episodic_char_limit = 40
+    too_long = staged(action="replace", target="memory", old_text="event two", content="event two: " + "x" * 200)
+    assert "Replacement would put memory at" in _approve(wa.MEMORY, [too_long], store)
+    assert "event two: corrected" in contents()

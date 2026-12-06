@@ -132,6 +132,13 @@ in the system prompt cover semantic records only. Past events (`kind: episodic`)
 their own capacity, `episodic_char_limit` in `memd.json` (100,000 characters by default),
 are never injected as standing memory, and are reached with `memd_memory` recall or the
 experimental prefetch. A memory reset erases both, and a Markdown export writes both.
+Replacing or removing an event works as for any entry, with write approval too: the change
+is staged pinned to the whole entry, and looks among standing entries first, then events.
+An edit that grows an event is held to `episodic_char_limit`.
+
+With `task_prefetch`, a memory already in the session's live messages (in `state.db`) is not
+attached again, also after a resume; after a compression it is attached once more, and the
+attachment header says it is newer than any earlier memory text in the conversation.
 
 ### Changing the embedding model (`hermes memd reembed`)
 

@@ -20,6 +20,12 @@ def _kind(record):
     return record.get("kind", "semantic")
 
 
+def _not_among(result):
+    """The refusal that means the entry is not among the entries just read (it may be of the other kind)."""
+    error = str(result.get("error", "")) if isinstance(result, dict) else ""
+    return "No entry matched" in error or "Entry changed since it was staged" in error
+
+
 class RustMemoryStore(MemoryStore):
     uses_markdown = False
 
@@ -29,6 +35,7 @@ class RustMemoryStore(MemoryStore):
         self.episodic_char_limit = episodic_char_limit
         # Standing memory is the semantic records; only remembering an event works on the others.
         self._working_kind = ContextVar("memd_working_kind", default="semantic")
+        self._view_all = ContextVar("memd_view_all", default=False)
         self._lock = threading.RLock()
         self._provenance = ContextVar("memd_native_provenance", default={})
         self._explicit_record = ContextVar("memd_explicit_record", default={})
@@ -47,6 +54,28 @@ class RustMemoryStore(MemoryStore):
 
     def _char_limit(self, target):
         return self.episodic_char_limit if self._working_kind.get() == "episodic" else super()._char_limit(target)
+
+    def _other_char_limit(self, target):
+        return super()._char_limit(target) if self._working_kind.get() == "episodic" else self.episodic_char_limit
+
+    def resolve_entry(self, target, old_text, verb):
+        """Standing entries first, then past events, as the daemon locates them."""
+        result = super().resolve_entry(target, old_text, verb)
+        if result.get("success") or not _not_among(result):
+            return result
+        token = self._working_kind.set("episodic" if self._working_kind.get() == "semantic" else "semantic")
+        try:
+            return super().resolve_entry(target, old_text, verb)
+        finally:
+            self._working_kind.reset(token)
+
+    def resolve_batch_entries(self, target, operations):
+        """A batch may reach into past events, so both kinds are in view."""
+        token = self._view_all.set(True)
+        try:
+            return super().resolve_batch_entries(target, operations)
+        finally:
+            self._view_all.reset(token)
 
     def _read_file(self, path):
         # The inherited loader supplies native threat scanning and a frozen snapshot.
@@ -108,14 +137,14 @@ class RustMemoryStore(MemoryStore):
             self._explicit_record.reset(token)
 
     def _read_entries(self, client, target):
-        kind = self._working_kind.get()
+        kind, everything = self._working_kind.get(), self._view_all.get()
         self._set_entries(target, list(dict.fromkeys(
-            r["content"] for r in client.inventory_records(self._scope(target)) if _kind(r) == kind)))
+            r["content"] for r in client.inventory_records(self._scope(target)) if everything or _kind(r) == kind)))
         return self._entries_for(target)
 
     def _send(self, client, target, ops, *, limit, batch=False):
         edit = {"ops":[self._wire(target, op) for op in ops], "limit":limit, "batch":batch,
-                "kind":self._working_kind.get(),
+                "kind":self._working_kind.get(), "other_limit":None if limit is None else self._other_char_limit(target),
                 "operation_id":self._provenance.get().get("review_operation_id")}
         return client.edit_native(self._scope(target), edit)
 
@@ -166,8 +195,18 @@ class RustMemoryStore(MemoryStore):
                             outcome = self._send(client, target, ops, limit=self._char_limit(target), batch=batch)
                             if outcome["status"] != "rejected":
                                 return self._committed(target, ops, outcome, batch)
-                        # Refused: the inherited operation explains why against the current entries.
+                        # Refused: the inherited operation explains why against the current entries; an
+                        # entry the standing ones do not hold is looked for among the past events.
                         result = mutate(self._read_entries(client, target), self._char_limit(target))
+                        if _not_among(result):
+                            other = "episodic" if self._working_kind.get() == "semantic" else "semantic"
+                            token = self._working_kind.set(other)
+                            try:
+                                second = mutate(self._read_entries(client, target), self._char_limit(target))
+                            finally:
+                                self._working_kind.reset(token)
+                            if isinstance(second, dict) and not _not_among(second):
+                                return second
                         if isinstance(result, dict):
                             return result
                     return {"success":False, "error":_CONFLICT}
