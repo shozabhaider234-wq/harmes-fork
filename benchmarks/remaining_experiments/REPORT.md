@@ -617,9 +617,9 @@ records only; events have their own capacity (`episodic_char_limit` in `memd.jso
 or prefetch, and can still be corrected and removed. A reset erases both and a Markdown export writes both.
 
 **Consequence:** a setup without prefetch no longer sees past events in its prompt and must search for them, so the
-two-tool figures of sections 7, 14 and 20, where events were in the prompt, are not reproduced by this code.
-With write approval on, removing or replacing an event through `memd_memory` is not supported: staging looks only at
-standing entries.
+two-tool figures of sections 7, 14 and 20, where events were in the prompt, are not reproduced by this code; section
+26 measures what happens instead. Removing or replacing an event under write approval works (looked up among
+standing entries first, then events).
 
 ## 22. A harder procedure for Prime (`learning_hard.py`, 6 December)
 
@@ -669,6 +669,91 @@ Runs were interrupted by computer standby three times and redone or completed; e
 - Break-even for int8 is therefore about 20 agents; below that memd uses 17-48 MB more.
 - 48 runs: every save stored, memd agents always recalled the seeded fact, no tool errors. Daemon: 116 MB (32-bit),
   51 MB (int8).
+
+## 24. Learning from failures and the full cost of learning (`learning_failures.py`, 6 December)
+
+The same three-format procedure as section 22, but no rule is stated anywhere. For each of 11 changes the request
+is made plainly, the model answers in its own way (labeled failure), the user replies "No. For that change the note
+should have been exactly: <the right line>. Write it again." and the model repeats it (labeled success). Real model,
+two profiles, the real `/memd-learn review`, then the 22 held-out requests of section 22 twice over. 96 turns, none failed.
+
+| | Learning off | Learning on |
+|---|---|---|
+| Training: first attempt right (11) | 0 | 0 |
+| Training: after the correction (11) | 11 | 11 |
+| **Held-out requests in the right format (22)** | **0** | **0** |
+| Unrelated questions (4) | 4 | 4 |
+| Tokens per held-out turn | 4,407 | 4,420 |
+
+**This did not work.** The review captured 22 experiences and proposed one rule, but it read "use the requested exact
+format ... include only metadata explicitly provided ... do not invent rollback steps, risk ratings, or notification
+targets": it generalized from the corrections to the opposite of the three formats. Validation scored 0 of 3 with and
+without it, so it was **rejected** and nothing changed. Worked corrections alone were not enough for this review to
+infer a conditional procedure; section 22 shows that a stated rule is captured and applied. One model, one procedure,
+one review run.
+
+**Cost of learning** (the harness wipes a profile's usage records at every fresh conversation, so only the review
+could be read from them; the rest comes from per-turn rows):
+
+| | Tokens |
+|---|---|
+| Capturing experiences during training, per turn | none measurable (4,416 against 4,407; 4,456 against 4,460) |
+| Review: the validation runs, 6 fresh agents (3 tasks, with and without the candidate) | 8,154, of which 2,721 uncached input and 653 output |
+| Review: the proposal request | not recorded by Hermes; its payload was the stored experiences, about 4,900 tokens for 22 and 3,200 for 13 (estimated from size) |
+| **Review in total** | **about 11,000-13,000** (the second part estimated) |
+| Per request afterwards, with a rule active (section 22) | +637 tokens (+14%) |
+
+A review therefore costs about as much as two or three ordinary turns, and an accepted rule costs about 14% more on
+each later request in this test.
+
+## 25. Compression, deduplication and edits (`compress_check.py`)
+
+One real agent, scripted model, `task_prefetch` on, one fact asked about repeatedly. Compression is the real
+`/compress` path (24 messages became 12, same session).
+
+| Message | Memory attached |
+|---|---|
+| First question | the fact |
+| Same question again | nothing |
+| After the fact was edited | the new value only |
+| Asked again | nothing |
+| After compression | the new value, once |
+| Asked again | nothing |
+
+The first exchange survives compression, so the old value of an edited fact can remain in context beside the new
+one; the attachment header now says it is newer than any earlier memory text. Compression of a very short history
+changes nothing (8 messages in, 8 out), so the check pads the conversation first.
+
+## 26. Final token benchmark, after past events were separated (`heldout.py heldout-final.jsonl`, 6 December)
+
+The held-out questions of section 7, real model, 48 per setup, 192 runs, none failed to run, with the code as
+committed (past events outside standing memory, ranking and prefetch changes included).
+
+| 48 questions | Original-style memory | Two tools | One tool + list | List + prefetch |
+|---|---|---|---|---|
+| Correct | 48 | 46 | 48 | 47 * |
+| Model calls | 83 | 106 | 86 | 74 |
+| Tool calls | 35 | 61 | 38 | 26 |
+| Uncached input | 19,603 | 40,872 | 25,827 | 18,246 |
+| Cached input | 376,666 | 532,151 | 335,676 | 288,056 |
+| Output | 3,902 | 5,953 | 4,858 | 3,201 |
+| **Total tokens** | 400,171 | 578,976 | 366,361 | **309,503** |
+| Input if cached costs a tenth (assumed) | 57,270 | 94,087 | 59,395 | **47,052** |
+| Tokens per past-event question | 8,460 | **32,900** | 12,308 | 6,342 |
+| Event questions that searched (of 8) | 2 | 8 | 8 | 3 |
+
+\* The one "miss" is a correct "it doesn't state an iOS requirement" that the pattern did not accept.
+
+- List + prefetch used 23% fewer total tokens than original-style memory and 18% fewer with cached input weighted
+  (section 14, before the separation: 13% and 3%). It was lowest of the four in both runs of this set.
+- **Two tools got worse than before the separation** (403k to 579k tokens, 48 to 46 correct). Its events used to sit
+  in the system prompt; now it must search for them, and in two of its eight event questions the model went to the
+  chat-history search tools and never called `memd_memory` recall, so it found nothing and said so. This is the
+  cost of keeping events out of the prompt, which the separation was meant to do, and not a defect of the search.
+  Prefetch (the setup that attaches matching memories) does not have it.
+- "Original-style memory" here is this fork with its built-in memory, not the upstream checkout.
+- Same questions as in sections 7 and 14, and the prefetch cut-off was chosen partly on them: section 12 and
+  section 20 are the independent checks.
 
 ## What can and cannot be claimed
 

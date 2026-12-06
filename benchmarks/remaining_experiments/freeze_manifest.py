@@ -72,10 +72,11 @@ def main():
         'notes': ['The real-model tests used the installed Hermes provider and model (openai/gpt-6-luna via nous).',
                   'Computer standby interrupted several runs; the RAM harness counts awake time only.',
                   'results/ is not tracked (git ignores it); frozen/measurements holds copies of what the report uses.',
+                  'The RAM runs used the frozen daemon and plugin copies hashed here; the real-model runs of sections 20-26 used the repository at the head recorded here, with the daemon built from it (the approval fix of 66c613c6cd came after sections 20-24).',
                   'Section 23 of the report is the 48 rows of ram-agents-002939, 012115, 012536, 015135 and 125817 in frozen/measurements.'],
     }
     shutil.copy2(BENCH / 'lazy.patch', OUT / 'upstream-lazy.patch')
-    for path in sorted(RAW.glob('*.jsonl')):
+    for path in sorted([*RAW.glob('*.jsonl'), *RAW.glob('*.json')]):
         shutil.copy2(path, OUT / 'raw' / path.name)
     (OUT / 'measurements').mkdir(exist_ok=True)
     for path in sorted((HERE / 'results').glob('*')):

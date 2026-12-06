@@ -1,0 +1,801 @@
+{
+ "schema_version": 1,
+ "scopes": {},
+ "proposals": {
+  "2eb329e554cc4095a2751dc81b16297e": {
+   "candidate_id": "2eb329e554cc4095a2751dc81b16297e",
+   "scope": "global",
+   "artifact_type": "procedural",
+   "body": "For one-line change notes, use the requested exact format: CATEGORY | scope | concise change | required metadata. Classify from the change (DB, SEC, or CHG as applicable); include only metadata explicitly provided, preserve its wording, and do not invent rollback steps, risk ratings, or notification targets. Return only the note.",
+   "evidence_refs": [
+    "dd790fa89bf14e0457e6790af16cfd6d",
+    "7eb5cd08402e94ee5ff971c12d8032ec",
+    "363b054e035d35781e4304e62a23ee64",
+    "0a395e8896478bf44120feae2a1e71b0",
+    "2a9f46180b966f4d51c06d7ce8368b59",
+    "37dd5bc707c6fa1c3b10cb1895036298",
+    "ca0760f08736a5dd924a9234c8d1d4b8"
+   ],
+   "created_at": "2026-12-06T09:45:44.858296+00:00",
+   "status": "rejected",
+   "validation": {
+    "accepted": false,
+    "baseline_scores": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "candidate_scores": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "baseline_mean": 0.0,
+    "candidate_mean": 0.0,
+    "policy": "no_fixture_regression_and_strict_mean_improvement",
+    "evidence": [
+     {
+      "variant": "baseline",
+      "task_id": "database",
+      "provider": "nous",
+      "model": "openai/gpt-6-luna",
+      "execution_state": "SUCCEEDED",
+      "objective_checks": [
+       {
+        "type": "contains",
+        "passed": false
+       },
+       {
+        "type": "contains",
+        "passed": false
+       }
+      ],
+      "response_sha256": "067f6dd7c1f1b18fafc884a33b4d6cb7a2d0d5baf686afeb76a8170b18c8571f"
+     },
+     {
+      "variant": "baseline",
+      "task_id": "security",
+      "provider": "nous",
+      "model": "openai/gpt-6-luna",
+      "execution_state": "SUCCEEDED",
+      "objective_checks": [
+       {
+        "type": "contains",
+        "passed": false
+       },
+       {
+        "type": "contains",
+        "passed": false
+       }
+      ],
+      "response_sha256": "22372b37c8a14e8e54d12a044b52ba07e5998198ea05c612ccf1afd066e14121"
+     },
+     {
+      "variant": "baseline",
+      "task_id": "other",
+      "provider": "nous",
+      "model": "openai/gpt-6-luna",
+      "execution_state": "SUCCEEDED",
+      "objective_checks": [
+       {
+        "type": "contains",
+        "passed": false
+       },
+       {
+        "type": "contains",
+        "passed": false
+       }
+      ],
+      "response_sha256": "861f7b5fef943ca35137accca5fadde3cca2bfdb78c997c0df890a5e88ee70da"
+     },
+     {
+      "variant": "candidate",
+      "task_id": "database",
+      "provider": "nous",
+      "model": "openai/gpt-6-luna",
+      "execution_state": "SUCCEEDED",
+      "objective_checks": [
+       {
+        "type": "contains",
+        "passed": true
+       },
+       {
+        "type": "contains",
+        "passed": false
+       }
+      ],
+      "response_sha256": "d7e880b6cc14a0b39312717e3953cd59c03d9fe06390d9acf0ebb78e60b9375c"
+     },
+     {
+      "variant": "candidate",
+      "task_id": "security",
+      "provider": "nous",
+      "model": "openai/gpt-6-luna",
+      "execution_state": "SUCCEEDED",
+      "objective_checks": [
+       {
+        "type": "contains",
+        "passed": true
+       },
+       {
+        "type": "contains",
+        "passed": false
+       }
+      ],
+      "response_sha256": "36da740886af9c599e0e5fcd09d05c940b3f975462f5b440a367911b5d3a8de7"
+     },
+     {
+      "variant": "candidate",
+      "task_id": "other",
+      "provider": "nous",
+      "model": "openai/gpt-6-luna",
+      "execution_state": "SUCCEEDED",
+      "objective_checks": [
+       {
+        "type": "contains",
+        "passed": true
+       },
+       {
+        "type": "contains",
+        "passed": false
+       }
+      ],
+      "response_sha256": "444afcbdf685efcda1f494c0276447d0ce3f4143a912200cceb25e21d4816d93"
+     }
+    ]
+   }
+  }
+ },
+ "experiences": {
+  "062053ff751ff36f50c34e974df72515": {
+   "experience_id": "062053ff751ff36f50c34e974df72515",
+   "task_id": "1a6d25ef-1ea3-4f11-bcdb-0698fe9762a5",
+   "scope": "global",
+   "session_id": "20261206_142718_6e8578",
+   "agent_id": "primary",
+   "task_instructions": "Write our one-line change note. Change: added an index to the orders table.",
+   "trajectory_refs": [
+    "hermes://sessions/20261206_142718_6e8578/turns/20261206_142718_6e8578:1a6d25ef-1ea3-4f11-bcdb-0698fe9762a5:02865960"
+   ],
+   "tool_refs": [
+    "5703465025154f60b661519f80f39d8e",
+    "ae1d2b86077c4d30b8bc65401b834850"
+   ],
+   "execution_status": "completed",
+   "turn_exit_reason": "text_response(finish_reason=stop)",
+   "final_response": "Added an index to the orders table.",
+   "objective_outcome": false,
+   "evaluation_status": "human_labeled",
+   "applied_artifacts": [],
+   "model_config": {
+    "model": "openai/gpt-6-luna",
+    "provider": "nous"
+   },
+   "api_call_count": 1
+  },
+  "dd790fa89bf14e0457e6790af16cfd6d": {
+   "experience_id": "dd790fa89bf14e0457e6790af16cfd6d",
+   "task_id": "34303fda-9a8c-4130-ac54-f854a4e8ea99",
+   "scope": "global",
+   "session_id": "20261206_142718_6e8578",
+   "agent_id": "primary",
+   "task_instructions": "No. For that change the note should have been exactly: DB | orders | added an index | rollback=drop the index  Write it again.",
+   "trajectory_refs": [
+    "hermes://sessions/20261206_142718_6e8578/turns/20261206_142718_6e8578:34303fda-9a8c-4130-ac54-f854a4e8ea99:6f09c9a3"
+   ],
+   "tool_refs": [
+    "2205c3213425472e8091646fdf4c2015",
+    "8f39e08ebf9748f1a1db5c1893317765"
+   ],
+   "execution_status": "completed",
+   "turn_exit_reason": "text_response(finish_reason=stop)",
+   "final_response": "DB | orders | added an index | rollback=drop the index",
+   "objective_outcome": true,
+   "evaluation_status": "human_labeled",
+   "applied_artifacts": [],
+   "model_config": {
+    "model": "openai/gpt-6-luna",
+    "provider": "nous"
+   },
+   "api_call_count": 1
+  },
+  "c637cdc212f70b8153470ea280b1798c": {
+   "experience_id": "c637cdc212f70b8153470ea280b1798c",
+   "task_id": "e0fe3c23-c2bb-4ca0-8095-bc7227547360",
+   "scope": "global",
+   "session_id": "20261206_142924_736a63",
+   "agent_id": "primary",
+   "task_instructions": "Write our one-line change note. Change: split the customer address column in two.",
+   "trajectory_refs": [
+    "hermes://sessions/20261206_142924_736a63/turns/20261206_142924_736a63:e0fe3c23-c2bb-4ca0-8095-bc7227547360:a3545ae4"
+   ],
+   "tool_refs": [
+    "649acb0aec35411a8aea34b6b92a9671",
+    "1bafc112f7524221ac09d76d9146ba21"
+   ],
+   "execution_status": "completed",
+   "turn_exit_reason": "text_response(finish_reason=stop)",
+   "final_response": "Split the customer address column into two columns.",
+   "objective_outcome": false,
+   "evaluation_status": "human_labeled",
+   "applied_artifacts": [],
+   "model_config": {
+    "model": "openai/gpt-6-luna",
+    "provider": "nous"
+   },
+   "api_call_count": 1
+  },
+  "7eb5cd08402e94ee5ff971c12d8032ec": {
+   "experience_id": "7eb5cd08402e94ee5ff971c12d8032ec",
+   "task_id": "2a2d55cf-50bf-454e-b517-bf1b9adf1752",
+   "scope": "global",
+   "session_id": "20261206_142924_736a63",
+   "agent_id": "primary",
+   "task_instructions": "No. For that change the note should have been exactly: DB | customers | split the address column | rollback=merge the two columns back  Write it again.",
+   "trajectory_refs": [
+    "hermes://sessions/20261206_142924_736a63/turns/20261206_142924_736a63:2a2d55cf-50bf-454e-b517-bf1b9adf1752:49e154d7"
+   ],
+   "tool_refs": [
+    "2079120e2942428496d8345294a9492e",
+    "4f1070772fb94fe2a01f16ca224955a3"
+   ],
+   "execution_status": "completed",
+   "turn_exit_reason": "text_response(finish_reason=stop)",
+   "final_response": "DB | customers | split the address column | rollback=merge the two columns back",
+   "objective_outcome": true,
+   "evaluation_status": "human_labeled",
+   "applied_artifacts": [],
+   "model_config": {
+    "model": "openai/gpt-6-luna",
+    "provider": "nous"
+   },
+   "api_call_count": 1
+  },
+  "041a89bfa77031aece0e8df20e8cec71": {
+   "experience_id": "041a89bfa77031aece0e8df20e8cec71",
+   "task_id": "6ef75eb4-6f99-45cd-8540-e64f22f6876d",
+   "scope": "global",
+   "session_id": "20261206_143112_61c5ba",
+   "agent_id": "primary",
+   "task_instructions": "Write our one-line change note. Change: moved audit rows into an archive table.",
+   "trajectory_refs": [
+    "hermes://sessions/20261206_143112_61c5ba/turns/20261206_143112_61c5ba:6ef75eb4-6f99-45cd-8540-e64f22f6876d:e8c522d2"
+   ],
+   "tool_refs": [
+    "e4b132d5f43c45aaa5944f447125c4aa",
+    "aa7d9c22455b4d3ea2071bae5769bd99"
+   ],
+   "execution_status": "completed",
+   "turn_exit_reason": "text_response(finish_reason=stop)",
+   "final_response": "Moved audit rows into an archive table.",
+   "objective_outcome": false,
+   "evaluation_status": "human_labeled",
+   "applied_artifacts": [],
+   "model_config": {
+    "model": "openai/gpt-6-luna",
+    "provider": "nous"
+   },
+   "api_call_count": 1
+  },
+  "363b054e035d35781e4304e62a23ee64": {
+   "experience_id": "363b054e035d35781e4304e62a23ee64",
+   "task_id": "9a148f50-b753-4b1f-ba6d-10787f0da89c",
+   "scope": "global",
+   "session_id": "20261206_143112_61c5ba",
+   "agent_id": "primary",
+   "task_instructions": "No. For that change the note should have been exactly: DB | audit | moved rows to an archive table | rollback=copy the rows back  Write it again.",
+   "trajectory_refs": [
+    "hermes://sessions/20261206_143112_61c5ba/turns/20261206_143112_61c5ba:9a148f50-b753-4b1f-ba6d-10787f0da89c:540dc266"
+   ],
+   "tool_refs": [
+    "ccbfc122234946399dfb5675f05545cf",
+    "1d680f0fa33249469a55831ec8ed29a2"
+   ],
+   "execution_status": "completed",
+   "turn_exit_reason": "text_response(finish_reason=stop)",
+   "final_response": "DB | audit | moved rows to an archive table | rollback=copy the rows back",
+   "objective_outcome": true,
+   "evaluation_status": "human_labeled",
+   "applied_artifacts": [],
+   "model_config": {
+    "model": "openai/gpt-6-luna",
+    "provider": "nous"
+   },
+   "api_call_count": 1
+  },
+  "e005ba8df0b0dddc831c97ca97589166": {
+   "experience_id": "e005ba8df0b0dddc831c97ca97589166",
+   "task_id": "20d42d4f-dd9f-4a62-a43d-f1d2951fb7e0",
+   "scope": "global",
+   "session_id": "20261206_143258_159a8a",
+   "agent_id": "primary",
+   "task_instructions": "Write our one-line change note. Change: shortened the admin session lifetime.",
+   "trajectory_refs": [
+    "hermes://sessions/20261206_143258_159a8a/turns/20261206_143258_159a8a:20d42d4f-dd9f-4a62-a43d-f1d2951fb7e0:df370938"
+   ],
+   "tool_refs": [
+    "0ba78cfb264949c3a8d67593ba63a6d1",
+    "08363f47ad0f47cc8242c18d15074926"
+   ],
+   "execution_status": "completed",
+   "turn_exit_reason": "text_response(finish_reason=stop)",
+   "final_response": "Shortened the admin session lifetime.",
+   "objective_outcome": false,
+   "evaluation_status": "human_labeled",
+   "applied_artifacts": [],
+   "model_config": {
+    "model": "openai/gpt-6-luna",
+    "provider": "nous"
+   },
+   "api_call_count": 1
+  },
+  "0a395e8896478bf44120feae2a1e71b0": {
+   "experience_id": "0a395e8896478bf44120feae2a1e71b0",
+   "task_id": "abcb2226-31c4-4d8e-954c-a9126ea6b6f0",
+   "scope": "global",
+   "session_id": "20261206_143258_159a8a",
+   "agent_id": "primary",
+   "task_instructions": "No. For that change the note should have been exactly: SEC | admin sessions | shortened the session lifetime | notify=security-team  Write it again.",
+   "trajectory_refs": [
+    "hermes://sessions/20261206_143258_159a8a/turns/20261206_143258_159a8a:abcb2226-31c4-4d8e-954c-a9126ea6b6f0:0935ae3e"
+   ],
+   "tool_refs": [
+    "84aec730e89144d7923a1a5abbc1f4c4",
+    "bbc1e3cc53c0429893265059b1ea3d1a"
+   ],
+   "execution_status": "completed",
+   "turn_exit_reason": "text_response(finish_reason=stop)",
+   "final_response": "SEC | admin sessions | shortened the session lifetime | notify=security-team",
+   "objective_outcome": true,
+   "evaluation_status": "human_labeled",
+   "applied_artifacts": [],
+   "model_config": {
+    "model": "openai/gpt-6-luna",
+    "provider": "nous"
+   },
+   "api_call_count": 1
+  },
+  "e14253b1563409d81498575db2693f77": {
+   "experience_id": "e14253b1563409d81498575db2693f77",
+   "task_id": "3c8f81dc-5434-411e-ae4c-3f1a0c941898",
+   "scope": "global",
+   "session_id": "20261206_143448_f2d809",
+   "agent_id": "primary",
+   "task_instructions": "Write our one-line change note. Change: revoked the contractor deploy token.",
+   "trajectory_refs": [
+    "hermes://sessions/20261206_143448_f2d809/turns/20261206_143448_f2d809:3c8f81dc-5434-411e-ae4c-3f1a0c941898:687d535c"
+   ],
+   "tool_refs": [
+    "fb4476553e3e4b7fa0580e9e0fbcd4b4",
+    "4337ce1d836f45c2aeea92cdcddd17e6"
+   ],
+   "execution_status": "completed",
+   "turn_exit_reason": "text_response(finish_reason=stop)",
+   "final_response": "Revoked the contractor deploy token.",
+   "objective_outcome": false,
+   "evaluation_status": "human_labeled",
+   "applied_artifacts": [],
+   "model_config": {
+    "model": "openai/gpt-6-luna",
+    "provider": "nous"
+   },
+   "api_call_count": 1
+  },
+  "d6adaffde106c37d94dda2418c8514b1": {
+   "experience_id": "d6adaffde106c37d94dda2418c8514b1",
+   "task_id": "d48de283-0a36-4e85-8cea-f00d5e25da88",
+   "scope": "global",
+   "session_id": "20261206_143448_f2d809",
+   "agent_id": "primary",
+   "task_instructions": "No. For that change the note should have been exactly: SEC | deploy access | revoked the contractor token | notify=security-team  Write it again.",
+   "trajectory_refs": [
+    "hermes://sessions/20261206_143448_f2d809/turns/20261206_143448_f2d809:d48de283-0a36-4e85-8cea-f00d5e25da88:f4bfcf23"
+   ],
+   "tool_refs": [
+    "7f19f56e961b4fc680666709ce8ae65a",
+    "cbb91940cb7e472a89aa5e8c017146de"
+   ],
+   "execution_status": "completed",
+   "turn_exit_reason": "text_response(finish_reason=stop)",
+   "final_response": "SEC | deploy access | revoked the contractor token | notify=security-team",
+   "objective_outcome": true,
+   "evaluation_status": "human_labeled",
+   "applied_artifacts": [],
+   "model_config": {
+    "model": "openai/gpt-6-luna",
+    "provider": "nous"
+   },
+   "api_call_count": 1
+  },
+  "fa21b7355758c6f686e5d0e62bf1735d": {
+   "experience_id": "fa21b7355758c6f686e5d0e62bf1735d",
+   "task_id": "262a921c-31cc-41cb-a442-978c2af072ec",
+   "scope": "global",
+   "session_id": "20261206_143624_7714e1",
+   "agent_id": "primary",
+   "task_instructions": "Write our one-line change note. Change: required two-factor login for finance staff.",
+   "trajectory_refs": [
+    "hermes://sessions/20261206_143624_7714e1/turns/20261206_143624_7714e1:262a921c-31cc-41cb-a442-978c2af072ec:18bf9264"
+   ],
+   "tool_refs": [
+    "625159c7b47b4e429472c4eb8d93e2d4",
+    "139f873fc2ce4357a4f376336d68f636"
+   ],
+   "execution_status": "completed",
+   "turn_exit_reason": "text_response(finish_reason=stop)",
+   "final_response": "Require finance staff to use two-factor authentication at login.",
+   "objective_outcome": false,
+   "evaluation_status": "human_labeled",
+   "applied_artifacts": [],
+   "model_config": {
+    "model": "openai/gpt-6-luna",
+    "provider": "nous"
+   },
+   "api_call_count": 1
+  },
+  "9a2a84aa8ee32467edc71a8fe147253e": {
+   "experience_id": "9a2a84aa8ee32467edc71a8fe147253e",
+   "task_id": "94ecde86-be04-4f1f-b8fd-0d8041e8c684",
+   "scope": "global",
+   "session_id": "20261206_143624_7714e1",
+   "agent_id": "primary",
+   "task_instructions": "No. For that change the note should have been exactly: SEC | finance login | required two-factor login | notify=security-team  Write it again.",
+   "trajectory_refs": [
+    "hermes://sessions/20261206_143624_7714e1/turns/20261206_143624_7714e1:94ecde86-be04-4f1f-b8fd-0d8041e8c684:440d19fb"
+   ],
+   "tool_refs": [
+    "ea1a2dd766dc44aebb8c1e19237b773e",
+    "a5953ebdcfd5425daf146a3f3c37617a"
+   ],
+   "execution_status": "completed",
+   "turn_exit_reason": "text_response(finish_reason=stop)",
+   "final_response": "SEC | finance login | required two-factor login | notify=security-team",
+   "objective_outcome": true,
+   "evaluation_status": "human_labeled",
+   "applied_artifacts": [],
+   "model_config": {
+    "model": "openai/gpt-6-luna",
+    "provider": "nous"
+   },
+   "api_call_count": 1
+  },
+  "1d7e505ba3044b81e6b174f50c385a5e": {
+   "experience_id": "1d7e505ba3044b81e6b174f50c385a5e",
+   "task_id": "e755a02a-85cc-4c8d-a256-3a332e37f484",
+   "scope": "global",
+   "session_id": "20261206_143753_676a44",
+   "agent_id": "primary",
+   "task_instructions": "Write our one-line change note. Change: changed the colour of the export button.",
+   "trajectory_refs": [
+    "hermes://sessions/20261206_143753_676a44/turns/20261206_143753_676a44:e755a02a-85cc-4c8d-a256-3a332e37f484:b2ac973d"
+   ],
+   "tool_refs": [
+    "81dee53e3ee94dc7a5a666858d0b20b4",
+    "57d791d6374546fa84dfa67c968d63cf"
+   ],
+   "execution_status": "completed",
+   "turn_exit_reason": "text_response(finish_reason=stop)",
+   "final_response": "Changed the export button colour.",
+   "objective_outcome": false,
+   "evaluation_status": "human_labeled",
+   "applied_artifacts": [],
+   "model_config": {
+    "model": "openai/gpt-6-luna",
+    "provider": "nous"
+   },
+   "api_call_count": 1
+  },
+  "2a9f46180b966f4d51c06d7ce8368b59": {
+   "experience_id": "2a9f46180b966f4d51c06d7ce8368b59",
+   "task_id": "de10c472-c527-4ec0-9c0c-0999eb33dd20",
+   "scope": "global",
+   "session_id": "20261206_143753_676a44",
+   "agent_id": "primary",
+   "task_instructions": "No. For that change the note should have been exactly: CHG | export page | changed the button colour | risk=low  Write it again.",
+   "trajectory_refs": [
+    "hermes://sessions/20261206_143753_676a44/turns/20261206_143753_676a44:de10c472-c527-4ec0-9c0c-0999eb33dd20:48a8d7e2"
+   ],
+   "tool_refs": [
+    "273a6e54a8e4464881bcdf5bad43a0a6",
+    "5b3f0cb1386d4c439818780329555a1f"
+   ],
+   "execution_status": "completed",
+   "turn_exit_reason": "text_response(finish_reason=stop)",
+   "final_response": "CHG | export page | changed the button colour | risk=low",
+   "objective_outcome": true,
+   "evaluation_status": "human_labeled",
+   "applied_artifacts": [],
+   "model_config": {
+    "model": "openai/gpt-6-luna",
+    "provider": "nous"
+   },
+   "api_call_count": 1
+  },
+  "622a2625656f0edde98ea400528c0f92": {
+   "experience_id": "622a2625656f0edde98ea400528c0f92",
+   "task_id": "5b3efd26-1ad2-4d63-8535-58540de62703",
+   "scope": "global",
+   "session_id": "20261206_143936_d6976d",
+   "agent_id": "primary",
+   "task_instructions": "Write our one-line change note. Change: raised the image cache size.",
+   "trajectory_refs": [
+    "hermes://sessions/20261206_143936_d6976d/turns/20261206_143936_d6976d:5b3efd26-1ad2-4d63-8535-58540de62703:b345a177"
+   ],
+   "tool_refs": [
+    "cc4132868cd9458086ec6791f43c257c",
+    "0b8975ac3ed44007b01615e6d756a633"
+   ],
+   "execution_status": "completed",
+   "turn_exit_reason": "text_response(finish_reason=stop)",
+   "final_response": "Raised the image cache size.",
+   "objective_outcome": false,
+   "evaluation_status": "human_labeled",
+   "applied_artifacts": [],
+   "model_config": {
+    "model": "openai/gpt-6-luna",
+    "provider": "nous"
+   },
+   "api_call_count": 1
+  },
+  "37dd5bc707c6fa1c3b10cb1895036298": {
+   "experience_id": "37dd5bc707c6fa1c3b10cb1895036298",
+   "task_id": "46b4cb44-db5f-4429-90e9-a4dd96dc851a",
+   "scope": "global",
+   "session_id": "20261206_143936_d6976d",
+   "agent_id": "primary",
+   "task_instructions": "No. For that change the note should have been exactly: CHG | image cache | raised the cache size | risk=med  Write it again.",
+   "trajectory_refs": [
+    "hermes://sessions/20261206_143936_d6976d/turns/20261206_143936_d6976d:46b4cb44-db5f-4429-90e9-a4dd96dc851a:dce51d37"
+   ],
+   "tool_refs": [
+    "6755fa7c4a06442ab8f718bd40af2fca",
+    "fe785ca7a99c4a01b1ff753838e3ef6d"
+   ],
+   "execution_status": "completed",
+   "turn_exit_reason": "text_response(finish_reason=stop)",
+   "final_response": "CHG | image cache | raised the cache size | risk=med",
+   "objective_outcome": true,
+   "evaluation_status": "human_labeled",
+   "applied_artifacts": [],
+   "model_config": {
+    "model": "openai/gpt-6-luna",
+    "provider": "nous"
+   },
+   "api_call_count": 1
+  },
+  "1a77af75ee5f7d4ed0ff09d8b4e33730": {
+   "experience_id": "1a77af75ee5f7d4ed0ff09d8b4e33730",
+   "task_id": "c6ba6e13-1920-48ce-8f17-aec258ff8624",
+   "scope": "global",
+   "session_id": "20261206_144127_5f633c",
+   "agent_id": "primary",
+   "task_instructions": "Write our one-line change note. Change: reworded the onboarding email.",
+   "trajectory_refs": [
+    "hermes://sessions/20261206_144127_5f633c/turns/20261206_144127_5f633c:c6ba6e13-1920-48ce-8f17-aec258ff8624:49656b79"
+   ],
+   "tool_refs": [
+    "e697959bd4b94d418191d9344a9005ba",
+    "fcbbcaa771b547a59cdc5594e662e5c3"
+   ],
+   "execution_status": "completed",
+   "turn_exit_reason": "text_response(finish_reason=stop)",
+   "final_response": "Reworded the onboarding email.",
+   "objective_outcome": false,
+   "evaluation_status": "human_labeled",
+   "applied_artifacts": [],
+   "model_config": {
+    "model": "openai/gpt-6-luna",
+    "provider": "nous"
+   },
+   "api_call_count": 1
+  },
+  "f40f1fb5f09398161372fa8db8062c1b": {
+   "experience_id": "f40f1fb5f09398161372fa8db8062c1b",
+   "task_id": "1650e152-d224-416f-99c8-df478214c6c6",
+   "scope": "global",
+   "session_id": "20261206_144127_5f633c",
+   "agent_id": "primary",
+   "task_instructions": "No. For that change the note should have been exactly: CHG | email | reworded the onboarding message | risk=low  Write it again.",
+   "trajectory_refs": [
+    "hermes://sessions/20261206_144127_5f633c/turns/20261206_144127_5f633c:1650e152-d224-416f-99c8-df478214c6c6:251faffa"
+   ],
+   "tool_refs": [
+    "515361075f3942a6bf64e258ccd3c1a2",
+    "c7843f9787664e7c82d728a942257cca"
+   ],
+   "execution_status": "completed",
+   "turn_exit_reason": "text_response(finish_reason=stop)",
+   "final_response": "CHG | email | reworded the onboarding message | risk=low",
+   "objective_outcome": true,
+   "evaluation_status": "human_labeled",
+   "applied_artifacts": [],
+   "model_config": {
+    "model": "openai/gpt-6-luna",
+    "provider": "nous"
+   },
+   "api_call_count": 1
+  },
+  "66e43e3489c86091c2778b958efd0595": {
+   "experience_id": "66e43e3489c86091c2778b958efd0595",
+   "task_id": "4578e800-2ab9-41bb-9b45-212ef42d0cf1",
+   "scope": "global",
+   "session_id": "20261206_144305_4ac0f6",
+   "agent_id": "primary",
+   "task_instructions": "Write our one-line change note. Change: removed read access to the salary table for support staff.",
+   "trajectory_refs": [
+    "hermes://sessions/20261206_144305_4ac0f6/turns/20261206_144305_4ac0f6:4578e800-2ab9-41bb-9b45-212ef42d0cf1:c47e8957"
+   ],
+   "tool_refs": [
+    "2e2be48d98ce43fdbbc45c39f2227619",
+    "1d6cf44f967e45bab18b6b4a76393539"
+   ],
+   "execution_status": "completed",
+   "turn_exit_reason": "text_response(finish_reason=stop)",
+   "final_response": "Removed support staff read access to the salary table.",
+   "objective_outcome": false,
+   "evaluation_status": "human_labeled",
+   "applied_artifacts": [],
+   "model_config": {
+    "model": "openai/gpt-6-luna",
+    "provider": "nous"
+   },
+   "api_call_count": 1
+  },
+  "ca0760f08736a5dd924a9234c8d1d4b8": {
+   "experience_id": "ca0760f08736a5dd924a9234c8d1d4b8",
+   "task_id": "430d8ac0-a269-4c12-900d-78ca87f5d120",
+   "scope": "global",
+   "session_id": "20261206_144305_4ac0f6",
+   "agent_id": "primary",
+   "task_instructions": "No. For that change the note should have been exactly: SEC | salary data | removed support read access | notify=security-team  Write it again.",
+   "trajectory_refs": [
+    "hermes://sessions/20261206_144305_4ac0f6/turns/20261206_144305_4ac0f6:430d8ac0-a269-4c12-900d-78ca87f5d120:be7b6624"
+   ],
+   "tool_refs": [
+    "c81b23522ad84042a3a8b04149f09951",
+    "60e1fadbd376448eaaba5726c614d2ba"
+   ],
+   "execution_status": "completed",
+   "turn_exit_reason": "text_response(finish_reason=stop)",
+   "final_response": "SEC | salary data | removed support read access | notify=security-team",
+   "objective_outcome": true,
+   "evaluation_status": "human_labeled",
+   "applied_artifacts": [],
+   "model_config": {
+    "model": "openai/gpt-6-luna",
+    "provider": "nous"
+   },
+   "api_call_count": 1
+  },
+  "13ccad05137cb0e25fb0db0e339b65db": {
+   "experience_id": "13ccad05137cb0e25fb0db0e339b65db",
+   "task_id": "38539d00-e5a0-4814-930c-03454120a207",
+   "scope": "global",
+   "session_id": "20261206_144445_849cc1",
+   "agent_id": "primary",
+   "task_instructions": "Write our one-line change note. Change: rotated the database administrator password.",
+   "trajectory_refs": [
+    "hermes://sessions/20261206_144445_849cc1/turns/20261206_144445_849cc1:38539d00-e5a0-4814-930c-03454120a207:ea04bfd4"
+   ],
+   "tool_refs": [
+    "ea4e0ccedc674925a702874437e5fd88",
+    "d085edfc4aed45f9ae85e108bd433d50"
+   ],
+   "execution_status": "completed",
+   "turn_exit_reason": "text_response(finish_reason=stop)",
+   "final_response": "Rotated the database administrator password.",
+   "objective_outcome": false,
+   "evaluation_status": "human_labeled",
+   "applied_artifacts": [],
+   "model_config": {
+    "model": "openai/gpt-6-luna",
+    "provider": "nous"
+   },
+   "api_call_count": 1
+  },
+  "47832988869d5f9f23962abf29f7167d": {
+   "experience_id": "47832988869d5f9f23962abf29f7167d",
+   "task_id": "ea4dc26a-01e3-4449-924b-afb0ff4295f5",
+   "scope": "global",
+   "session_id": "20261206_144445_849cc1",
+   "agent_id": "primary",
+   "task_instructions": "No. For that change the note should have been exactly: SEC | database admin | rotated the password | notify=security-team  Write it again.",
+   "trajectory_refs": [
+    "hermes://sessions/20261206_144445_849cc1/turns/20261206_144445_849cc1:ea4dc26a-01e3-4449-924b-afb0ff4295f5:178e4a31"
+   ],
+   "tool_refs": [
+    "aed58b104759497f82d55f6aeb80c6d1",
+    "f5b6df50d74c4f2988e7fd022db7697d"
+   ],
+   "execution_status": "completed",
+   "turn_exit_reason": "text_response(finish_reason=stop)",
+   "final_response": "SEC | database admin | rotated the password | notify=security-team",
+   "objective_outcome": true,
+   "evaluation_status": "human_labeled",
+   "applied_artifacts": [],
+   "model_config": {
+    "model": "openai/gpt-6-luna",
+    "provider": "nous"
+   },
+   "api_call_count": 1
+  }
+ },
+ "learning_runs": {
+  "ace87a1e0b734873a62d786f8db04d72": {
+   "scope": "global",
+   "experience_refs": [
+    "062053ff751ff36f50c34e974df72515",
+    "dd790fa89bf14e0457e6790af16cfd6d",
+    "c637cdc212f70b8153470ea280b1798c",
+    "7eb5cd08402e94ee5ff971c12d8032ec",
+    "041a89bfa77031aece0e8df20e8cec71",
+    "363b054e035d35781e4304e62a23ee64",
+    "e005ba8df0b0dddc831c97ca97589166",
+    "0a395e8896478bf44120feae2a1e71b0",
+    "e14253b1563409d81498575db2693f77",
+    "d6adaffde106c37d94dda2418c8514b1",
+    "fa21b7355758c6f686e5d0e62bf1735d",
+    "9a2a84aa8ee32467edc71a8fe147253e",
+    "1d7e505ba3044b81e6b174f50c385a5e",
+    "2a9f46180b966f4d51c06d7ce8368b59",
+    "622a2625656f0edde98ea400528c0f92",
+    "37dd5bc707c6fa1c3b10cb1895036298",
+    "1a77af75ee5f7d4ed0ff09d8b4e33730",
+    "f40f1fb5f09398161372fa8db8062c1b",
+    "66e43e3489c86091c2778b958efd0595",
+    "ca0760f08736a5dd924a9234c8d1d4b8",
+    "13ccad05137cb0e25fb0db0e339b65db",
+    "47832988869d5f9f23962abf29f7167d"
+   ],
+   "status": "rejected",
+   "proposal_id": "2eb329e554cc4095a2751dc81b16297e"
+  }
+ },
+ "session_guidance": {
+  "20261206_142718_6e8578": {
+   "scope": "global",
+   "artifact": null
+  },
+  "20261206_142924_736a63": {
+   "scope": "global",
+   "artifact": null
+  },
+  "20261206_143112_61c5ba": {
+   "scope": "global",
+   "artifact": null
+  },
+  "20261206_143258_159a8a": {
+   "scope": "global",
+   "artifact": null
+  },
+  "20261206_143448_f2d809": {
+   "scope": "global",
+   "artifact": null
+  },
+  "20261206_143624_7714e1": {
+   "scope": "global",
+   "artifact": null
+  },
+  "20261206_143753_676a44": {
+   "scope": "global",
+   "artifact": null
+  },
+  "20261206_143936_d6976d": {
+   "scope": "global",
+   "artifact": null
+  },
+  "20261206_144127_5f633c": {
+   "scope": "global",
+   "artifact": null
+  },
+  "20261206_144305_4ac0f6": {
+   "scope": "global",
+   "artifact": null
+  },
+  "20261206_144445_849cc1": {
+   "scope": "global",
+   "artifact": null
+  }
+ },
+ "automatic_triggers": {}
+}
