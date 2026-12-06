@@ -21,17 +21,24 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 FORK = HERE.parents[1]
 UPSTREAM = FORK.parent / 'hermes-baseline'
+# Original Hermes with only the deferred tool-search stemmer applied: a tracked-files copy of UPSTREAM.
+UPSTREAM_LAZY = Path('E:/AI_Project_Sem3/bench-tmp/upstream-lazy')
 ENVS = FORK / 'benchmarks' / 'hermes_vs_memd' / 'envs'
 PYTHONS = {UPSTREAM: ENVS / 'upstream-py3140' / 'Scripts' / 'python.exe',
+           UPSTREAM_LAZY: ENVS / 'upstream-py3140' / 'Scripts' / 'python.exe',
            FORK: ENVS / 'fork-py3140' / 'Scripts' / 'python.exe'}
 INSTALLED = Path(os.environ.get('LOCALAPPDATA', '')) / 'hermes'
 # The fork's plugin needs the daemon built from the same source; the installed one may be older.
-BUILT = FORK / 'memd' / 'target-gnu' / 'release' / 'memd.exe'
+BUILT = Path(os.environ.get('MEMD_BUILT', FORK / 'memd' / 'target-gnu' / 'release' / 'memd.exe'))
+# Both can point at frozen copies, so a long run is not affected by edits made meanwhile.
+PLUGIN = Path(os.environ.get('MEMD_PLUGIN', FORK / 'memd' / 'clients' / 'python'))
+INT8 = Path('E:/AI_Project_Sem3/bench-tmp/quant-models/int8')
 WORK = Path('E:/AI_Project_Sem3/bench-tmp/ram')
 MB = 1024 * 1024
 # arm: (source, memd, one home shared by every agent)
-ARMS = {'upstream': (UPSTREAM, False, True), 'fork-builtin': (FORK, False, True),
-        'fork-memd-shared': (FORK, True, True), 'fork-memd-separate': (FORK, True, False)}
+ARMS = {'upstream': (UPSTREAM, False, True), 'upstream-lazy': (UPSTREAM_LAZY, False, True), 'fork-builtin': (FORK, False, True),
+        'fork-memd-shared': (FORK, True, True), 'fork-memd-separate': (FORK, True, False),
+        'fork-memd-shared-int8': (FORK, True, True)}
 SEPARATE_LIMIT = 10  # 20 daemons plus 20 agents does not fit in this machine's free memory
 USER = ['User prefers answers in one short sentence.']
 FACTS = ['The Orion service deploys to region eu-north-1.',
@@ -181,9 +188,12 @@ class Agent:
         self.event.set()
 
     def wait(self, count, timeout=600):
-        end = time.time() + timeout
+        # Counts awake time only: a standby in the middle of a run freezes the agents for minutes.
+        left, last = timeout, time.time()
         while len(self.messages) < count:
-            if self.process.poll() is not None or time.time() > end:
+            now = time.time()
+            left, last = left - min(now - last, 1.0), now
+            if self.process.poll() is not None or left <= 0:
                 raise RuntimeError(f'agent stopped or timed out, see {self.err.name}')
             self.event.wait(0.2)
             self.event.clear()
@@ -275,7 +285,7 @@ def make_home(home, memd, port):
         return
     plugin = home / 'plugins' / 'hermes-memd'
     plugin.mkdir(parents=True)
-    source = FORK / 'memd' / 'clients' / 'python'
+    source = PLUGIN
     for item in [*source.glob('*.py'), source / 'plugin.yaml']:
         shutil.copy2(item, plugin / item.name)
     (home / 'memd').mkdir()
@@ -284,8 +294,19 @@ def make_home(home, memd, port):
         shutil.copytree(INSTALLED / 'memd' / folder, home / 'memd' / folder)
     shutil.copy2(INSTALLED / 'memd.json', home / 'memd.json')
     done = subprocess.run([str(PYTHONS[FORK]), __file__, 'seed', str(home)], capture_output=True, text=True,
-                          timeout=180)
+                          timeout=3600)  # generous: a standby freezes the clock too
     assert done.returncode == 0, done.stderr[-2000:]
+
+
+def reembed(home):
+    """Run with the fork environment: ``hermes memd reembed`` on this home, to the int8 model."""
+    os.environ['HERMES_HOME'] = home
+    sys.path[0] = str(FORK)
+    import importlib
+    import hermes_bootstrap  # noqa: F401
+    from plugins.memory import load_memory_provider
+    package = type(load_memory_provider('hermes-memd')).__module__.rpartition('.')[0]
+    sys.exit(importlib.import_module(package + '.profile_reembed').reembed(Path(home), INT8, apply=True))
 
 
 def stop_daemons(root):
@@ -311,6 +332,12 @@ def one_run(arm, count, repeat, run_dir):
         for home in dict.fromkeys(homes):
             make_home(home, memd, port)
         stop_daemons(root)  # seeding must not leave a daemon running before the agents start one
+        if arm.endswith('int8'):
+            time.sleep(1)
+            for home in dict.fromkeys(homes):
+                done = subprocess.run([str(PYTHONS[FORK]), __file__, 'reembed', str(home)], capture_output=True,
+                                      text=True, timeout=3600, env={**os.environ, 'HERMES_HOME': str(home)})
+                assert done.returncode == 0 and 'Re-embedded' in done.stdout, done.stdout + done.stderr[-1500:]
         row = {'arm': arm, 'agents': count, 'repeat': repeat}
         started = time.time()
         agents = [Agent(source, home, root / f'agent{i}.log') for i, home in enumerate(homes)]
@@ -355,7 +382,8 @@ def one_run(arm, count, repeat, run_dir):
         for home in dict.fromkeys(homes):
             if memd:
                 import sqlite3
-                db = sqlite3.connect((home / 'memd' / 'memories.db').resolve().as_uri() + '?mode=ro', uri=True)
+                current = max((home / 'memd').glob('memories*.db'), key=lambda path: path.stat().st_mtime)
+                db = sqlite3.connect(current.resolve().as_uri() + '?mode=ro', uri=True)
                 saved += db.execute("SELECT COUNT(*) FROM memories WHERE payload LIKE '%export limit is 50%'").fetchone()[0]
                 db.close()
             else:
@@ -377,7 +405,16 @@ def one_run(arm, count, repeat, run_dir):
             shutil.rmtree(folder, ignore_errors=True)
 
 
+def measured_already():
+    """How often each (arm, agents) was measured in the result files named by ``RAM_DONE``."""
+    from collections import Counter
+    names = [name for name in os.environ.get('RAM_DONE', '').split(',') if name]
+    return Counter((row['arm'], row['agents']) for name in names
+                   for row in map(json.loads, (HERE / 'results' / name).open(encoding='utf-8')))
+
+
 def run(repeats, counts, arms):
+    done = measured_already()
     run_dir = WORK / time.strftime('%H%M%S')
     out = HERE / 'results' / f'ram-agents-{run_dir.name}.jsonl'
     for repeat in range(1, repeats + 1):
@@ -387,7 +424,16 @@ def run(repeats, counts, arms):
             for arm in order:
                 if arm == 'fork-memd-separate' and count > SEPARATE_LIMIT:
                     continue
-                row = one_run(arm, count, repeat, run_dir)
+                if done[(arm, count)] >= repeat:
+                    continue
+                for attempt in range(3):
+                    try:
+                        row = one_run(arm, count, repeat + 100 * attempt, run_dir)  # a fresh folder each time
+                        break
+                    except (RuntimeError, AssertionError, subprocess.TimeoutExpired) as error:
+                        print('retrying', arm, count, str(error)[:200], flush=True)
+                else:
+                    raise RuntimeError(f'{arm} with {count} agents failed three times')
                 with out.open('a', encoding='utf-8') as handle:
                     handle.write(json.dumps(row) + '\n')
                 print(repeat, count, arm, 'ready', row['ready']['total_committed'], row['ready']['total_uss'],
@@ -406,6 +452,8 @@ if __name__ == '__main__':
         worker(sys.argv[2])
     elif mode == 'seed':
         seed(sys.argv[2])
+    elif mode == 'reembed':
+        reembed(sys.argv[2])
     else:
         repeats = int(sys.argv[2]) if len(sys.argv) > 2 else 3
         counts = [int(x) for x in sys.argv[3].split(',')] if len(sys.argv) > 3 else [1, 5, 10, 20]

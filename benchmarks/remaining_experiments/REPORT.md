@@ -353,6 +353,323 @@ Original has no event records, so the events sat in its notes.
 - One called `recall` on 9 of 10 reworded questions although the fact was in its list; its queries often already
   contained the answer. This is the main avoidable cost seen here.
 
+## 8. Quantized embedding models (`retrieval_eval.py`, 5 December)
+
+The installed model is `Qdrant/all-MiniLM-L6-v2-onnx` (32-bit, matched by checksum). Three published variants were
+downloaded with permission into `E:\AI_Project_Sem3\bench-tmp\quant-models` and checked against their published
+checksums; nothing was installed. 1,000 synthetic distractors plus 26 facts and 8 events.
+
+| Model | File | Daemon committed after load | Peak working set | Store, median |
+|---|---|---|---|---|
+| 32-bit (installed) | 86 MB | 112 MB | 251 MB | 46 ms |
+| 16-bit (`Xenova`, `model_fp16`) | 43 MB | 72 MB, 209 MB after use | 142 MB | 68 ms |
+| int8 (`Xenova`, `model_int8`) | 22 MB | **49 MB**, 57 MB after use | 92 MB | 30 ms |
+| uint8 (`sentence-transformers`, `quint8_avx2`) | 22 MB | 50 MB, 58 MB after use | 93 MB | 44 ms |
+
+Hybrid search, right memory first / in the top 10:
+
+| Questions | 32-bit | 16-bit | int8 | uint8 |
+|---|---|---|---|---|
+| Direct (9) | 9 / 9 | 9 / 9 | 9 / 9 | 9 / 9 |
+| Reworded (14) | 10 / 13 | 10 / 13 | 10 / 13 | 10 / 13 |
+| Past events (8) | 5 / 8 | 5 / 8 | 5 / 8 | 5 / 8 |
+| Reworded again (34) | 18 / 33 | 18 / 33 | 18 / 31 | 19 / 30 |
+| Identifier lookups (100) | 98 / 100 | 98 / 100 | 98 / 100 | 99 / 100 |
+
+Vector search alone on identifiers is weaker when quantized (first of 100: 44, 44, 37, 31). int8 is the useful one:
+it more than halves daemon memory and stores faster, and loses 2 of 34 reworded questions from the top 10. Switching
+changes the embeddings, so stored records would have to be re-embedded; the engine refuses a different model on an
+existing database and has no re-embed command yet. 16-bit is not worth using on this CPU runtime.
+
+## 9. Keyword-only against hybrid and vector search
+
+32-bit model, right memory first, at 1,000 / 10,000 distractors:
+
+| Questions | Keyword only | Vector only | Hybrid |
+|---|---|---|---|
+| Direct (9) | 9 / 9 | 9 / 9 | 9 / 9 |
+| Reworded (14) | 6 / 6 | 11 / 10 | 10 / 10 |
+| Past events (8) | 5 / 6 | 5 / 5 | 5 / 5 |
+| Reworded again (34) | 13 / 13 | **28 / 28** | 18 / 17 |
+| Identifier lookups (100) | 100 / 100 | 44 / 26 | 98 / 95 |
+| Median time, direct questions | 4 / 4 ms | 40 / 74 ms | 44 / 191 ms |
+
+Keyword-only would remove the need for the model at query time but finds reworded questions far less often (in the
+top 10: 19 against 32 of 34 at 10,000). Hybrid is the only mode good at both, yet is well behind vector-only on the
+reworded set. The previous ranking was slightly worse on every row (17 of 34 first), so this is not from the recent
+change. Fusion variants computed from the same two branches at 1,000:
+
+| First of | Shipped | Vector x2 | Common words removed from the keyword query | Both |
+|---|---|---|---|---|
+| Reworded again (34) | 18 | 23 | **24** | 25 |
+| Reworded (14) | 10 | 11 | 10 | 11 |
+| Identifiers (100) | 98 | 88 | **98** | 88 |
+
+Removing common words looks best here, but on the smaller sets of section 1 it did worse on reworded questions (5-6
+against 7 of 9 first). It was not implemented; it needs a larger independent question set first.
+
+## 10. Imports and a first deferred import (`import_profile.py`)
+
+One agent, about 162 MB. Largest third-party packages, with their dependencies: `openai` 18 MB, `rich` 8,
+`prompt_toolkit` 8, `snowballstemmer` 7.5, `httpx` 7, `requests` 7, `ruamel` 5, `httpcore` 5, `pydantic` 3.
+
+- **Kept (experimental):** the tool-search catalog stemmed every tool description at startup. It now stems at the
+  first search and imports the stemmer then. Agent committed memory, 3 runs each: 164.3 to **159.4 MB** (-4.9 MB),
+  39 fewer modules. A session that does search pays it back at that point.
+- **Reverted:** deferring `requests` in `agent/models_dev.py` saved nothing, because `tools/browser_camofox.py`
+  imports it at startup as well.
+- `openai`, `rich`, `prompt_toolkit` and `ruamel` are used by every CLI start.
+
+## 11. Startup list selected in the daemon
+
+The daemon now filters, ranks, de-duplicates and cuts off the facts of the startup list (`snapshot_candidates`).
+At 10,000 records, same process, text identical at both budgets:
+
+| Startup list | Listing every record | Selected in the daemon |
+|---|---|---|
+| Median time (budget 800 / 2,000) | 888 / 661 ms | **132 / 109 ms** |
+| Python peak allocation | 8.7 MB | 0.6-1.5 MB |
+
+A test checks the two give the same text and IDs across ineligible kinds of record. The eligibility rules now exist
+in both Rust and Python (the Python ones still serve per-message updates). One difference: past the limit (as many
+facts as the budget has tokens) a short fact can no longer fill leftover space in a partial list.
+
+## 12. Deterministic prefetch against model-driven retrieval (`prefetch_eval.py`, 5 December)
+
+Experimental and off by default (`"task_prefetch": true` in `memd.json`). For every message the plugin runs one
+hybrid search per namespace with the user's words and attaches up to 5 matches within cosine distance 0.72 (at most
+300 tokens), once per conversation, past events included. The cut-off was chosen on the earlier question sets: it
+kept 51-53 of 56 right memories and attached nothing to ten unrelated questions. The run below uses new facts and
+questions: real model, 16 questions, 2 runs, fresh profile per question. One question of one setup failed to run
+and is excluded from all four (31 each).
+
+| 31 questions | Model searches (no list) | Prefetch (no list) | Startup list, one tool | List + prefetch |
+|---|---|---|---|---|
+| Correct | 31 | 31 | 31 | 31 |
+| Model calls | 49 | 35 | 72 | 38 |
+| Tool calls | 18 | 4 | 41 | 7 |
+| Total tokens | 247,021 | 173,537 (-30%) | 313,952 (+27%) | **150,931 (-39%)** |
+| New input + output | 16,514 | 11,542 | 26,795 | 10,687 |
+| Tokens run 1 / run 2 | 109 / 138 k | 84 / 89 k | 143 / 171 k | 71 / 79 k |
+
+- Past events (8 per setup): searched 7, 0, 8 and 0 times.
+- Unanswerable questions (4): every setup still searched; prefetch cannot show that something is absent.
+- List + prefetch used 52% fewer tokens than the list alone.
+- Attached text is stored with the user message and replayed unchanged, so the cached prefix is not disturbed. It
+  does grow the conversation; long conversations were not measured here.
+- Small sets, one model, one-question conversations, about a dozen stored facts.
+
+## 13. Repeat of the full-agent RAM measurement (5 December, with the changes above)
+
+Same method as section 3b (3 repeats, medians, scripted model, no tokens), with the rebuilt daemon (32-bit model)
+and the deferred stemmer in the fork.
+
+| Private committed, MB, at 1 / 5 / 10 / 20 agents | 1 | 5 | 10 | 20 |
+|---|---|---|---|---|
+| Original Hermes | 164 | 816 | 1,630 | 3,265 |
+| Fork, built-in memory | 161 | 802 | 1,603 | 3,206 |
+| Fork, one shared daemon | 276 | 913 | 1,708 | 3,294 |
+| Fork, one daemon per agent | 276 | 1,382 | 2,771 | not run |
+| **Shared daemon against Original** | +112 (+68%) | +97 (+12%) | +78 (+5%) | +29 (+0.9%) |
+| Same, first measurement | +116 | +114 | +106 | +94 |
+
+Each memd agent is now about 159 MB against 163 MB for Original, so the 116 MB daemon would be paid back at roughly
+27 agents (extrapolated, not measured). The daemon is unchanged; the int8 model of section 8 was not used. Every
+save was stored and there were no tool errors in 45 runs.
+
+## 14. Repeat of the held-out token benchmark (5 December, with the changes above)
+
+`heldout.py heldout-repeat.jsonl`: the questions of section 7, real model, 48 per setup, with list + prefetch added.
+
+| 48 questions | Original memory | Two tools | One tool + list | List + prefetch |
+|---|---|---|---|---|
+| Correct | 48 * | 48 | 48 | 48 |
+| Model calls | 78 | 78 | 98 | 75 |
+| Tool calls | 30 | 30 | 47 | 27 |
+| Total tokens | 369,491 | 402,823 | 424,058 | **321,694** |
+| New input + output | 23,757 | 33,246 | 35,527 | 27,111 |
+| Total tokens, section 7 | 414,902 | 412,017 | 415,780 | not run |
+| Tokens per past-event question | 7,682 | 10,210 | 15,749 | **3,971** |
+| Past-event questions that searched (of 8) | 2 | 8 | 8 | 0 |
+| Tokens per reworded question | 4,900 | 5,834 | 7,640 | 6,465 |
+| Reworded questions that searched (of 10) | 1 | 2 | 9 | 6 |
+
+\* Scored 47; the one "miss" was a correct "it doesn't state" with a curly apostrophe.
+
+- List + prefetch used 13% fewer total tokens than the fork's built-in (original-style) memory in this run, 7% and
+  18% in its two repeats. The same original-style setup used 11% fewer tokens than in section 7, so differences of
+  that size are within what varies between runs. Against one tool + list in the same run it used 24% fewer.
+- New (uncached) tokens were still 14% higher than with original-style memory.
+- The prefetch cut-off was calibrated partly on these facts; section 12 is the independent set.
+- "Original memory" here is this fork with its built-in memory, not the upstream checkout.
+- Prefetch does not help reworded questions about facts already listed (it skips them), and every unanswerable
+  question still searched.
+
+## 15. Re-embedding command (`hermes memd reembed`)
+
+`--model-dir DIR` previews, `--apply` does it, with the profile's daemon stopped. The daemon holds the current
+database under an exclusive lock, builds a complete re-embedded copy beside it, switches `memd/model.json` to the new
+database and model (named by the model file's checksum), then retires the old database so nothing can open it and
+write where it is no longer read. Nothing is deleted; going back is the same command with the previous model folder.
+Before this, swapping the model file would have silently mixed two models' vectors, because the plugin always labeled
+the model `model-v1`. Tests: records identical afterwards, a database in use is refused, the retired one does not open.
+
+## 16. Prefetch: cut-off for int8, fewer wrong matches, no repeats after resume
+
+- int8 and 32-bit distances are nearly identical, so the 0.72 cut-off holds for both (`threshold_eval.py`).
+- Added `max_gap` 0.2: only matches within that distance of the closest one are attached. With the ranking of
+  section 17, on the third question set: right memory attached 12 of 13 with or without it (both models), other
+  memories attached per question 1.54 to 0.85, 1 of 30 unrelated requests attached something.
+- The record of what had been attached lived only in the process, so every resumed session attached it again. The
+  plugin now also skips anything found in the session's live messages in `state.db` (attached, searched or said);
+  rewound and compacted messages do not count.
+
+## 17. Query-dependent fusion (`adaptive_eval.py`), adopted
+
+Rule: if the query holds no digit, the vector branch counts four times; otherwise unchanged. Chosen on earlier
+question sets, reported on 33 new reworded questions and 100 other identifier lookups. The daemon reproduces these.
+
+| Right memory first / top 3 / top 10 | 1,000 before | after | 10,000 before | after |
+|---|---|---|---|---|
+| Reworded, new (33) | 17 / 23 / 31 | **21 / 27 / 32** | 16 / 23 / 31 | **21 / 27 / 32** |
+| Identifier lookups, new (100) | 100 / 100 / 100 | same | 92 / 100 / 100 | same |
+| Reworded, earlier sets (48) | 25 / 35 / 42 | 34 / 41 / 45 | 26 / 37 / 42 | 33 / 40 / 45 |
+
+An identifier without any digit gets the heavier vector weight; that case was not measured separately.
+
+## 18. Cached and uncached tokens (`cache_report.py`)
+
+Input is recorded as uncached and cache-read; this provider reports no cache writes.
+
+| Held-out repeat, 48 questions | Original memory | Two tools | One tool + list | List + prefetch |
+|---|---|---|---|---|
+| Uncached input | 20,420 | 29,831 | 30,823 | 23,998 |
+| Cached input | 345,734 | 369,577 | 388,531 | 294,583 |
+| Output | 3,337 | 3,415 | 4,704 | 3,113 |
+| Input, if cached costs a tenth (assumed) | 54,993 | 66,789 | 69,676 | 53,456 |
+
+| New-question set, 31 questions | Model searches | Prefetch | Startup list | List + prefetch |
+|---|---|---|---|---|
+| Uncached input | 13,845 | 10,423 | 23,489 | 9,173 |
+| Cached input | 230,507 | 161,995 | 287,157 | 140,244 |
+| Input, if cached costs a tenth (assumed) | 36,896 | 26,623 | 52,205 | 23,197 |
+
+92-95% of input was cached in every run. Weighted that way, list + prefetch is about level with original memory on
+the held-out set (-3%), and 37% below model-driven search on the new set. Cache hits depend on what the provider
+still holds, including identical prefixes from other setups, so uncached figures are noisier than totals.
+
+## 19. Full-agent RAM with the int8 model
+
+Same method as section 3b, 3 repeats, medians. In the int8 setup each home was seeded with the 32-bit model and then
+moved with the real `hermes memd reembed --apply`; every one of its agents recalled the seeded fact and saved.
+The fork includes the changes up to section 15 (frozen copies of plugin and daemon for the whole run).
+
+| Private committed, MB, at 1 / 5 / 10 / 20 agents | 1 | 5 | 10 | 20 |
+|---|---|---|---|---|
+| Original Hermes | 164 | 814 | 1,627 | 3,252 |
+| Shared daemon, 32-bit model | 276 | 911 | 1,707 | 3,289 |
+| Shared daemon, **int8** | 211 | 847 | 1,642 | **3,219** |
+| int8 against Original | +47 (+29%) | +33 (+4%) | +15 (+1%) | **-33 (-1%)** |
+| int8 against 32-bit | -65 | -64 | -65 | -70 |
+
+| Working set, MB | 1 | 5 | 10 | 20 |
+|---|---|---|---|---|
+| Original Hermes | 188 | 934 | 1,866 | 3,725 |
+| Shared daemon, 32-bit model | 319 | 1,050 | 1,966 | 3,767 |
+| Shared daemon, int8 | 254 | 986 | 1,900 | 3,720 |
+
+The daemon is 51 MB committed with int8 against 116 MB. At 20 agents memd with int8 used slightly less than
+the unpatched original; below about 10-15 agents it still uses more. **Section 23 corrects this:** against original
+Hermes with the same deferred import the two are equal at 20 agents. 36 runs: every save stored, no tool errors, peak within 2 MB of the figure after the turns.
+
+## 20. Prefetch over long conversations (`long_prefetch.py`, 5-6 December)
+
+Real model, 26 facts and 8 events (memory limit raised to 8,000 characters in the test profiles), the same 24
+messages in one resumed session, 2 runs, no failed turns. Run before section 21, so events counted as standing
+memory then, and **the two-tool setup had every event in its system prompt**.
+
+| 48 turns per setup | Two tools, no list | One tool + list | List + prefetch |
+|---|---|---|---|
+| Correct (46 scored) | 46 | 46 | 46 |
+| Model calls | 59 | 71 | 60 |
+| Tool calls | 11 | 23 | 12 |
+| Uncached input | 13,207 | 24,672 | 17,008 |
+| Cached input | 360,191 | 601,237 | 336,215 |
+| Output | 2,825 | 2,149 | 2,015 |
+| **Total tokens** | 376,223 | 628,058 | **355,238** |
+| Total, run 1 / run 2 | 203 / 173 k | 259 / 369 k | 178 / 177 k |
+| Input if cached costs a tenth (assumed) | 49,226 | 84,796 | 50,630 |
+| Event turns that searched (of 16) | 4 | 16 | 6 |
+
+- Against the list without prefetch, prefetch used 43% fewer tokens in long conversations.
+- Against two tools it was level: 6% fewer in total, 3% more with cached input weighted.
+- Attached memory after 24 messages: 6 blocks, 2,840 characters (about 710 tokens) in each run, none repeated, across
+  23 resumes. That text is replayed on every later turn.
+- Follow-up turns about an event already discussed still searched in 4 of 8 with prefetch.
+- Two runs of one script; a 24-message chat did not reach compression, so behaviour after compression is untested.
+
+## 21. Past events separated from standing memory
+
+Until now every record in a profile's namespace, events included, counted against `memory_char_limit` (2,200
+characters) and was injected in the built-in memory block. With default settings remembering an event could fail once
+ordinary memory was nearly full. Now the limit, the block and the approval/consolidation messages cover semantic
+records only; events have their own capacity (`episodic_char_limit` in `memd.json`, 100,000), are reached by recall
+or prefetch, and can still be corrected and removed. A reset erases both and a Markdown export writes both.
+
+**Consequence:** a setup without prefetch no longer sees past events in its prompt and must search for them, so the
+two-tool figures of sections 7, 14 and 20, where events were in the prompt, are not reproduced by this code.
+With write approval on, removing or replacing an event through `memd_memory` is not supported: staging looks only at
+standing entries.
+
+## 22. A harder procedure for Prime (`learning_hard.py`, 6 December)
+
+Three house formats chosen by what a change touches (database, credentials or access, anything else) plus a
+precedence rule when both apply. 13 training turns (11 stating the format for their own case, 2 without), the real
+`/memd-learn review`, then 11 held-out requests that never mention a format, twice, and 2 unrelated questions twice.
+Real model; both profiles use memd with two tools; 78 turns, none failed.
+
+| | Learning off | Learning on |
+|---|---|---|
+| Held-out: database (6) | 0 | 6 |
+| Held-out: credentials or access (6) | 0 | 6 |
+| Held-out: anything else (6) | 0 | 6 |
+| Held-out: both apply, precedence (4) | 0 | 3 |
+| **Held-out total** | 0 / 22 | **21 / 22** |
+| Unrelated questions | 4 / 4 | 4 / 4 |
+| Tokens per held-out turn | 4,412 | 5,049 (+14%) |
+| New input + output per held-out turn | 48 | 321 |
+
+The review accepted one rule on 3 validation tasks (0 of 3 without it, 3 of 3 with it). The accepted text states the
+three formats and the precedence correctly. The one miss filed an "encrypt the recovery-code column" change as DB.
+
+Limits: the rule was stated outright in the training turns, so this shows that a stated conditional procedure is
+captured, selected and applied to new requests, not that a procedure is inferred from outcomes alone. One model, one
+procedure. The review's own token use was not measured.
+
+## 23. Against original Hermes with the same deferred import (6 December)
+
+Original Hermes (`f42f579cf8`, tracked files copied) with only the deferred stemmer of section 10 applied, so the
+comparison no longer favours the fork for that change. 4 setups, 3 repeats each, 48 runs, medians, scripted model.
+Runs were interrupted by computer standby three times and redone or completed; every cell has 3 runs.
+
+| Private committed, MB, at 1 / 5 / 10 / 20 agents | 1 | 5 | 10 | 20 |
+|---|---|---|---|---|
+| Original Hermes | 164 | 816 | 1,627 | 3,251 |
+| Original + deferred import | 163 | 812 | 1,628 | 3,230 |
+| Shared daemon, 32-bit | 276 | 914 | 1,713 | 3,303 |
+| Shared daemon, int8 | 211 | 848 | 1,645 | 3,230 |
+| **int8 against the patched original** | +48 | +37 | +17 | **0** |
+| 32-bit against the patched original | +113 | +102 | +85 | +73 |
+| Spread between the 3 runs of a cell (original + import) | 2 | 7 | 10 | 22 |
+
+- The deferred import saves 0 to 21 MB in total on original Hermes, inside the spread of its own runs. A memd agent is
+  still about 3 MB lighter than an original agent (159.5 against 162.8 MB), but that is not the deferred import.
+- So the earlier statement that int8 memd uses less than original Hermes at 20 agents (section 19, -33 MB against the
+  unpatched original) is **not supported**: against the patched original it is equal, within the spread.
+- Break-even for int8 is therefore about 20 agents; below that memd uses 17-48 MB more.
+- 48 runs: every save stored, memd agents always recalled the seeded fact, no tool errors. Daemon: 116 MB (32-bit),
+  51 MB (int8).
+
 ## What can and cannot be claimed
 
 Supported by these tests:
@@ -365,14 +682,20 @@ Supported by these tests:
 - After compression, and on 24 new questions, memd was as accurate as original Hermes.
 
 Not supported:
-- "memd uses fewer tokens than original Hermes": totals were even on the held-out set and higher after compression.
+- "memd uses fewer tokens than original Hermes": without prefetch, totals were even or higher. With list + prefetch
+  one repeat was 13% lower than original-style memory, within its run-to-run variation; long chats were not repeated.
 - "memd is more accurate": no difference was measurable.
-- "The shared daemon uses less RAM than original Hermes": it used 94-116 MB more at 1 to 20 agents.
+- "The shared daemon uses less RAM than original Hermes": with the 32-bit model it used 73-113 MB more at 1 to 20 agents,
+  with int8 17-48 MB more up to 10 agents and the same at 20 (section 23).
+- "Lazy imports make memd lighter than original Hermes": the same change on original Hermes saves the same (section 23).
 - "memd costs nothing at 10,000 records": saves, search, moves and reclaim work, but startup still reads everything.
 
 Not tested: other models, the interactive screen, large stores with a real model.
 
 ## Reproducing
+
+Later scripts: `retrieval_eval.py` (sections 8-9; needs the quantized models), `import_profile.py`, `prefetch_eval.py`,
+`heldout.py heldout-repeat.jsonl`.
 
 Scripts are in this folder: `local_measure.py` (sections 1-3, no model calls), `ram_agents.py run 3 1,5,10,20`
 (section 3b, no tokens), `save_stress.py 20 5` (add `10000` for the large store), `save_large.py after`, `recall_scale.py` (after `local_measure.py scale`), `subagents.py`,

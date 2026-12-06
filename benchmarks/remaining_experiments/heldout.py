@@ -1,6 +1,7 @@
 """Real-model benchmark on facts and questions never used while tuning the memory setups."""
 import json
 import re
+import sys
 
 import harness as h
 
@@ -58,14 +59,23 @@ QUESTIONS = [
 ]
 
 
-def main():
-    log = h.BENCH / 'heldout.jsonl'
+PREFETCH = {'rxhoboth': 'memd-only'}  # the startup list plus ``task_prefetch``; only with a log name
+
+
+def main(argv):
+    log = h.BENCH / (argv[0] if argv else 'heldout.jsonl')
     h.BENCH.mkdir(parents=True, exist_ok=True)
     assert not log.exists()
+    SETUPS.update(PREFETCH if argv else {})
     names = list(SETUPS)
-    for name, kind in SETUPS.items():
-        h.create(name, kind)
     try:
+        for name, kind in SETUPS.items():
+            h.create(name, kind)
+            if name in PREFETCH:
+                path = h.profile(name) / 'memd.json'
+                path.write_text(json.dumps({**json.loads(path.read_text(encoding='utf-8-sig')), 'task_prefetch': True}),
+                                encoding='utf-8')
+        failures = 0
         for repeat in (1, 2):
             for index, (category, question, pattern) in enumerate(QUESTIONS):
                 shift = (index + repeat) % len(names)
@@ -73,14 +83,17 @@ def main():
                     # Fresh each time so that no earlier chat can hold an answer.
                     h.reset(name, SETUPS[name], user=USER, facts=FACTS, events=EVENTS)
                     row = h.turn(name, question)
+                    failures = failures + 1 if 'failed' in row else 0
+                    assert failures < 4, 'repeated failures, stopping (rate limit?)'
                     row.update(setup=name, case=f'{category}-{index}', category=category, repeat=repeat,
                                ok='failed' not in row and bool(re.search(pattern, row['answer'], re.I)))
                     h.log_row(log, row)
                     print(repeat, row['case'], name, row['ok'], row['api'], h.tokens(row), flush=True)
     finally:
         for name in SETUPS:
-            h.delete(name)
+            if h.profile(name).exists():
+                h.delete(name)
 
 
 if __name__ == '__main__':
-    main()
+    main(sys.argv[1:])
