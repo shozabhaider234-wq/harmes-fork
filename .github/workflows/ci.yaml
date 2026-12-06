@@ -48,6 +48,17 @@ concurrency:
   group: ci-${{ inputs.release == true && github.run_id || (github.event_name == 'pull_request' && github.event.pull_request.number || github.ref) }}
   cancel-in-progress: ${{ inputs.release != true && github.event_name == 'pull_request' }}
 
+# Runner sizes. Every job that benefits from a larger machine falls back to a
+# standard hosted runner, because a label the repository does not have leaves the
+# job queued forever. To use larger runners, set these repository variables
+# (Settings > Secrets and variables > Actions > Variables) to their labels:
+#   CI_RUNNER_LINUX_XLARGE     main Python suite
+#   CI_RUNNER_LINUX_LARGE      other heavy Linux x64 jobs
+#   CI_RUNNER_LINUX_ARM_LARGE  Linux arm64
+#   CI_RUNNER_WINDOWS_LARGE    Windows x64
+#   CI_RUNNER_WINDOWS_ARM_LARGE  Windows arm64
+# Optional sizing: CI_TEST_WORKERS (main suite; default one per core) and
+# CI_WINDOWS_TEST_WORKERS (Windows x64 OS tests; default 2).
 jobs:
   # ─────────────────────────────────────────────────────────────────────
   # detect: run the classifier once. Every downstream job reads its outputs

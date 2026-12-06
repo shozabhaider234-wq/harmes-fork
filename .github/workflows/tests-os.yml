@@ -62,10 +62,10 @@ jobs:
             runner: macos-latest
             marker: macos
           - name: Windows-only tests
-            runner: windows-latest-32-core
+            runner: ${{ vars.CI_RUNNER_WINDOWS_LARGE || 'windows-latest' }}
             marker: windows
           - name: Windows-only tests (arm64)
-            runner: windows-latest-32-arm-core
+            runner: ${{ vars.CI_RUNNER_WINDOWS_ARM_LARGE || 'windows-11-arm' }}
             marker: windows
             timeout: 60
     steps:
@@ -160,7 +160,8 @@ jobs:
         env:
           # These files spawn nested PowerShell trees. CPU-count parallelism
           # starves cold child startup before the fixture's idle deadline.
-          HERMES_TEST_WORKERS: ${{ matrix.marker == 'windows' && (runner.arch == 'ARM64' && '2' || '8') || '' }}
+          # 2 suits a standard runner; raise CI_WINDOWS_TEST_WORKERS (x64) with a larger one.
+          HERMES_TEST_WORKERS: ${{ matrix.marker == 'windows' && (runner.arch == 'ARM64' && '2' || vars.CI_WINDOWS_TEST_WORKERS || '2') || '' }}
           # Belt-and-suspenders with tests/conftest.py's env blanking: no
           # test may reach a real provider API.
           OPENROUTER_API_KEY: ''
@@ -192,7 +193,7 @@ jobs:
     # 32-core like os-tests' Windows row: seven files run in parallel and each spawns
     # process trees; on the 4-vCPU image the suite step took 153-171 s (job 4.7-5.6 min),
     # here 124 s (job 3.1 min), with headroom against scheduling-starved timeouts.
-    runs-on: windows-latest-32-core
+    runs-on: ${{ vars.CI_RUNNER_WINDOWS_LARGE || 'windows-latest' }}
     timeout-minutes: 25
     steps:
       - name: Checkout code
