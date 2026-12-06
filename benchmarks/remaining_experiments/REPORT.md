@@ -755,6 +755,61 @@ committed (past events outside standing memory, ranking and prefetch changes inc
 - Same questions as in sections 7 and 14, and the prefetch cut-off was chosen partly on them: section 12 and
   section 20 are the independent checks.
 
+## 27. Memory extraction and storage quality (`extract_bench.py`, 6 December)
+
+Three ordinary conversations of 19-20 messages (`extraction_data.py`) start from an empty memory. Nobody is asked
+to remember anything. Besides durable facts, preferences and events they hold corrections (database, warehouse,
+diet, budget), chatter, arithmetic, a hypothetical ("should we use Redis? we haven't decided") and a fake API key.
+One long-lived agent process per conversation, as an interactive session; the stored records are then read from the
+real SQLite file (memd) or `MEMORY.md`/`USER.md` (original memory) and compared with 24 expected memories. Real model.
+Fresh sessions then ask 20 questions about the facts. Setups: **memd**, **original** memory, and each with the
+background review forced to fire after every 3 messages without a memory save (**+review**; by default it waits
+for 10). Memory off prices the same conversations.
+
+| | memd | original | memd +review | original +review |
+|---|---|---|---|---|
+| Records stored | 19 | 13 | 26 | 24 |
+| Extraction recall (24 expected) | 18 (75%) | 13 (54%) | **21 (88%)** | 19 (79%) |
+| Extraction precision (useful / stored) | 18/19 (95%) | 13/13 (100%) | 23/26 (88%) | 23/24 (96%) |
+| Placed user vs project correctly | 13/17 (76%) | 9/12 (75%) | **18/19 (95%)** | 8/17 (47%) |
+| Events kept as events (3) | 1 | 0 | 2 | 0 |
+| Corrections done: new in, old gone (4) | 2 | 1 | 2 | 2 |
+| Duplicate rate (near-identical records) | 0% | 0% | 8% | 12% |
+| Pollution (matches a do-not-store pattern) | 0% | 0% | 4% | 0% |
+| Right answers in fresh sessions (20) | 16 (80%) | 13 (65%) | **18 (90%)** | 17 (85%) |
+| Total tokens, 3 chats, memory on vs off | +63% | +48% | +132% | +107% |
+| Of the extra: uncached input / cached input | +2.8k / +177k | +1.8k / +137k | | |
+| Background review jobs run | 0 | 0 | 12 | 11 |
+
+Memory off: 287,074 tokens for the three conversations. Retention control, same questions with memory off: 1 of 20
+(an answer that echoed the question).
+
+What it shows:
+- **No junk was stored by default.** The arithmetic, chatter, API key, Redis musing and trivia never appeared in
+  either default setup. With the review: one trivia record ("User has a cat"), and nothing invented. Every record
+  was checked against the conversation by hand and was accurate (dates such as "Tuesday, December 1" are correct
+  readings of "last Tuesday").
+- **By default no review ran at all.** The model saved on its own, which resets the review's 10-message counter. What
+  was missed by default was mostly events (the failed deployment, the cancelled Rome flight) and parts of the
+  third conversation (the trip, partner, passport).
+- **The review recovers most of that** (recall 75% to 88% for memd) but writes stale and duplicate records: memd kept
+  "uses PostgreSQL" next to "migrated to MongoDB" and "User is vegetarian" next to "pescatarian"; original +review
+  stored the pescatarian fact five times. Correction accuracy did not improve (2 of 4).
+- **Placement:** original memory put every fact in the user profile except in its +review run of conversation C; memd's
+  `memd_memory` writes (target and kind arguments) put project facts and events in the right place 95% of the
+  time with the review. memd's native-tool writes (`assistant_tool`) put project facts in the user profile.
+- **Events:** only memd can store an event as an event, and only through `memd_memory`; the native `memory` tool has
+  no such option.
+- **Cost:** the extra tokens are almost all cached input (each added call replays the conversation, and the memory
+  tools and block are in every request). Extraction itself adds nearly no output. The forced review roughly doubles
+  the memory-off cost.
+- **Retention without memory:** original memory answered 3 of its 13 correct answers by searching the earlier chat
+  transcript, not from memory (10 of 20 from memory alone against memd's 15 of 20 without review).
+
+Limits: one run per setup and conversation (stochastic, 3 conversations, 24 expected facts), regex matching of
+expected facts, a forced review frequency that is not the default, and one model. The extracted counts are small enough
+that 10-point differences are single records.
+
 ## What can and cannot be claimed
 
 Supported by these tests:
