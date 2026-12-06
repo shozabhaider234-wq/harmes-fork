@@ -858,6 +858,28 @@ precedence (security before database) and templates from the corrected outputs; 
 
 One model, one procedure, one run; the prompt change was made after seeing the first result of this same experiment.
 
+## 29. Memory quality over twelve sessions (`multi_session.py`, 7 December)
+
+One profile, twelve short sessions (about 4 messages each, a fresh process per session, nothing wiped), facts that change:
+PostgreSQL 14 to 16, team 5 to 7 to 8, CI CircleCI to GitHub Actions, editor Neovim to Zed, standup 9:30 to 10:00, manager
+Okafor to Silva, a customer's SLA 99.9% to 99.95%; two incidents (an expired certificate, a full staging disk); chatter and
+a repeated fact. 15 gold memories, 8 questions in fresh sessions at the end. One run per arm; real model; nobody asks to remember.
+
+| | base (default review every 10) | new (checks + selective review every 3) |
+|---|---|---|
+| Gold memories present (of 15) | 15 | 15 |
+| Outdated value left behind | 1 (the old 99.9% SLA) | 0 |
+| Redundant records | 1 | 0 |
+| Incidents kept as events (of 2) | 0 | 2 |
+| Records after 12 sessions | 15 | 17 |
+| Fresh-session questions answered (of 8) | 8 | 8 |
+| Review jobs run | 0 | 2 |
+
+Record counts after each session: base 3, 4, 7, 8, 8, 9, 11, 13, 14, 15, 15, 15; new 3, 6, 9, 10, 10, 11, 13, 14, 15, 16, 17, 17.
+Both stayed small and neither stored the chatter. The new arm kept the standing facts current and filed the two incidents as
+events (they leave the system prompt), at the price of two more records. With one run per arm, and only one stale value and one
+redundant record separating them, this is consistent with the checks helping but does not prove it.
+
 ## What can and cannot be claimed
 
 Supported by these tests:
@@ -887,6 +909,6 @@ Later scripts: `retrieval_eval.py` (sections 8-9; needs the quantized models), `
 
 Scripts are in this folder: `local_measure.py` (sections 1-3, no model calls), `ram_agents.py run 3 1,5,10,20`
 (section 3b, no tokens), `save_stress.py 20 5` (add `10000` for the large store), `save_large.py after`, `recall_scale.py` (after `local_measure.py scale`), `subagents.py`,
-`subagents_followup.py`, `long_chat.py`, `learning.py run`, `heldout.py`, with shared helpers in `harness.py`.
+`subagents_followup.py`, `long_chat.py`, `multi_session.py base,new` (section 29), `similarity_eval.py` (section 28), `learning.py run`, `heldout.py`, with shared helpers in `harness.py`.
 Local results: `results/`. Raw model rows: `E:\AI_Project_Sem3\bench-tmp\remaining\`.
 The model tests used about 5.1 million tokens, mostly cached, including the excluded learning run.
