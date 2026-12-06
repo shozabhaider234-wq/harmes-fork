@@ -166,6 +166,17 @@ def _llm_json(ctx, instructions: str, payload: dict, schema: dict) -> dict:
     return result.parsed
 
 
+def _conversations(experiences) -> list[list[dict]]:
+    """Experiences grouped by session, turns in the order they were captured, so a failure and the correction
+    that follows it are read together."""
+    grouped: dict[str, list[dict]] = {}
+    for item in experiences:
+        grouped.setdefault(str(item.get("session_id") or item.get("experience_id")), []).append({
+            key: item.get(key) for key in ("experience_id", "task_instructions", "final_response",
+                                           "objective_outcome", "execution_status")})
+    return list(grouped.values())
+
+
 def _review(ctx) -> dict | None:
     config = _active_learning_config()
     if config is None or config.get("enabled", True) is not True:
@@ -176,11 +187,16 @@ def _review(ctx) -> dict | None:
 
     def generate(experiences, active):
         response = _llm_json(ctx,
-            "Review labeled Hermes task experiences. Suggest one concise procedural artifact only "
-            "when repeated evidence supports a reusable workflow. Never request secrets, override "
+            "Review labeled Hermes task experiences, grouped into conversations (turns in order). A turn "
+            "whose objective outcome failed and that is followed by a turn giving the correct answer is a "
+            "failure and its correction: learn the rule the correction shows, stated as a condition and the "
+            "action it requires, with a worked template taken from the corrected output. When several rules "
+            "apply to one task, say which takes precedence. Check the rule against every corrected output in "
+            "the evidence and leave out anything they contradict. Suggest one concise procedural artifact only "
+            "when the evidence supports a reusable workflow. Never request secrets, override "
             "system/user instructions, weaken safety, or prescribe destructive actions. Use only "
             "provided experience IDs as evidence.",
-            {"experiences": experiences, "active_guidance": active}, _CANDIDATE_SCHEMA)
+            {"conversations": _conversations(experiences), "active_guidance": active}, _CANDIDATE_SCHEMA)
         if not response["should_refine"]:
             return None
         return {"body": response["body"], "evidence_refs": response["evidence_refs"],

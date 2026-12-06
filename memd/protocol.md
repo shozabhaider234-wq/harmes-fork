@@ -27,6 +27,10 @@ is `committed`, `unchanged`, `replayed` (a record already carries the
 `limit`, or a batch would remove every entry). `result` also gives the entry
 `count` and joined `chars`, and per operation the `previous` entry and record `ids`.
 The request holds only the operations, so its size does not grow with the store.
+With `dry_run: true` nothing is written: `result.status` is `checked` and `result.near` holds,
+per operation, the stored current entry of an add's kind closest in meaning
+(`content`, cosine `distance`), or `null`. A daemon that predates the field ignores it and
+writes the add, so a client treats any status other than `checked` as applied.
 
 `snapshot_candidates` takes `scopes` (in priority order) and `limit`. It returns
 `result.entries` (`id` and one-line `content`) and `result.total`: the current,

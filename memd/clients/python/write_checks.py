@@ -19,14 +19,14 @@ _STOP = set("""a an and are as at be been but by for from has have in is it its 
 this to was we were with you your user users their there who which will would not also""".split())
 _NUMBER_WORDS = set("one two three four five six seven eight nine ten eleven twelve twenty thirty hundred".split())
 _CORRECTION = re.compile(
-    r"\b(now|no longer(?! than)|migrat\w+|switch\w+|moved|moves?|changed?|changes|instead|replac\w+|left|actually|not strictly|"
+    r"\b(now|supersed\w+|no longer(?! than)|migrat\w+|switch\w+|moved|moves?|changed?|changes|instead|replac\w+|left|actually|not strictly|"
     r"grew|used to|formerly|previously|updated?|renamed|upgraded|downgraded|from \w+ to|rather than)\b", re.I)
 _EVENT_WORDS = re.compile(
     r"\b(fail\w*|timed? out|time-?outs?|cancel\w*|crash\w*|outage|broke\w*|stall\w*|blocked|rate.?limited|lost|delayed|"
     r"went wrong|incident|error\w*|expired|denied|rejected)\b", re.I)
 _PAST_TIME = re.compile(
     r"\b(yesterday|last (night|week|month|year|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|"
-    r"february|march|april|may|june|july|august|september|october|november|december)|\d+ (days?|weeks?|months?|years?) ago|"
+    r"february|march|april|may|june|july|august|september|october|november|december)|(\d+|a|one|two|three|four|five|six|seven|eight|nine|ten) (days?|weeks?|months?|years?) ago|"
     r"earlier today|this morning|on (monday|tuesday|wednesday|thursday|friday|saturday|sunday)|"
     r"(in|on) (january|february|march|april|may|june|july|august|september|october|november|december)\b)", re.I)
 _CAP = re.compile(r"(?<![.!?]\s)(?<!^)\b[A-Z][A-Za-z0-9+#.-]+\b")

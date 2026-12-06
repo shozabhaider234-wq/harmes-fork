@@ -136,6 +136,19 @@ Replacing or removing an event works as for any entry, with write approval too: 
 is staged pinned to the whole entry, and looks among standing entries first, then events.
 An edit that grows an event is held to `episodic_char_limit`.
 
+### Checks on new memories
+
+A memory saved with the memory tool is first compared with the most similar stored one of the same kind
+(a daemon dry run, `write_checks` in `memd.json`, on by default; `memd_memory remember` is a deliberate
+write and is not checked). The rule in `write_checks.py` (distance, word overlap, whether the values
+differ, and whether the text is worded as a correction) then decides: a repeat is not stored again; a
+correction ("we have now migrated from X to Y") replaces the entry it corrects, keeping the old text in
+`metadata.previous_content`; a similar entry with a different value is stored and the reply carries a
+warning; a dated incident ("the deploy failed yesterday") is recorded as an event instead of standing
+memory. When the evidence is unclear the memory is simply added. Thresholds were chosen on hand-written
+pairs (`benchmarks/remaining_experiments/similarity_eval.py`) for the bundled embedding model and need
+re-tuning for another one.
+
 With `task_prefetch`, a memory already in the session's live messages (in `state.db`) is not
 attached again, also after a resume; after a compression it is attached once more, and the
 attachment header says it is newer than any earlier memory text in the conversation.

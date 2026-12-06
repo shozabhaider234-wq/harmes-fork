@@ -24,11 +24,18 @@ from extraction_data import CONVERSATIONS
 HERE = Path(__file__).resolve().parent
 WORKER = HERE / 'extraction_worker.py'
 NAMES = {'two': 'rxextmemd', 'original': 'rxextorig', 'none': 'rxextnone', 'two+review': 'rxextmemr',
-         'original+review': 'rxextorir'}
-KINDS = {'two': 'two', 'original': 'original', 'none': 'original', 'two+review': 'two', 'original+review': 'original'}
+         'original+review': 'rxextorir', 'base': 'rxextbase', 'base+review': 'rxextbasr', 'new': 'rxextnew'}
+KINDS = {'two': 'two', 'original': 'original', 'none': 'original', 'two+review': 'two', 'original+review': 'original',
+         'base': 'two', 'base+review': 'two', 'new': 'two'}
 # "+review": the background review is made to fire every 3 messages without a memory save instead of every 10.
+# base = the code before the write checks and the selective review (git worktree BASE_REPO, its own plugin, checks off);
+# new = this checkout with ``selective_review`` on and the review due every 3 messages.
 SECTIONS = {'none': {'memory': {'memory_enabled': False, 'user_profile_enabled': False}},
-            'two+review': {'memory': {'nudge_interval': 3}}, 'original+review': {'memory': {'nudge_interval': 3}}}
+            'two+review': {'memory': {'nudge_interval': 3}}, 'original+review': {'memory': {'nudge_interval': 3}},
+            'base+review': {'memory': {'nudge_interval': 3}},
+            'new': {'memory': {'nudge_interval': 3, 'selective_review': True}}}
+BASE_REPO = Path('E:/AI_Project_Sem3/bench-tmp/base-repo')
+BASE_ARMS = ('base', 'base+review')
 STOP = set('the a an and or of to in on for is are was were be been it its that this with as at by from our we i my me'.split())
 
 
@@ -152,6 +159,17 @@ def usage(name):
     return out
 
 
+def old_plugin(name):
+    """The plugin as it was before the write checks, with the checks off in its settings."""
+    home = h.profile(name)
+    for item in (BASE_REPO / 'memd' / 'clients' / 'python').glob('*.py'):
+        shutil.copy2(item, home / 'plugins' / 'hermes-memd' / item.name)
+    (home / 'plugins' / 'hermes-memd' / 'write_checks.py').unlink(missing_ok=True)
+    config = json.loads((home / 'memd.json').read_text(encoding='utf-8'))
+    config['write_checks'] = False
+    (home / 'memd.json').write_text(json.dumps(config), encoding='utf-8')
+
+
 def wipe(name, kind):
     h.reset(name, kind)
     for pattern in ('review_queue.sqlite3*', 'learning'):
@@ -159,10 +177,10 @@ def wipe(name, kind):
             shutil.rmtree(path, ignore_errors=True) if path.is_dir() else path.unlink(missing_ok=True)
 
 
-def converse(name, conv):
+def converse(name, conv, repo):
     turns = h.BENCH / f'turns-{conv.id}.json'
     turns.write_text(json.dumps(conv.turns), encoding='utf-8')
-    done = subprocess.run([h.venv_python(), '-I', str(WORKER), str(h.profile(name)), str(h.REPO), str(turns)],
+    done = subprocess.run([h.venv_python(), '-I', str(WORKER), str(h.profile(name)), str(repo), str(turns)],
                           capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=7200,
                           cwd=h.BENCH, env={**os.environ, 'PYTHONIOENCODING': 'utf-8'})
     if done.returncode or '@@' not in done.stdout:
@@ -182,13 +200,15 @@ def remembered(name, conv):
 
 
 def run(conv_ids, arms):
-    log = h.BENCH / 'extraction.jsonl'
+    log = h.BENCH / os.environ.get('EXTRACT_LOG', 'extraction.jsonl')
     h.BENCH.mkdir(parents=True, exist_ok=True)
     done = {(r['arm'], r['conversation']) for r in map(json.loads, log.open(encoding='utf-8'))} if log.exists() else set()
     for arm in arms:
         name = NAMES[arm]
         if not h.profile(name).exists():
             h.create(name, KINDS[arm], SECTIONS.get(arm))
+            if arm in BASE_ARMS:
+                old_plugin(name)
     try:
         for conv_id in conv_ids:
             conv = CONVERSATIONS[conv_id]
@@ -200,7 +220,7 @@ def run(conv_ids, arms):
                 started = time.time()
                 for attempt in (1, 2):
                     try:
-                        session = converse(name, conv)
+                        session = converse(name, conv, BASE_REPO if arm in BASE_ARMS else h.REPO)
                         break
                     except Exception as error:  # a rate limit or a standby: start the conversation again
                         print('conversation failed', arm, conv_id, attempt, str(error)[-400:].replace('\n', ' '), flush=True)

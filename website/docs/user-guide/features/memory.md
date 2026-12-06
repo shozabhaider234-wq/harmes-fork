@@ -430,6 +430,15 @@ Reasoning settings, the system prompt, the full conversation snapshot, and tool 
 
 To reduce review work without changing the main conversation's effort, adjust `memory.nudge_interval` / `skills.creation_nudge_interval`, disable automatic reviews as described below, or route reviews to a different model. A different-model route uses a digest and does not share the parent's warm prefix; on that route `auxiliary.background_review.reasoning_effort` IS honored (unset = the routed provider's default). A one-time warning is printed when the key is set but the review stays on the main model. These frequency and routing controls do not decouple same-model reasoning.
 
+### Selective review (`memory.selective_review`)
+
+By default the review counter restarts whenever the model itself saves a memory, so a model that saves often
+never triggers a review. With `memory.selective_review: true` the counter counts user turns since the last
+check whether or not the model saved, and when it is due the review runs only if the messages since the last
+check hold a declarative statement about the user, their team or their project (not a question or an
+instruction) in a turn where the model made no memory call. Otherwise the review is skipped and costs nothing.
+Default `false`.
+
 ### Disabling automatic reviews (`enabled`)
 
 The review fork can burn a meaningful share of total tokens on busy hosts.

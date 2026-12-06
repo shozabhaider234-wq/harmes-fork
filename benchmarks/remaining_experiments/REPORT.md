@@ -810,6 +810,54 @@ Limits: one run per setup and conversation (stochastic, 3 conversations, 24 expe
 expected facts, a forced review frequency that is not the default, and one model. The extracted counts are small enough
 that 10-point differences are single records.
 
+## 28. Write checks, selective review and a better Prime proposal (7 December)
+
+New conversations D, E and F (a UX designer, a kitchen renovation, a speech-recognition PhD student; 26 gold memories,
+nothing asked to be remembered, none used to choose a rule or threshold). One run per arm, so differences of a
+record or two are noise. `base` = the code before these changes (git worktree of 4ece59450b, write checks off, review due
+every 10 messages), `base+review` = the same with the review due every 3, `new` = write checks, memory-target text, and
+`memory.selective_review` with the review due every 3, `original` = built-in file memory.
+
+| | original | base | base+review | new, first run | **new, after fixes** |
+|---|---|---|---|---|---|
+| Records stored | 18 | 21 | 22 | 30 | 21 |
+| Recall (gold remembered, of 26) | 25 | 17 | 25 | 25 | 25 |
+| Corrected: new value in, old gone (of 3) | 3 | 0 | 1 | 0 | 2 |
+| Redundant records | 0 | 0 | 1 | 3 | 0 |
+| Records matching do-not-store | 0 | 1 | 1 | 3 | 2 |
+| User / project placement right (of 22 judged) | 18 | 13/15 | 12 | 19 | 16 |
+| Events kept as episodic (of 3) | 0 | 2 | 1 | 1 | 1 |
+| Retention in fresh sessions (of 20) | 20 | 17 | 20 | 20 | 19 |
+| Tokens over the memory-off conversation | +110% | +114% | +135% | +182% | **+215%** |
+
+What the first run showed: the review stored its corrections and rewordings with `memd_memory remember`, which skipped the
+checks, and filed one fact under both `user` and `memory`, so the nearest-entry search never saw the old value. The fixes
+(checks also apply to those writes; both targets are searched; "supersedes" counts as correction wording) raised corrections
+from 0/3 to 2/3 and removed the duplicates.
+
+**Not achieved: lower token cost.** The new arm used more tokens than base+review (452k against 283k over the three
+conversations), with more main-model calls in the conversations themselves, not only in the reviews (2 review jobs per
+conversation). Token totals vary by tens of thousands between runs of the same arm, and almost all of them are cached input,
+so this is one noisy run; but there is no evidence here that selective review saves anything, and its gate only removes
+reviews, which were few. Event classification (1/3) and pollution (2 records) did not improve either; "did not store an
+event as an event" is the weakest result.
+
+Measured separately without a chat model (`similarity_eval.py`, 54 hand-written pairs): the rule caught 9 of 12 reworded
+repeats, 10 of 14 changed values, and merged one wrongly (a different person's diet). Embedding distance alone cannot separate
+these; distance, word overlap, value conflicts and correction wording together can.
+
+**Prime, learning from failures (section 24 repeated).** Same data and 96 turns. Experiences are now grouped into
+conversations and the proposal prompt explains failure-and-correction pairs. The review proposed a conditional rule with
+precedence (security before database) and templates from the corrected outputs; validation accepted it.
+
+| | Learning off | Learning on |
+|---|---|---|
+| Held-out requests in the right format (22) | 0 | **22** (before the change: 0) |
+| Tokens per held-out turn | 4,444 | 4,804 (+8%) |
+| Review: main-model calls, tokens | n/a | 6 calls, 8,555 |
+
+One model, one procedure, one run; the prompt change was made after seeing the first result of this same experiment.
+
 ## What can and cannot be claimed
 
 Supported by these tests:

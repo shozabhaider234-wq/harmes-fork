@@ -86,6 +86,7 @@ pub enum NativeStatus {
 /// The stored entry nearest to a new one.
 #[derive(Debug, Clone, Serialize)]
 pub struct Near {
+    pub id: String,
     pub content: String,
     pub distance: f64,
 }
@@ -200,9 +201,9 @@ fn nearest(db: &Connection, owner: [&str; 3], kind: MemoryKind, embedding: &Embe
         "WITH candidates AS MATERIALIZED (SELECT rowid,distance FROM memory_vectors WHERE embedding MATCH ?1 AND k=1
             AND rowid IN (SELECT m.rowid FROM memories m WHERE m.namespace=?2 AND m.access_scope=?3 AND m.agent_id=?4
                 AND m.kind=?5 AND m.superseded_by IS NULL) ORDER BY distance)
-         SELECT m.content,c.distance FROM candidates c JOIN memories m ON m.rowid=c.rowid ORDER BY c.distance LIMIT 1",
+         SELECT m.id,m.content,c.distance FROM candidates c JOIN memories m ON m.rowid=c.rowid ORDER BY c.distance LIMIT 1",
         params![vector_blob(embedding), owner[0], owner[1], owner[2], kind_name],
-        |row| Ok(Near { content: row.get(0)?, distance: row.get(1)? }),
+        |row| Ok(Near { id: row.get(0)?, content: row.get(1)?, distance: row.get(2)? }),
     ).optional()?)
 }
 

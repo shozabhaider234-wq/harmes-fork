@@ -187,36 +187,48 @@ class RustMemoryStore(MemoryStore):
         """Check a single new memory against the most similar stored one, then apply it (see ``write_checks``):
         a repeat is not stored again, a correction replaces what it corrects, a conflict is stored with a
         warning, and a dated incident is recorded as an event."""
-        explicit = self._explicit_record.get()  # set by memd_memory remember: a deliberate, already classified write
-        if not (self.write_checks and not explicit and not batch and len(ops) == 1
+        explicit = self._explicit_record.get()  # set by memd_memory remember (the review's route too)
+        if not (self.write_checks and explicit.get("kind") != "episodic" and not batch and len(ops) == 1
                 and ops[0]["action"] == "add" and ops[0].get("content")):
             return self._apply(target, mutate, ops, batch=batch)
         content = ops[0]["content"]
-        event = self._working_kind.get() == "semantic" and write_checks.is_event(content)
+        event = (self._working_kind.get() == "semantic" and not explicit.get("kind")
+                 and write_checks.is_event(content))
         tokens = []
         if event:
             tokens = [(self._working_kind, self._working_kind.set("episodic")),
                       (self._explicit_record, self._explicit_record.set({**explicit, "kind":"episodic"}))]
         try:
-            near = None
+            near, near_target = None, target
             try:
                 with self._lock, MemdClient(**self.endpoint) as client:
-                    outcome = self._send(client, target, ops, limit=self._char_limit(target), dry_run=True)
-                if outcome["status"] != "checked":  # a daemon that does not know dry runs wrote it
-                    return self._committed(target, ops, outcome, False)
-                near = (outcome.get("near") or [None])[0]
+                    # The same fact may sit under the other target (user / memory): look at both.
+                    for each in dict.fromkeys((target, "memory" if target == "user" else "user")):
+                        outcome = self._send(client, each, ops, limit=self._char_limit(each), dry_run=True)
+                        if outcome["status"] != "checked":  # a daemon that does not know dry runs wrote it
+                            return self._committed(target, ops, outcome, False)
+                        found = (outcome.get("near") or [None])[0]
+                        if found and (near is None or found["distance"] < near["distance"]):
+                            near, near_target = found, each
             except Exception:
                 near = None  # the check is advisory: without it the memory is simply stored
             if not near:
                 return self._apply(target, mutate, ops, batch=False)
             verdict = write_checks.decide(near["content"], content, near["distance"])
             if verdict == "duplicate":
+                if self._written.get() is not None:
+                    self._written.get().append(near["id"])
                 return self._saved(target, outcome, f"Not added: already stored as \"{near['content']}\".", {})
             if verdict == "correction" and not event:
                 changed = {**self._explicit_record.get()}
                 changed["metadata"] = {**changed.get("metadata", {}), "previous_content":near["content"]}
                 token = self._explicit_record.set(changed)
                 try:
+                    if near_target != target:  # the old value sits under the other target: drop it, add this one
+                        gone = {"action":"remove", "old_text":near["content"], "matched_entry":near["content"]}
+                        if self._apply(near_target, mutate, [gone], batch=False).get("success"):
+                            return self._apply(target, mutate, ops, batch=False)
+                        return self._apply(target, mutate, ops, batch=False)
                     replace = {"action":"replace", "old_text":near["content"], "matched_entry":near["content"], "content":content}
                     return self._apply(target, mutate, [replace], batch=False)
                 finally:

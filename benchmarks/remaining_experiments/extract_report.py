@@ -10,7 +10,7 @@ import harness as h
 from extraction_data import CONVERSATIONS
 from extract_bench import score
 
-ARMS = ('two', 'original', 'two+review', 'original+review')
+ARMS = ('two', 'original', 'two+review', 'original+review', 'base', 'base+review', 'new')
 
 
 def load(path):
@@ -29,6 +29,8 @@ def pct(a, b):
 
 def main(path, records):
     rows = load(path)
+    global ARMS
+    ARMS = tuple(a for a in ARMS if any(r['arm'] == a for r in rows))
     by = {(r['arm'], r['conversation']): r for r in rows}
     conv_ids = sorted({r['conversation'] for r in rows})
     for r in rows:
