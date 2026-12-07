@@ -14,12 +14,17 @@ VERY_CLOSE = 0.12
 DUPLICATE_OVERLAP = 0.4
 CORRECTION_CLOSE = 0.25
 CORRECTION_NAMES_OLD = 0.45
+CONFLICT_DISTANCE = 0.6
 
 _STOP = set("""a an and are as at be been but by for from has have in is it its of on or our that the their them then
 this to was we were with you your user users their there who which will would not also""".split())
+# Words that carry the sentence's verb or manner, not its subject: swapping one for another ("written"/"implemented",
+# "prefers"/"likes") leaves the fact the same, while swapping a noun ("editor"/"terminal") changes it.
+_LIGHT = set("""prefers prefer likes like keep keeps over more than most wants want avoids avoid because skips skip always
+books flying when based lives live written implemented runs run happens uses use too only just really""".split())
 _NUMBER_WORDS = set("one two three four five six seven eight nine ten eleven twelve twenty thirty hundred".split())
 _CORRECTION = re.compile(
-    r"\b(now|supersed\w+|no longer(?! than)|migrat\w+|switch\w+|moved|moves?|changed?|changes|instead|replac\w+|left|actually|not strictly|"
+    r"\b(now|supersed\w+|no longer(?! than)|migrat\w+|switch\w+|moved|moves?|changed|change[sd]? (to|from)|instead|replac\w+|left|actually|not strictly|"
     r"grew|used to|formerly|previously|updated?|renamed|upgraded|downgraded|from \w+ to|rather than)\b", re.I)
 _EVENT_WORDS = re.compile(
     r"\b(fail\w*|timed? out|time-?outs?|cancel\w*|crash\w*|outage|broke\w*|stall\w*|blocked|rate.?limited|lost|delayed|"
@@ -34,6 +39,15 @@ _CAP = re.compile(r"(?<![.!?]\s)(?<!^)\b[A-Z][A-Za-z0-9+#.-]+\b")
 
 def words(text):
     return {w for w in re.findall(r"[a-z0-9]+", text.lower()) if w not in _STOP}
+
+
+def stem(word):
+    return word[:5] if len(word) > 5 else word.rstrip("s")
+
+
+def core(text):
+    """The content words that say what the fact is about, without verbs of manner, as rough stems."""
+    return {stem(w) for w in words(text) if w not in _LIGHT}
 
 
 def values(text):
@@ -69,13 +83,25 @@ def decide(stored, new, distance):
             return "correction"
         return "new"
     if distance > DUPLICATE_DISTANCE:
-        return "new"
-    shared = overlap(stored, new)
-    close_enough = shared >= DUPLICATE_OVERLAP or (distance <= VERY_CLOSE and containment(stored, new) >= 0.5)
+        return "conflict" if _same_slot_other_value(stored, new, old_values, new_values, distance) else "new"
+    a, b = core(stored), core(new)
+    shared = len(a & b) / len(a | b) if a | b else 0.0
+    shorter = len(a & b) / min(len(a), len(b)) if a and b else 0.0
+    left, right = a - b, b - a
+    if left and right:  # each has a subject word the other lacks ("mobile app" / "backend"): a different fact
+        return "conflict" if _same_slot_other_value(stored, new, old_values, new_values, distance) else "new"
+    close_enough = shared >= DUPLICATE_OVERLAP or (distance <= VERY_CLOSE and shorter >= 0.5)
     if not close_enough:
         return "new"
     compatible = old_values <= new_values or new_values <= old_values
     return "duplicate" if compatible else "conflict"
+
+
+def _same_slot_other_value(stored, new, old_values, new_values, distance):
+    """The same sentence about the same thing with a different number or name ("Standup is at 9:30" / "at 10:00")."""
+    differs = bool(old_values - new_values) and bool(new_values - old_values)
+    frame_old, frame_new = core(stored) - {stem(v) for v in old_values}, core(new) - {stem(v) for v in new_values}
+    return distance <= CONFLICT_DISTANCE and differs and bool(frame_old) and frame_old == frame_new
 
 
 def is_event(text):

@@ -50,7 +50,7 @@ def create(name, kind, sections=None):
         config = config.replace('memory:\n', 'memory:\n' + KINDS[kind], 1)
         plugin = home / 'plugins' / 'hermes-memd'
         plugin.mkdir(parents=True)
-        source = REPO / 'memd' / 'clients' / 'python'
+        source = Path(os.environ.get('PLUGIN_SOURCE', REPO / 'memd' / 'clients' / 'python'))
         for item in [*source.glob('*.py'), source / 'plugin.yaml']:
             shutil.copy2(item, plugin / item.name)
         (home / 'memd').mkdir(exist_ok=True)

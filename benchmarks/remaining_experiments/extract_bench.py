@@ -22,18 +22,21 @@ import harness as h
 from extraction_data import CONVERSATIONS
 
 HERE = Path(__file__).resolve().parent
-WORKER = HERE / 'extraction_worker.py'
+WORKER = HERE / os.environ.get('EXTRACT_WORKER', 'extraction_worker.py')
 NAMES = {'two': 'rxextmemd', 'original': 'rxextorig', 'none': 'rxextnone', 'two+review': 'rxextmemr',
-         'original+review': 'rxextorir', 'base': 'rxextbase', 'base+review': 'rxextbasr', 'new': 'rxextnew'}
+         'original+review': 'rxextorir', 'base': 'rxextbase', 'base+review': 'rxextbasr', 'new': 'rxextnew',
+         'checks': 'rxextchk', 'selective': 'rxextsel'}
 KINDS = {'two': 'two', 'original': 'original', 'none': 'original', 'two+review': 'two', 'original+review': 'original',
-         'base': 'two', 'base+review': 'two', 'new': 'two'}
+         'base': 'two', 'base+review': 'two', 'new': 'two', 'checks': 'two', 'selective': 'two'}
 # "+review": the background review is made to fire every 3 messages without a memory save instead of every 10.
 # base = the code before the write checks and the selective review (git worktree BASE_REPO, its own plugin, checks off);
 # new = this checkout with ``selective_review`` on and the review due every 3 messages.
 SECTIONS = {'none': {'memory': {'memory_enabled': False, 'user_profile_enabled': False}},
             'two+review': {'memory': {'nudge_interval': 3}}, 'original+review': {'memory': {'nudge_interval': 3}},
             'base+review': {'memory': {'nudge_interval': 3}},
-            'new': {'memory': {'nudge_interval': 3, 'selective_review': True}}}
+            'new': {'memory': {'nudge_interval': 3, 'selective_review': True}},
+            'checks': {'memory': {'nudge_interval': 3}},
+            'selective': {'memory': {'nudge_interval': 3, 'selective_review': True}}}
 BASE_REPO = Path('E:/AI_Project_Sem3/bench-tmp/base-repo')
 BASE_ARMS = ('base', 'base+review')
 STOP = set('the a an and or of to in on for is are was were be been it its that this with as at by from our we i my me'.split())
@@ -170,6 +173,14 @@ def old_plugin(name):
     (home / 'memd.json').write_text(json.dumps(config), encoding='utf-8')
 
 
+def checks_off(name):
+    """This checkout's plugin with only the write checks switched off in its settings."""
+    path = h.profile(name) / 'memd.json'
+    config = json.loads(path.read_text(encoding='utf-8'))
+    config['write_checks'] = False
+    path.write_text(json.dumps(config), encoding='utf-8')
+
+
 def wipe(name, kind):
     h.reset(name, kind)
     for pattern in ('review_queue.sqlite3*', 'learning'):
@@ -209,6 +220,8 @@ def run(conv_ids, arms):
             h.create(name, KINDS[arm], SECTIONS.get(arm))
             if arm in BASE_ARMS:
                 old_plugin(name)
+            if arm == 'selective':
+                checks_off(name)
     try:
         for conv_id in conv_ids:
             conv = CONVERSATIONS[conv_id]

@@ -880,6 +880,68 @@ Both stayed small and neither stored the chatter. The new arm kept the standing 
 events (they leave the system prompt), at the price of two more records. With one run per arm, and only one stale value and one
 redundant record separating them, this is consistent with the checks helping but does not prove it.
 
+## 30. Where the extra tokens came from, ablation, false merges and a new procedure (7 December)
+
+**The 59.7% regression (section 28) was run-to-run variation, not the new code.** Traced re-run of conversations D-F
+(`extraction_trace_worker.py`, `ablation_report.py`, one repeat per arm; a second repeat was cut short and is not used):
+
+| Per conversation, mean of 3 | memory off | base+review | write checks only | selective review only | both (new) |
+|---|---|---|---|---|---|
+| Main model calls | 18.3 | 27.0 | 28.7 | 27.3 | 27.0 |
+| Rounds that called a memory tool | 0 | 8.7 | 10.3 | 9.0 | 8.7 |
+| Review tokens | 0 | 41,686 | 27,408 | 39,618 | 22,885 |
+| Extra tokens over memory off | | +120,451 | +119,266 | +124,700 | **+106,172** |
+
+- The extra model calls equal the memory-tool rounds (8.7 for 8.7). The model's own saves are the whole difference;
+  write-check replies appeared 0-2 times per conversation, so they do not trigger retries.
+- Extra main-loop tokens split into about 61-73k on turns with a memory call (about 7k per extra call, since each call
+  re-reads the chat) and about 18-19.6k on other turns (a larger prompt). The new arm's prompt costs about 1.6k more per
+  conversation than base+review (longer tool text, stored entries).
+- In section 28's run the new arm made 90 calls against 76 for base+review; that is how often the model chose to save,
+  and it differs between identical-code runs. The ablation does not isolate a single cause of review tokens: checks only
+  (27k) and both (23k) were lower than base (42k), selective only (40k) was not. One repeat each.
+- Quality on the same runs: recall 25/26 (base) against 26/26 (the other three); redundant records 2 against 0-1;
+  corrections done 0/3 (base), 1/3 (checks), 2/3 (selective), 2/3 (new); placement 15/22 (base), 22/23, 19/23, 21/23.
+  Single runs, small counts.
+
+**False merges and contradictions** (`false_merge_eval.py`, real embedding model, no chat model). The committed rule
+falsely merged 5 of 30 pairs that shared a sentence shape but were different facts (for example "The mobile app is
+written in Kotlin" and "The backend is written in Kotlin"; distance 0.256). The embedding cannot separate these from
+rewordings, so the rule now also requires that the two texts do not each carry a subject word the other lacks, and
+flags a same-slot different-value pair ("Standup is at 9:30"/"at 10:00") as a conflict even when the texts are far apart.
+Tuned on the first 30+20+12 pairs, then tested on 48 pairs written afterwards (`false_merge_eval.py held-out`):
+
+| Held-out, 48 pairs | Result |
+|---|---|
+| Different facts wrongly merged or replaced | 0/25 (2 got a harmless conflict warning) |
+| Reworded repeats caught | 6/9 (the rest are stored twice) |
+| Corrections replaced | 6/6 |
+| Contradictions without a change word flagged | 6/8 |
+
+Cost: the repeat catch rate on the tuning set fell from about 16/20 to 15/20. This rule change was checked only
+offline and by two small tests (`memd/tests/test_write_checks_rule.py`); it was **not** run through the model benchmarks.
+
+**Learning on a completely new procedure** (`learning_new.py`; release announcement lines with a hidden rule never used
+during development; 11 failure-then-correction pairs, no rule stated; 12 held-out requests twice):
+
+| | Prime off | Prime on |
+|---|---|---|
+| Held-out lines in exactly the right format | 0/24 | 15/24 |
+| Customer-visible changes | 0/6 | 6/6 |
+| Internal changes | 0/6 | 6/6 |
+| Breaking changes / breaking and customer-visible | 0/12 | 3/12 |
+| Unrelated questions answered | 4/4 | 4/4 |
+| Tokens per held-out request | 4,467 | 4,870 (+9%) |
+
+In all 9 misses with Prime on, the model recognised the breaking-change format: 8 asked for the migration date,
+which the request does not contain, and 1 wrote a placeholder date. That is arguably right, but it counts as a failure under the strict check. Full
+cost of learning: 11 correction turns 49.4k tokens, the review 8.6k tokens (6 calls), plus 9% on later requests.
+A request class that is answered right saves about one failure-plus-correction (about 9.0k tokens against 4.9k), so
+the teaching cost of about 58k is repaid after roughly 14 right answers. One run; the earlier Prime procedures are in
+sections 22-24.
+
+Not done: a second ablation repeat, and the repeat of the final comparison against original Hermes (section 26).
+
 ## What can and cannot be claimed
 
 Supported by these tests:
@@ -909,6 +971,6 @@ Later scripts: `retrieval_eval.py` (sections 8-9; needs the quantized models), `
 
 Scripts are in this folder: `local_measure.py` (sections 1-3, no model calls), `ram_agents.py run 3 1,5,10,20`
 (section 3b, no tokens), `save_stress.py 20 5` (add `10000` for the large store), `save_large.py after`, `recall_scale.py` (after `local_measure.py scale`), `subagents.py`,
-`subagents_followup.py`, `long_chat.py`, `multi_session.py base,new` (section 29), `similarity_eval.py` (section 28), `learning.py run`, `heldout.py`, with shared helpers in `harness.py`.
+`subagents_followup.py`, `long_chat.py`, `multi_session.py base,new` (section 29), `ablation_report.py`, `false_merge_eval.py [held-out]`, `learning_new.py run` (section 30), `similarity_eval.py` (section 28), `learning.py run`, `heldout.py`, with shared helpers in `harness.py`.
 Local results: `results/`. Raw model rows: `E:\AI_Project_Sem3\bench-tmp\remaining\`.
 The model tests used about 5.1 million tokens, mostly cached, including the excluded learning run.

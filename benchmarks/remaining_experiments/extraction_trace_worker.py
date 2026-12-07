@@ -1,0 +1,78 @@
+"""Same as extraction_worker.py, and records per turn the model calls, tokens and each memory tool call with its result.
+
+One long-lived agent session, like an interactive one, for the extraction benchmark. Run with the installed
+Hermes environment by ``extract_bench.py``; it imports nothing from this folder.
+
+usage: python -I extraction_worker.py HOME REPO TURNS_JSON_FILE
+
+The messages are sent one at a time. After each, the worker waits until the profile's review queue is empty, as a
+person reading a reply would leave the background review time to run. A review a new message would pre-empt
+would otherwise never finish.
+"""
+import json
+import os
+import sqlite3
+import sys
+import time
+from pathlib import Path
+
+
+def unfinished(home):
+    path = Path(home) / 'review_queue.sqlite3'
+    if not path.is_file():
+        return 0
+    try:
+        with sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True, timeout=5) as db:
+            return db.execute("SELECT count(*) FROM review_jobs WHERE status NOT IN ('completed','permanently-failed')"
+                              ).fetchone()[0]
+    except sqlite3.Error:
+        return 0
+
+
+def wait_idle(home, seconds):
+    end = time.time() + seconds
+    waited = 0.0
+    while time.time() < end and unfinished(home):
+        time.sleep(2)
+        waited += 2
+    return waited
+
+
+def main(home, repo, turns_file):
+    os.environ['HERMES_HOME'] = home
+    sys.path.insert(0, repo)
+    import hermes_bootstrap  # noqa: F401
+    from cli import HermesCLI, _configure_quiet_agent
+    turns = json.loads(Path(turns_file).read_text(encoding='utf-8'))
+    cli = HermesCLI(toolsets=['memory', 'session_search'])
+    assert cli._ensure_runtime_credentials(), 'no credentials'
+    assert cli._init_agent(), 'agent init failed'
+    _configure_quiet_agent(cli.agent)
+    history, rows = [], []
+    for number, message in enumerate(turns, 1):
+        before = len(history)
+        counters = [cli.agent.session_api_calls, cli.agent.session_input_tokens, cli.agent.session_cache_read_tokens,
+                    cli.agent.session_output_tokens]
+        result = cli.agent.run_conversation(message, conversation_history=history)
+        history = result.get('messages', history)
+        calls = [call['function']['name'] for entry in history[before:] if entry.get('role') == 'assistant'
+                 for call in entry.get('tool_calls') or []]
+        after = [cli.agent.session_api_calls, cli.agent.session_input_tokens, cli.agent.session_cache_read_tokens,
+                 cli.agent.session_output_tokens]
+        results = {entry.get('tool_call_id'): str(entry.get('content'))[:400] for entry in history[before:]
+                   if entry.get('role') == 'tool'}
+        steps = [{'calls': [(call['function']['name'], call['function']['arguments'][:300], results.get(call['id'], ''))
+                            for call in entry.get('tool_calls') or []]}
+                 for entry in history[before:] if entry.get('role') == 'assistant']
+        rows.append({'turn': number, 'answer': str(result.get('final_response'))[:300], 'tool_calls': calls,
+                     'api_calls': after[0] - counters[0], 'uncached': after[1] - counters[1],
+                     'cached': after[2] - counters[2], 'output': after[3] - counters[3], 'steps': steps,
+                     'review_waited_s': wait_idle(home, 300)})
+    rows[-1]['final_review_wait_s'] = wait_idle(home, 600)
+    rows[-1]['unfinished_reviews'] = unfinished(home)
+    sys.__stdout__.write('@@' + json.dumps({'turns': rows, 'session_id': cli.agent.session_id}) + '\n')
+    sys.__stdout__.flush()
+
+
+if __name__ == '__main__':
+    main(*sys.argv[1:4])
