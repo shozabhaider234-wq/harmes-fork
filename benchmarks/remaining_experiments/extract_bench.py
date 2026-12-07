@@ -20,17 +20,35 @@ from pathlib import Path
 
 import harness as h
 from extraction_data import CONVERSATIONS
+from extraction_heldout import HELD
+
+CONVERSATIONS.update(HELD)
 
 HERE = Path(__file__).resolve().parent
 WORKER = HERE / os.environ.get('EXTRACT_WORKER', 'extraction_worker.py')
 NAMES = {'two': 'rxextmemd', 'original': 'rxextorig', 'none': 'rxextnone', 'two+review': 'rxextmemr',
          'original+review': 'rxextorir', 'base': 'rxextbase', 'base+review': 'rxextbasr', 'new': 'rxextnew',
-         'checks': 'rxextchk', 'selective': 'rxextsel', 'cur': 'rxextcur', 'bg1': 'rxextbg1', 'bg5': 'rxextbg5', 'bg3': 'rxextbg3', 'bg8': 'rxextbg8'}
+         'checks': 'rxextchk', 'selective': 'rxextsel', 'cur': 'rxextcur', 'bg1': 'rxextbg1', 'bg5': 'rxextbg5', 'bg3': 'rxextbg3', 'bg8': 'rxextbg8',
+         'A': 'rxcmpa', 'B': 'rxcmpb', 'C': 'rxcmpc', 'D': 'rxcmpd', 'N': 'rxcmpn'}
 KINDS = {'two': 'two', 'original': 'original', 'none': 'original', 'two+review': 'two', 'original+review': 'original',
-         'base': 'two', 'base+review': 'two', 'new': 'two', 'checks': 'two', 'selective': 'two', 'cur': 'two', 'bg1': 'two', 'bg5': 'two', 'bg3': 'two', 'bg8': 'two'}
+         'base': 'two', 'base+review': 'two', 'new': 'two', 'checks': 'two', 'selective': 'two', 'cur': 'two', 'bg1': 'two', 'bg5': 'two', 'bg3': 'two', 'bg8': 'two',
+         'A': 'original', 'B': 'two', 'C': 'two', 'D': 'two', 'N': 'original'}
 # "+review": the background review is made to fire every 3 messages without a memory save instead of every 10.
 # base = the code before the write checks and the selective review (git worktree BASE_REPO, its own plugin, checks off);
 # new = this checkout with ``selective_review`` on and the review due every 3 messages.
+# Four-way comparison (section 33): the same model (GPT-6 Luna through the Codex provider), no procedural learning.
+CODEX = {'model': {'provider': 'openai-codex', 'default': 'gpt-6-luna', 'base_url': 'https://chatgpt.com/backend-api/codex'}}
+NO_LEARNING = {'learning': {'provider': 'none'}}
+WT = Path('E:/AI_Project_Sem3/bench-tmp')
+# arm -> the checkout the agent and its plugin run from (A: upstream f42f579cf8, B: 95dfeb585a, C: a5c2ba9ef0, D: this one)
+ARM_REPO = {'A': WT / 'wt-orig', 'B': WT / 'wt-arm-b', 'C': WT / 'wt-arm-c'}
+COMPARE = {
+    'A': {**CODEX},
+    'B': {**CODEX, **NO_LEARNING, 'memory': {'nudge_interval': 3, 'selective_review': True}},
+    'C': {**CODEX, **NO_LEARNING, 'memory': {'nudge_interval': 5, 'selective_review': True, 'save_mode': 'background'}},
+    'D': {**CODEX, **NO_LEARNING, 'memory': {'nudge_interval': 5, 'selective_review': True, 'save_mode': 'background'}},
+    'N': {**CODEX, 'memory': {'memory_enabled': False, 'user_profile_enabled': False}},
+}
 SECTIONS = {'none': {'memory': {'memory_enabled': False, 'user_profile_enabled': False}},
             'two+review': {'memory': {'nudge_interval': 3}}, 'original+review': {'memory': {'nudge_interval': 3}},
             'base+review': {'memory': {'nudge_interval': 3}},
@@ -40,6 +58,7 @@ SECTIONS = {'none': {'memory': {'memory_enabled': False, 'user_profile_enabled':
             'bg3': {'memory': {'nudge_interval': 3, 'selective_review': True, 'save_mode': 'background'}},
             'bg8': {'memory': {'nudge_interval': 8, 'selective_review': True, 'save_mode': 'background'}},
             'bg5': {'memory': {'nudge_interval': 5, 'selective_review': True, 'save_mode': 'background'}},
+            **COMPARE,
             'checks': {'memory': {'nudge_interval': 3}},
             'selective': {'memory': {'nudge_interval': 3, 'selective_review': True}}}
 BASE_REPO = Path('E:/AI_Project_Sem3/bench-tmp/base-repo')
@@ -104,6 +123,62 @@ def clusters(records, threshold=0.6):
     return list(groups.values())
 
 
+def one_per_record(golds, matches):
+    """``{record index: gold id}``: as many gold facts as possible when a record may be credited with only one."""
+    owner = {}
+
+    def assign(gold, seen):
+        for i in matches[gold]:
+            if i not in seen:
+                seen.add(i)
+                if i not in owner or assign(owner[i], seen):
+                    owner[i] = gold
+                    return True
+        return False
+
+    for gold in golds:
+        assign(gold, set())
+    return owner
+
+
+def classify(conv, records):
+    """One class per record, the first that applies: ``irrelevant`` (should not have been kept), ``stale`` (an outdated
+    value stated as current), ``copy`` (near-identical to an earlier record), ``useful`` (credited with a gold fact, or
+    a reasonable extra), ``repeat`` (states only facts other records are credited with) or ``irrelevant`` (nothing
+    expected). Returns the classes, the records that bundle several facts, and the facts credited one per record."""
+    def matched(gold, i):
+        return all(re.search(p, records[i]['content'], re.I) for p in gold.match)
+
+    def any_of(patterns, i):
+        return any(re.search(p, records[i]['content'], re.I) for p in patterns)
+
+    facts = [g for g in conv.gold if not g.context]
+    classes = [None] * len(records)
+    for group in clusters(records):
+        for i in sorted(group)[1:]:
+            classes[i] = 'copy'
+    for i, record in enumerate(records):
+        if any_of(conv.avoid, i):
+            classes[i] = 'irrelevant'
+        elif any(g.stale and re.search(g.stale, record['content'], re.I)
+                 and not re.search(g.history or r'$^', record['content'], re.I) for g in conv.gold):
+            classes[i] = 'stale'
+    usable = [i for i in range(len(records)) if classes[i] is None]
+    owner = one_per_record([g.id for g in facts], {g.id: [i for i in usable if matched(g, i)] for g in facts})
+    topics = [g for g in conv.gold if g.context and any(matched(g, i) for i in usable)]
+    for i in usable:
+        if i in owner or any_of(conv.allowed, i):
+            classes[i] = 'useful'
+        elif any(matched(g, i) for g in facts):
+            classes[i] = 'repeat'
+        elif any(matched(g, i) for g in topics):
+            classes[i] = 'useful'
+        else:
+            classes[i] = 'irrelevant'
+    bundles = [i for i in range(len(records)) if sum(matched(g, i) for g in facts) > 1]
+    return classes, bundles, len(owner) + len(topics)
+
+
 def score(conv, records):
     total = len(records)
     per_gold, claimed = {}, set()
@@ -121,12 +196,15 @@ def score(conv, records):
     allowed = [r for r in records if id(r) not in claimed and any(re.search(p, r['content'], re.I) for p in conv.allowed)]
     polluted = [r for r in records if any(re.search(p, r['content'], re.I) for p in conv.avoid)]
     unmatched = [r for r in records if id(r) not in claimed and r not in allowed and r not in polluted]
-    redundant = total - len(clusters(records))
+    classes, bundles, distinct = classify(conv, records)
     updates = [g for g in conv.gold if g.stale]
     found_gold = [g for g in conv.gold if per_gold[g.id]['found']]
     return {
         'records': total, 'gold': len(conv.gold), 'recalled': len(found_gold),
-        'useful_records': len(claimed) + len(allowed),
+        'recalled_distinct': distinct, 'useful_records': classes.count('useful'),
+        'bundles': len(bundles), 'copies': classes.count('copy'), 'repeats': classes.count('repeat'),
+        'stale_records': classes.count('stale'), 'irrelevant': classes.count('irrelevant'),
+        'chars': sum(len(r['content']) for r in records),
         'target_checked': sum(1 for g in found_gold if g.target),
         'target_right': sum(1 for g in found_gold if g.target and per_gold[g.id]['target_ok']),
         'kind_checked': len(found_gold), 'kind_right': sum(per_gold[g.id]['kind_ok'] for g in found_gold),
@@ -134,7 +212,7 @@ def score(conv, records):
         'episodic_right': sum(1 for g in found_gold if g.kind == 'episodic' and per_gold[g.id]['kind_ok']),
         'updates': len(updates),
         'updates_right': sum(1 for g in updates if per_gold[g.id]['found'] and not per_gold[g.id]['stale_left']),
-        'redundant': redundant, 'polluted': len(polluted),
+        'redundant': classes.count('copy') + classes.count('repeat'), 'polluted': len(polluted),
         'polluted_texts': [r['content'] for r in polluted], 'unmatched_texts': [r['content'] for r in unmatched],
         'per_gold': per_gold,
     }
@@ -222,6 +300,10 @@ def run(conv_ids, arms):
     for arm in arms:
         name = NAMES[arm]
         if not h.profile(name).exists():
+            if arm in ARM_REPO:
+                os.environ['PLUGIN_SOURCE'] = str(ARM_REPO[arm] / 'memd' / 'clients' / 'python')
+            else:
+                os.environ.pop('PLUGIN_SOURCE', None)
             h.create(name, KINDS[arm], SECTIONS.get(arm))
             if arm in BASE_ARMS:
                 old_plugin(name)
@@ -238,7 +320,7 @@ def run(conv_ids, arms):
                 started = time.time()
                 for attempt in (1, 2):
                     try:
-                        session = converse(name, conv, BASE_REPO if arm in BASE_ARMS else h.REPO)
+                        session = converse(name, conv, BASE_REPO if arm in BASE_ARMS else ARM_REPO.get(arm, h.REPO))
                         break
                     except Exception as error:  # a rate limit or a standby: start the conversation again
                         print('conversation failed', arm, conv_id, attempt, str(error)[-400:].replace('\n', ' '), flush=True)

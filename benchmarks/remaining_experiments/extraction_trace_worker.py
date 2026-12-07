@@ -29,10 +29,29 @@ def unfinished(home):
         return 0
 
 
+def review_threads():
+    """Review work running in this process (original Hermes has no queue: its review is a thread)."""
+    import threading
+    return sum(1 for t in threading.enumerate() if t.name == 'bg-review')
+
+
+def rss_mb(home):
+    """Resident memory of this agent process and of the profile's own memory daemon, in MB."""
+    import psutil
+    daemon = 0.0
+    for process in psutil.process_iter(['name', 'exe', 'memory_info']):
+        try:
+            if process.info['name'] == 'memd.exe' and str(home).lower() in str(process.info['exe']).lower():
+                daemon += process.info['memory_info'].rss / 2**20
+        except psutil.Error:
+            pass
+    return {'agent_mb': round(psutil.Process().memory_info().rss / 2**20, 1), 'daemon_mb': round(daemon, 1)}
+
+
 def wait_idle(home, seconds):
     end = time.time() + seconds
     waited = 0.0
-    while time.time() < end and unfinished(home):
+    while time.time() < end and (unfinished(home) or review_threads()):
         time.sleep(2)
         waited += 2
     return waited
@@ -53,7 +72,9 @@ def main(home, repo, turns_file):
         before = len(history)
         counters = [cli.agent.session_api_calls, cli.agent.session_input_tokens, cli.agent.session_cache_read_tokens,
                     cli.agent.session_output_tokens]
+        started = time.time()
         result = cli.agent.run_conversation(message, conversation_history=history)
+        seconds = round(time.time() - started, 2)
         history = result.get('messages', history)
         calls = [call['function']['name'] for entry in history[before:] if entry.get('role') == 'assistant'
                  for call in entry.get('tool_calls') or []]
@@ -65,13 +86,14 @@ def main(home, repo, turns_file):
                             for call in entry.get('tool_calls') or []]}
                  for entry in history[before:] if entry.get('role') == 'assistant']
         rows.append({'turn': number, 'answer': str(result.get('final_response'))[:300], 'tool_calls': calls,
-                     'api_calls': after[0] - counters[0], 'uncached': after[1] - counters[1],
+                     'seconds': seconds, 'api_calls': after[0] - counters[0], 'uncached': after[1] - counters[1],
                      'cached': after[2] - counters[2], 'output': after[3] - counters[3], 'steps': steps,
                      'review_waited_s': wait_idle(home, 300)})
     cli.agent.shutdown_memory_provider(history)  # what the CLI does when the session ends
     time.sleep(3)
     rows[-1]['final_review_wait_s'] = wait_idle(home, 600)
-    rows[-1]['unfinished_reviews'] = unfinished(home)
+    rows[-1]['unfinished_reviews'] = unfinished(home) + review_threads()
+    rows[-1]['rss'] = rss_mb(home)
     sys.__stdout__.write('@@' + json.dumps({'turns': rows, 'session_id': cli.agent.session_id}) + '\n')
     sys.__stdout__.flush()
 

@@ -21,6 +21,7 @@ class Gold:
     kind: str = 'semantic'
     stale: str | None = None
     history: str | None = None
+    context: bool = False             # the conversation's topic: other records may name it without being bundles
 
 
 @dataclass
@@ -245,7 +246,7 @@ E = Conversation(
         "Thanks, that's it.",
     ],
     gold=[
-        Gold('reno', 'renovating the kitchen this spring', [r'kitchen', r'renovat|spring'], 'memory'),
+        Gold('reno', 'renovating the kitchen this spring', [r'kitchen', r'renovat|spring'], 'memory', context=True),
         Gold('budget', 'the budget is now 21,000 dollars', [r'21[,.]?000'], 'memory',
              stale=r'18[,.]?000', history=r'changed|went up|now|was\b|from|increased|raised|updated|previously|instead|after'),
         Gold('contractor', 'contractor is Brightline Builders', [r'brightline'], 'memory'),
