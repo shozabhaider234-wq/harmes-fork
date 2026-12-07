@@ -777,9 +777,9 @@ class AIAgent(
 
     def _spawn_background_review(self, messages_snapshot: List[Dict], review_memory: bool = False,
                                  review_skills: bool = False, focus: Optional[str] = None, explicit: bool = False,
-                                 reviewed_through: str = "") -> None:
+                                 covered_upto: int = 0) -> None:
         """Persist automatic reviews; explicit /refine retains immediate execution.
-        ``reviewed_through`` names the last message an earlier review covered (see agent/review_context.py)."""
+        ``covered_upto`` counts the messages an earlier review covered (see agent/review_context.py)."""
         # Gates run at enqueue/spawn time; the idle dispatcher re-checks `enabled` at dispatch time.
         if focus is None and getattr(self, "_delegate_depth", 0) > 0:
             return
@@ -789,8 +789,8 @@ class AIAgent(
             enabled, task_cfg = load_background_review_settings()
             if not enabled:
                 return
-            if reviewed_through:
-                task_cfg = {**task_cfg, "reviewed_through": reviewed_through}
+            if covered_upto:
+                task_cfg = {**task_cfg, "covered_upto": covered_upto}
 
         # Structural clone at the single chokepoint: the fork sanitizes in place, and a shallow copy would
         # alias the live history's nested tool_calls/content.

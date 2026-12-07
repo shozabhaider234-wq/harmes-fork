@@ -47,3 +47,23 @@ def test_checks_can_be_turned_off(runtime):  # noqa: F811
     assert store.add("memory", "The project uses PostgreSQL as its main datastore.")["success"]
     assert store.add("memory", "The project uses PostgreSQL as its primary datastore.")["success"]
     assert len(_stored(server, store)) == 2
+
+
+def test_a_correction_added_by_a_review_replaces_the_old_value_even_inside_a_batch(runtime):  # noqa: F811
+    """An unattended review may only add, so its adds (batched or not) must apply corrections themselves."""
+    from plugins.memory import load_memory_provider
+    from tools.memory_tool import load_on_disk_store, memory_tool
+    home, server, _ = runtime
+    load_memory_provider("hermes-memd").initialize("s", hermes_home=home)
+    store = load_on_disk_store()
+    assert store.add("memory", "The kitchen renovation budget is 18000 dollars.")["success"]
+    with store.write_context({"write_origin": "background_review", "review_operation_id": "receipt"}):
+        reply = memory_tool(target="memory", store=store, operations=[
+            {"action": "add", "content": "Fact: The kitchen renovation budget is now 21000 dollars, changed from 18000."},
+            {"action": "add", "content": "Event: The plumber did not show up on Monday."}])
+    assert '"success": true' in reply, reply
+    stored = _stored(server, store)
+    assert sorted(c for _, c in stored) == [
+        "The kitchen renovation budget is now 21000 dollars, changed from 18000.",
+        "The plumber did not show up on Monday."]
+    assert dict((c, k) for k, c in stored)["The plumber did not show up on Monday."] == "episodic"

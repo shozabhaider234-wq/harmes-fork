@@ -50,14 +50,23 @@ def stored_entries(agent):
     return found
 
 
-def addendum(agent, covered):
-    """Text appended to a memory review's prompt."""
+# An unattended review's replace/remove is only staged for approval (tools/memory_tool.py), so a correction asked for
+# that way is never applied. The store merges a corrected value that arrives as an add.
+_UNATTENDED_CHANGE = (
+    "if a message changes one of them, 'add' the new value as its own entry and name what it replaces (for example "
+    "'Fact: Standup is now at 10:00, changed from 9:30.'). Do not call replace or remove: in this review they are "
+    "not applied.")
+_ATTENDED_CHANGE = "if a message changes one of them, replace that entry instead of adding a second one."
+
+
+def addendum(agent, covered, attended=False):
+    """Text appended to a memory review's prompt. *attended*: the user asked for this review, so it may edit."""
     parts = []
     entries = stored_entries(agent)
     if entries:
         listing = "\n".join(f"  [{target}] {text}" for target, texts in entries.items() for text in texts)
-        parts.append("Already stored (do not save these again; if a message changes one of them, replace that entry "
-                     "instead of adding a second one):\n" + listing)
+        change = _ATTENDED_CHANGE if attended else _UNATTENDED_CHANGE
+        parts.append(f"Already stored (do not save these again; {change})\n" + listing)
     if covered:
         parts.append("An earlier review already covered the conversation up to the user message beginning "
                      f"\"{covered}\". Look for facts after it; touch earlier ones only if they are clearly not stored.")
@@ -78,5 +87,4 @@ def flush_pending_review(agent, messages):
     if not unsaved_statements(messages, watermark):
         return
     agent._review_watermark = len(messages)
-    agent._spawn_background_review(messages_snapshot=list(messages), review_memory=True,
-                                   reviewed_through=reviewed_through(messages, watermark))
+    agent._spawn_background_review(messages_snapshot=list(messages), review_memory=True, covered_upto=watermark)

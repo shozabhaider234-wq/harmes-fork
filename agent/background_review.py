@@ -1355,8 +1355,9 @@ def spawn_background_review_thread(
         )
 
     if review_memory and getattr(agent, "_selective_review", False) and not focus:
-        from agent.review_context import addendum
-        prompt = prompt + "\n\n" + addendum(agent, (task_cfg or {}).get("reviewed_through", ""))
+        from agent.review_context import addendum, reviewed_through
+        covered = reviewed_through(messages_snapshot, (task_cfg or {}).get("covered_upto", 0))
+        prompt = prompt + "\n\n" + addendum(agent, covered, attended=explicit)
 
     def _target() -> None:  # resolves _run_review_in_thread at call time (tests patch it)
         _run_review_in_thread(

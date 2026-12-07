@@ -128,7 +128,7 @@ class ReviewScheduler:
             str(agent.session_id), runtime_scope(agent, config), messages_snapshot,
             review_memory, review_skills, {"provider": _provider_identity(agent), "model": agent.model,
                 "review_provider": config.get("provider", "auto"), "review_model": config.get("model", ""),
-                "runtime_owner": self.owner},
+                "runtime_owner": self.owner, "covered_upto": config.get("covered_upto", 0)},
             config, scheduling_mode(config))
         self._ensure_thread()
         return job_id
@@ -260,7 +260,7 @@ class ReviewScheduler:
                 raise ValueError("Automatic reviews disabled in profile configuration")
             route = json.loads(job["route"])
             config = {**config, "provider": route.get("review_provider", "auto"),
-                      "model": route.get("review_model", "")}
+                      "model": route.get("review_model", ""), "covered_upto": route.get("covered_upto", 0)}
             parent = self._parent(profile, job)
             if job["mode"] == "idle":
                 from agent.review_idle_queue import review_targets_managed_local, _managed_server_idle

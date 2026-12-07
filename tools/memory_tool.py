@@ -215,7 +215,8 @@ def _background_delete_gate(store, action, operations, target="memory", content=
             "success": True, "staged": True, "proposal_staged": True, "pending_id": record["id"],
             "message": ("Background review may not delete memory entries unattended. The proposed "
                         f"{'batch' if operations is not None else action} was staged for your approval — "
-                        "review it with /memory pending (approve to apply, discard to drop)."),
+                        "review it with /memory pending (approve to apply, discard to drop). Nothing from this call is "
+                        "stored yet; 'add' is still available."),
         }, ensure_ascii=False)
     except Exception:
         logger.warning("Failed to stage background-review consolidation; denying", exc_info=True)

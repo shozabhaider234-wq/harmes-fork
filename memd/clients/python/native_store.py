@@ -187,6 +187,8 @@ class RustMemoryStore(MemoryStore):
         """Check a single new memory against the most similar stored one, then apply it (see ``write_checks``):
         a repeat is not stored again, a correction replaces what it corrects, a conflict is stored with a
         warning, and a dated incident is recorded as an event."""
+        if self.write_checks and batch and all(op["action"] == "add" and op.get("content") for op in ops):
+            return self._add_each(target, [op["content"] for op in ops])
         explicit = self._explicit_record.get()  # set by memd_memory remember (the review's route too)
         label = None
         if len(ops) == 1 and ops[0]["action"] == "add" and ops[0].get("content"):
@@ -247,6 +249,27 @@ class RustMemoryStore(MemoryStore):
         finally:
             for variable, token in reversed(tokens):
                 variable.reset(token)
+
+    def _add_each(self, target, contents):
+        """Adds sent together are checked one by one, as each may repeat or correct a stored entry. A review's
+        receipt is per entry, or the daemon would take the second entry for a replay of the first."""
+        provenance = self._provenance.get()
+        receipt = provenance.get("review_operation_id")
+        results = []
+        for index, content in enumerate(contents):
+            token = self._provenance.set({**provenance, "review_operation_id":f"{receipt}:{index}"} if receipt
+                                         else provenance)
+            try:
+                results.append(self.add(target, content))
+            finally:
+                self._provenance.reset(token)
+        failed = [r for r in results if not r.get("success")]
+        if failed:
+            saved = len(results) - len(failed)
+            return {**failed[0], "error":f"{failed[0].get('error', '')} {saved} of {len(results)} entries were saved."}
+        replaced = {i:r["replaced_entry"] for i, r in enumerate(results, 1) if r.get("replaced_entry")}
+        return {**results[-1], "message":f"Applied {len(results)} operation(s).",
+                **({"replaced_entries":replaced} if replaced else {})}
 
     def _apply(self, target, mutate, ops, *, batch=False):
         """Send the operations themselves: the daemon applies them atomically, so a save costs

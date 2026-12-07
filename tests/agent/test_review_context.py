@@ -41,7 +41,7 @@ def test_session_end_queues_one_review_for_trailing_statements_only_once():
     agent = _agent(_review_watermark=4)
     rc.flush_pending_review(agent, _chat())
     assert len(agent.spawned) == 1 and agent.spawned[0]["review_memory"]
-    assert agent.spawned[0]["reviewed_through"].startswith("Our lab cluster")
+    assert agent.spawned[0]["covered_upto"] == 4
     rc.flush_pending_review(agent, _chat())  # nothing new since: no second review
     assert len(agent.spawned) == 1
 
@@ -59,3 +59,18 @@ def test_the_automatic_review_prompt_carries_the_addendum_but_a_refine_focus_doe
     assert "Already stored" in prompt and "Event:" in prompt
     _, focused = spawn_background_review_thread(agent, _chat(), review_memory=True, focus="the seed", task_cfg={})
     assert "Already stored" not in focused
+
+
+def test_a_queued_review_keeps_what_was_covered_and_is_not_asked_to_replace(tmp_path):
+    """The durable queue carries how far earlier reviews got; its worker rebuilds the line from its snapshot."""
+    import json
+
+    from agent.background_review import spawn_background_review_thread
+    from agent.review_jobs import ReviewJobs
+    jobs = ReviewJobs(tmp_path)
+    job = jobs.enqueue("s", "scope", _chat(), True, False, {"covered_upto": 4}, {}, "idle")
+    covered_upto = json.loads(jobs.get(job, snapshot=True)["route"])["covered_upto"]
+    _, prompt = spawn_background_review_thread(_agent(), _chat(), review_memory=True,
+                                               task_cfg={"covered_upto": covered_upto})
+    assert "beginning \"Our lab cluster" in prompt
+    assert "Do not call replace or remove" in prompt

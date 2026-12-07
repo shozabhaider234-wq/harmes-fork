@@ -100,7 +100,8 @@ class ReviewJobs:
         key = digest.hexdigest()
         # Process identity permits live-runtime reuse without confusing a resumed session
         # with a job queued in this process. It is not a credential or part of deduplication.
-        route = json.dumps({**selectors, "runtime_owner": route.get("runtime_owner")}, sort_keys=True)
+        route = json.dumps({**selectors, "runtime_owner": route.get("runtime_owner"),
+                            "covered_upto": route.get("covered_upto", 0)}, sort_keys=True)
         now, job_id = self.now(), uuid.uuid4().hex
         with self.connect() as db:
             db.execute("""INSERT OR IGNORE INTO review_jobs
