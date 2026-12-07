@@ -77,6 +77,8 @@ def decide(stored, new, distance):
     """What *new* is next to the most similar stored text: ``"duplicate"`` (do not store it), ``"correction"``
     (it replaces *stored*), ``"conflict"`` (store it, but say it disagrees with *stored*) or ``"new"``."""
     old_values, new_values = values(stored), values(new)
+    if distance <= DUPLICATE_DISTANCE and is_enrichment(stored, new, old_values, new_values):
+        return "enrichment"
     if is_correction(new):
         names_old = bool(old_values & (words(new) | new_values))
         if (distance <= CORRECTION_CLOSE and containment(stored, new) >= 0.5) or                 (distance <= CORRECTION_NAMES_OLD and names_old and overlap(stored, new) >= 0.25):
@@ -97,11 +99,40 @@ def decide(stored, new, distance):
     return "duplicate" if compatible else "conflict"
 
 
+_NEGATION = re.compile(r"\b(not|no|never|n't|without|none|neither|nor|cannot|can't|don't|doesn't|isn't|aren't)\b", re.I)
+ENRICHMENT_EXTRA_WORDS = 2
+
+
+def is_enrichment(stored, new, old_values=None, new_values=None):
+    """The new text says everything the stored one says about the same thing, plus more ("Kenji is a PhD student" ->
+    "Kenji is a second-year PhD student in robotics"). Conservative: every content word and every value of the stored
+    text is kept, at least two new content words are added, the new text is not worded as a change, and it does not
+    introduce a negation the stored text lacks. Anything else is left to the other rules."""
+    old_values = values(stored) if old_values is None else old_values
+    new_values = values(new) if new_values is None else new_values
+    if is_correction(new) or not old_values <= new_values:
+        return False
+    a, b = core(stored), core(new)
+    if not a or not a < b or len(b - a) < ENRICHMENT_EXTRA_WORDS or len(a) < 2:
+        return False
+    return bool(_NEGATION.search(new)) == bool(_NEGATION.search(stored))
+
+
 def _same_slot_other_value(stored, new, old_values, new_values, distance):
     """The same sentence about the same thing with a different number or name ("Standup is at 9:30" / "at 10:00")."""
     differs = bool(old_values - new_values) and bool(new_values - old_values)
     frame_old, frame_new = core(stored) - {stem(v) for v in old_values}, core(new) - {stem(v) for v in new_values}
     return distance <= CONFLICT_DISTANCE and differs and bool(frame_old) and frame_old == frame_new
+
+
+_CLASS_MARKER = re.compile(r"^\s*(fact|event)\s*:\s*", re.I)
+
+
+def split_class(text):
+    """``(label, text)``: the class a reviewer wrote at the start of an entry ("Event: On 2 December the deploy failed
+    ...", "Fact: ..."), which is stated, not guessed, and the entry without it. ``label`` is ``None`` without a marker."""
+    found = _CLASS_MARKER.match(text)
+    return (found.group(1).lower(), text[found.end():]) if found else (None, text)
 
 
 def is_event(text):

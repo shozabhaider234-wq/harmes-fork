@@ -188,12 +188,19 @@ class RustMemoryStore(MemoryStore):
         a repeat is not stored again, a correction replaces what it corrects, a conflict is stored with a
         warning, and a dated incident is recorded as an event."""
         explicit = self._explicit_record.get()  # set by memd_memory remember (the review's route too)
+        label = None
+        if len(ops) == 1 and ops[0]["action"] == "add" and ops[0].get("content"):
+            label, text = write_checks.split_class(ops[0]["content"])
+            if label and text.strip():
+                ops = [{**ops[0], "content":text.strip()}]
+            else:
+                label = None
         if not (self.write_checks and explicit.get("kind") != "episodic" and not batch and len(ops) == 1
                 and ops[0]["action"] == "add" and ops[0].get("content")):
             return self._apply(target, mutate, ops, batch=batch)
         content = ops[0]["content"]
         event = (self._working_kind.get() == "semantic" and not explicit.get("kind")
-                 and write_checks.is_event(content))
+                 and (label == "event" or (label is None and write_checks.is_event(content))))
         tokens = []
         if event:
             tokens = [(self._working_kind, self._working_kind.set("episodic")),
@@ -219,7 +226,7 @@ class RustMemoryStore(MemoryStore):
                 if self._written.get() is not None:
                     self._written.get().append(near["id"])
                 return self._saved(target, outcome, f"Not added: already stored as \"{near['content']}\".", {})
-            if verdict == "correction" and not event:
+            if verdict in ("correction", "enrichment") and not event:
                 changed = {**self._explicit_record.get()}
                 changed["metadata"] = {**changed.get("metadata", {}), "previous_content":near["content"]}
                 token = self._explicit_record.set(changed)

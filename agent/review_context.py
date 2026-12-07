@@ -7,10 +7,15 @@ entries and names the last message an earlier review covered.
 _PER_TARGET = 30
 _ENTRY_CHARS = 220
 
-_INCIDENTS = (
-    "State a past incident (something that failed, crashed, was rejected or cancelled on a particular day) as one "
-    "sentence with its time and cause, for example 'On 2 December the deploy failed because of an expired "
-    "certificate.' Do not rewrite it as a standing rule."
+_CLASSES = (
+    "Start every entry you save with its class. 'Fact:' is standing knowledge that stays true until changed (a "
+    "preference, a convention, a configuration, a person's role). 'Event:' is something that happened on a particular "
+    "day (an incident, a failure, a decision taken, a rejection), written as one sentence with its time and cause, for "
+    "example 'Event: On 2 December the deploy failed because of an expired certificate.' Never turn an event into a "
+    "standing rule or a rule into an event. "
+    "Placement: the user's own role, employer, location, schedule, habits, health, family and how they like you to "
+    "answer go to target='user'. Other people, projects, systems, teams, tools and decisions go to target='memory', "
+    "even when the user mentioned them about themselves in passing (for example 'my team uses Postgres')."
 )
 
 
@@ -56,7 +61,7 @@ def addendum(agent, covered):
     if covered:
         parts.append("An earlier review already covered the conversation up to the user message beginning "
                      f"\"{covered}\". Look for facts after it; touch earlier ones only if they are clearly not stored.")
-    parts.append(_INCIDENTS)
+    parts.append(_CLASSES)
     return "\n\n".join(parts)
 
 
