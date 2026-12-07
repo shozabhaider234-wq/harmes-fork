@@ -68,6 +68,8 @@ def main(home, repo, turns_file):
                      'api_calls': after[0] - counters[0], 'uncached': after[1] - counters[1],
                      'cached': after[2] - counters[2], 'output': after[3] - counters[3], 'steps': steps,
                      'review_waited_s': wait_idle(home, 300)})
+    cli.agent.shutdown_memory_provider(history)  # what the CLI does when the session ends
+    time.sleep(3)
     rows[-1]['final_review_wait_s'] = wait_idle(home, 600)
     rows[-1]['unfinished_reviews'] = unfinished(home)
     sys.__stdout__.write('@@' + json.dumps({'turns': rows, 'session_id': cli.agent.session_id}) + '\n')

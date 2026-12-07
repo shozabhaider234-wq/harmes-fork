@@ -760,10 +760,13 @@ def finalize_turn(
         interrupted=interrupted, messages=messages,
     )
 
+    _covered = ""
     if _should_review_memory and getattr(agent, "_selective_review", False):
         from agent.review_selector import unsaved_statements
         _watermark = getattr(agent, "_review_watermark", 0)
         _should_review_memory = bool(unsaved_statements(messages, _watermark))
+        from agent.review_context import reviewed_through
+        _covered = reviewed_through(messages, _watermark)
         agent._review_watermark = len(messages)
 
     # Background memory/skill review runs AFTER delivery so it never competes with the
@@ -779,7 +782,7 @@ def finalize_turn(
         with suppress(Exception):
             agent._spawn_background_review(
                 messages_snapshot=list(messages), review_memory=_should_review_memory,
-                review_skills=_should_review_skills,
+                review_skills=_should_review_skills, reviewed_through=_covered,
             )
 
     # Memory provider on_session_end()/shutdown_all() are NOT called here:

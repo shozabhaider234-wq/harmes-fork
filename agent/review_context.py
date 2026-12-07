@@ -1,0 +1,77 @@
+"""What a memory review is told besides the conversation: what is already stored, and where the last review stopped.
+
+The review fork replays the whole conversation, but its own earlier writes never reach that conversation, so a later
+review would extract the same facts again. With ``memory.selective_review`` on, its prompt also lists the stored
+entries and names the last message an earlier review covered.
+"""
+_PER_TARGET = 30
+_ENTRY_CHARS = 220
+
+_INCIDENTS = (
+    "State a past incident (something that failed, crashed, was rejected or cancelled on a particular day) as one "
+    "sentence with its time and cause, for example 'On 2 December the deploy failed because of an expired "
+    "certificate.' Do not rewrite it as a standing rule."
+)
+
+
+def reviewed_through(messages, watermark):
+    """Text of the last user message an earlier review already covered, or ``""``."""
+    for message in reversed(list(messages)[:watermark]):
+        if message.get("role") == "user":
+            content = message.get("content")
+            if isinstance(content, list):
+                content = " ".join(p.get("text", "") for p in content if isinstance(p, dict))
+            return " ".join(str(content or "").split())[:100]
+    return ""
+
+
+def stored_entries(agent):
+    """``{target: [text, ...]}`` for the stores the review may write; empty when the store cannot list itself."""
+    store = getattr(agent, "_memory_store", None)
+    export = getattr(store, "export_entries", None)
+    if export is None:
+        return {}
+    found = {}
+    for target, enabled in (("memory", getattr(agent, "_memory_enabled", True)),
+                            ("user", getattr(agent, "_user_profile_enabled", True))):
+        if not enabled:
+            continue
+        try:
+            entries = export(target)
+        except Exception:
+            continue
+        if entries:
+            found[target] = [" ".join(str(e).split())[:_ENTRY_CHARS] for e in entries[-_PER_TARGET:]]
+    return found
+
+
+def addendum(agent, covered):
+    """Text appended to a memory review's prompt."""
+    parts = []
+    entries = stored_entries(agent)
+    if entries:
+        listing = "\n".join(f"  [{target}] {text}" for target, texts in entries.items() for text in texts)
+        parts.append("Already stored (do not save these again; if a message changes one of them, replace that entry "
+                     "instead of adding a second one):\n" + listing)
+    if covered:
+        parts.append("An earlier review already covered the conversation up to the user message beginning "
+                     f"\"{covered}\". Look for facts after it; touch earlier ones only if they are clearly not stored.")
+    parts.append(_INCIDENTS)
+    return "\n\n".join(parts)
+
+
+def flush_pending_review(agent, messages):
+    """At session end, queue one review for the statements no review has covered since the last check.
+
+    Without it, up to ``nudge_interval - 1`` trailing messages are never reviewed. The job is durable, so it runs
+    even if the process exits first. Only with ``memory.selective_review``, like the periodic review."""
+    if not (messages and getattr(agent, "_selective_review", False) and getattr(agent, "_memory_store", None)
+            and "memory" in agent.valid_tool_names and not getattr(agent, "skip_background_review", False)):
+        return
+    from agent.review_selector import unsaved_statements
+    watermark = getattr(agent, "_review_watermark", 0)
+    if not unsaved_statements(messages, watermark):
+        return
+    agent._review_watermark = len(messages)
+    agent._spawn_background_review(messages_snapshot=list(messages), review_memory=True,
+                                   reviewed_through=reviewed_through(messages, watermark))

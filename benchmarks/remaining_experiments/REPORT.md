@@ -973,6 +973,33 @@ messages; `bgN` = background only, review every N messages. Memory-off tokens co
 - Not supported by this pilot: that batching is free of quality loss. One run per arm; differences of 1-2 items are not
   meaningful. The next step is a larger held-out run of `cur` and `bg5` against original Hermes, which was not run.
 
+## 32. Review context and a session-end review, batch of 5 (7 December)
+
+Three changes, all behind `memory.selective_review` (`agent/review_context.py`): the review prompt lists the stored
+entries and names the last message an earlier review covered; it tells the reviewer to write incidents as one dated
+sentence; and a review is queued when a session ends if statements arrived after the last check (the queue is
+durable, so it runs even if the process exits). Re-run of `bg5` on D-F, one run, compared with section 31's `bg5`.
+
+| `bg5`, conversations D-F | before | with the three changes |
+|---|---|---|
+| Recall (of 26) | 23 | 25 |
+| Fresh-session answers right (of 20) | 18 | 20 |
+| Corrections done (of 3) | 2 | 1 |
+| Events kept as events (of 3) | 0 | 1 |
+| Redundant records / records | 0/11 | 3/20 |
+| Placement right | 15/20 | 13/22 |
+| Review tokens (3 conversations) | 110k | 145k |
+| Review jobs / review model calls | 9 / 20 | 11 / 26 |
+
+- The trailing fact is now saved ("always run experiments with seed 42", message 17 of 19). Missed this time: the
+  OOM incident of message 5, which the reviewer judged not worth saving even with the incident instruction.
+- Costs more, as expected from a longer prompt and one more review per conversation: about +12k tokens per
+  conversation, so about +70k over memory off against +58k before.
+- It did not remove the near-copies. The stored list shows the reviewer adding a longer version of an entry already
+  there ("Kenji is a second-year PhD student ..." three times) instead of replacing it. The write check treats a
+  longer text that contains the stored one as a repeat or new, not as an extension to replace. That is the next fix.
+- Placement and corrections did not improve. One run each; 1-2 item differences are not meaningful.
+
 ## What can and cannot be claimed
 
 Supported by these tests:
