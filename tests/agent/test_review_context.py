@@ -50,3 +50,12 @@ def test_session_end_does_nothing_when_selective_review_is_off():
     agent = _agent(_selective_review=False)
     rc.flush_pending_review(agent, _chat())
     assert agent.spawned == []
+
+
+def test_the_automatic_review_prompt_carries_the_addendum_but_a_refine_focus_does_not():
+    from agent.background_review import spawn_background_review_thread
+    agent = _agent()
+    _, prompt = spawn_background_review_thread(agent, _chat(), review_memory=True, task_cfg={})
+    assert "Already stored" in prompt and "Event:" in prompt
+    _, focused = spawn_background_review_thread(agent, _chat(), review_memory=True, focus="the seed", task_cfg={})
+    assert "Already stored" not in focused
