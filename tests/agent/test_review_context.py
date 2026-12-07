@@ -35,6 +35,7 @@ def test_review_prompt_lists_stored_entries_and_the_last_covered_message():
     text = rc.addendum(_agent(), covered)
     assert "[memory] The lab cluster is managed with Slurm." in text
     assert "Our lab cluster" in text and "Event:" in text and "target='user'" in text
+    assert "one fact per entry" in text and "single call" in text
 
 
 def test_session_end_queues_one_review_for_trailing_statements_only_once():
