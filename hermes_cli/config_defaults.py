@@ -1328,6 +1328,9 @@ DEFAULT_CONFIG = {
         # true = the periodic review runs only when the messages since the last one hold a statement
         # about the user or project that the model did not save itself (fewer, cheaper reviews).
         "selective_review": False,
+        # "model": the model saves during the conversation and a review catches what it missed.
+        # "background": the model is told not to save; only the background review writes memory.
+        "save_mode": "model",
         # External memory provider plugin (empty = built-in only); only ONE at a time: "openviking",
         # "mem0", "holographic", "retaindb", "byterover", or a catalog-installed one ("hindsight").
         "provider": "",

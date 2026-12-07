@@ -942,6 +942,37 @@ sections 22-24.
 
 Not done: a second ablation repeat, and the repeat of the final comparison against original Hermes (section 26).
 
+## 31. Removing the model's own saves: background-only and batched extraction (7 December)
+
+Pilot on conversations D-F, one run per arm, real model, nothing asked to be remembered. New setting
+`memory.save_mode: background` replaces the system prompt's save guidance with a note that a background review saves
+for the model; the memory tool stays in the tool list (the review fork inherits the parent's tool list for prompt-cache
+parity). Review is selective (only when something is unsaved). `cur` = the model saves and the review runs every 3
+messages; `bgN` = background only, review every N messages. Memory-off tokens come from section 30's run.
+
+| Per conversation | cur | bg1 | bg3 | bg5 | bg8 |
+|---|---|---|---|---|---|
+| Main model calls (memory off 18.3) | 27.0 | 18.3 | 18.3 | 18.3 | 18.3 |
+| Memory calls by the model | 8.7 | 0 | 0 | 0 | 0 |
+| Review tokens | 45k | 149k | 66k | 37k | 30k |
+| **Extra tokens over memory off** | +127k | +170k | +86k | **+58k** | **+51k** |
+| Recall (of 26, all 3 conversations) | 26 | 24 | 25 | 23 | 23 |
+| Corrections done (of 3) | 1 | 0 | 0 | 2 | 2 |
+| Redundant records / records | 0/31 | 12/44 | 9/33 | 0/11 | 1/13 |
+| Events kept as events (of 3) | 2 | 1 | 1 | 0 | 0 |
+| Placement right | 20/23 | 16/21 | 16/22 | 15/20 | 14/20 |
+| Fresh-session answers right (of 20) | 20 | 19 | 20 | 18 | 19 |
+
+- The model followed the instruction: no memory calls of its own in any background arm, so the extra inference rounds
+  of section 30 are gone. The larger prompt still costs about 21k per conversation in every memory arm.
+- Reviewing after every message (bg1) or every 3 (bg3) writes many near-copies (12 and 9 redundant), because each pass
+  extracts again what the previous one saved; cost is above the batched arms.
+- Batches of 5 and 8 cut the extra tokens by 54% and 60% against `cur` with no duplicates, but recall fell by 3 of 26,
+  all 3 events were stored as ordinary facts, and placement of user and project facts was weaker (15/20 and 14/20 against
+  20/23). They store about a third as many records (11-13 against 31).
+- Not supported by this pilot: that batching is free of quality loss. One run per arm; differences of 1-2 items are not
+  meaningful. The next step is a larger held-out run of `cur` and `bg5` against original Hermes, which was not run.
+
 ## What can and cannot be claimed
 
 Supported by these tests:

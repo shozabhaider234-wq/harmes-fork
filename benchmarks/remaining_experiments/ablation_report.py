@@ -15,7 +15,7 @@ from collections import defaultdict
 
 import harness as h
 
-ARMS = ('none', 'base+review', 'checks', 'selective', 'new')
+ARMS = ('none', 'base+review', 'checks', 'selective', 'new', 'cur', 'bg1', 'bg3', 'bg5', 'bg8')
 CHECK_WORDS = ('already stored', 'duplicate', 'warning', 'conflict', 'replaced', 'may disagree', 'similar')
 
 

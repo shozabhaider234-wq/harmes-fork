@@ -25,9 +25,9 @@ HERE = Path(__file__).resolve().parent
 WORKER = HERE / os.environ.get('EXTRACT_WORKER', 'extraction_worker.py')
 NAMES = {'two': 'rxextmemd', 'original': 'rxextorig', 'none': 'rxextnone', 'two+review': 'rxextmemr',
          'original+review': 'rxextorir', 'base': 'rxextbase', 'base+review': 'rxextbasr', 'new': 'rxextnew',
-         'checks': 'rxextchk', 'selective': 'rxextsel'}
+         'checks': 'rxextchk', 'selective': 'rxextsel', 'cur': 'rxextcur', 'bg1': 'rxextbg1', 'bg5': 'rxextbg5', 'bg3': 'rxextbg3', 'bg8': 'rxextbg8'}
 KINDS = {'two': 'two', 'original': 'original', 'none': 'original', 'two+review': 'two', 'original+review': 'original',
-         'base': 'two', 'base+review': 'two', 'new': 'two', 'checks': 'two', 'selective': 'two'}
+         'base': 'two', 'base+review': 'two', 'new': 'two', 'checks': 'two', 'selective': 'two', 'cur': 'two', 'bg1': 'two', 'bg5': 'two', 'bg3': 'two', 'bg8': 'two'}
 # "+review": the background review is made to fire every 3 messages without a memory save instead of every 10.
 # base = the code before the write checks and the selective review (git worktree BASE_REPO, its own plugin, checks off);
 # new = this checkout with ``selective_review`` on and the review due every 3 messages.
@@ -35,6 +35,11 @@ SECTIONS = {'none': {'memory': {'memory_enabled': False, 'user_profile_enabled':
             'two+review': {'memory': {'nudge_interval': 3}}, 'original+review': {'memory': {'nudge_interval': 3}},
             'base+review': {'memory': {'nudge_interval': 3}},
             'new': {'memory': {'nudge_interval': 3, 'selective_review': True}},
+            'cur': {'memory': {'nudge_interval': 3, 'selective_review': True}},
+            'bg1': {'memory': {'nudge_interval': 1, 'selective_review': True, 'save_mode': 'background'}},
+            'bg3': {'memory': {'nudge_interval': 3, 'selective_review': True, 'save_mode': 'background'}},
+            'bg8': {'memory': {'nudge_interval': 8, 'selective_review': True, 'save_mode': 'background'}},
+            'bg5': {'memory': {'nudge_interval': 5, 'selective_review': True, 'save_mode': 'background'}},
             'checks': {'memory': {'nudge_interval': 3}},
             'selective': {'memory': {'nudge_interval': 3, 'selective_review': True}}}
 BASE_REPO = Path('E:/AI_Project_Sem3/bench-tmp/base-repo')

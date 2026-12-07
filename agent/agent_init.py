@@ -1340,6 +1340,7 @@ def _init_memory(agent, _agent_cfg, skip_memory, platform, memory_manager=None):
     agent._memory_nudge_interval = 10
     agent._turns_since_memory = 0
     agent._selective_review = False
+    agent._save_mode = "model"
     agent._review_watermark = 0  # messages already looked at by the selective review
     agent._iters_since_skill = 0
     # skip_memory skips the external *provider*; enabled_toolsets=["memory"] still gets the
@@ -1365,6 +1366,7 @@ def _init_memory(agent, _agent_cfg, skip_memory, platform, memory_manager=None):
             )
             agent._memory_nudge_interval = int(mem_config.get("nudge_interval", 10))
             agent._selective_review = bool(mem_config.get("selective_review", False))
+            agent._save_mode = "background" if mem_config.get("save_mode") == "background" else "model"
         except Exception as error:
             _ra().logger.warning("Native memory store initialization failed: %s", error)
 
