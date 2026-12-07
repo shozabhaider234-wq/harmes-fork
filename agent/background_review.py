@@ -1163,6 +1163,7 @@ def _run_review_fork(
     if not _parent_can_emit_tool_calls(st.review_agent):
         raise ValueError("Review runtime cannot emit Hermes tool calls")
     st.review_agent._review_attended = explicit
+    st.review_agent._review_fork_stop = (task_cfg or {}).get("review_stop", "reply")
     st.review_agent._scheduled_review_job = getattr(agent, "_scheduled_review_job", None)
     _track_review_fork(agent, st.review_agent, register=True)
     from hermes_cli.plugins import set_thread_tool_whitelist, clear_thread_tool_whitelist
@@ -1357,7 +1358,10 @@ def spawn_background_review_thread(
     if review_memory and getattr(agent, "_selective_review", False) and not focus:
         from agent.review_context import addendum, reviewed_through
         covered = reviewed_through(messages_snapshot, (task_cfg or {}).get("covered_upto", 0))
-        prompt = prompt + "\n\n" + addendum(agent, covered, attended=explicit)
+        # A skill review reads and edits in several steps, and an attended one answers the user.
+        stop = "reply" if (review_skills or explicit) else getattr(agent, "_review_stop", "reply")
+        prompt = prompt + "\n\n" + addendum(agent, covered, attended=explicit, stop=stop)
+        task_cfg = {**task_cfg, "review_stop": stop}
 
     def _target() -> None:  # resolves _run_review_in_thread at call time (tests patch it)
         _run_review_in_thread(

@@ -439,6 +439,15 @@ check hold a declarative statement about the user, their team or their project (
 instruction) in a turn where the model made no memory call. Otherwise the review is skipped and costs nothing.
 Default `false`.
 
+### When a review stops (`memory.review_stop`)
+
+Applies to selective, memory-only automatic reviews; skill reviews and `/refine` are unaffected.
+
+- `reply` (default): the review keeps going until the model replies without a tool call.
+- `batch`: it also stops after an applied batch of two or more writes, which saves the closing reply.
+- `single`: it gets one reply, is asked to put every write in it, and stops whatever that reply does. A write that
+  fails in that reply is not retried, except when the memory daemon could not be reached.
+
 ### Disabling automatic reviews (`enabled`)
 
 The review fork can burn a meaningful share of total tokens on busy hosts.

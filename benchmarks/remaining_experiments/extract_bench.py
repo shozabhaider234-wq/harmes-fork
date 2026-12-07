@@ -36,17 +36,18 @@ KINDS = {'two': 'two', 'original': 'original', 'none': 'original', 'two+review':
 # "+review": the background review is made to fire every 3 messages without a memory save instead of every 10.
 # base = the code before the write checks and the selective review (git worktree BASE_REPO, its own plugin, checks off);
 # new = this checkout with ``selective_review`` on and the review due every 3 messages.
-# Four-way comparison (section 33): the same model (GPT-6 Luna through the Codex provider), no procedural learning.
+# Architecture comparison (section 33): A original Hermes; B, C, D this checkout with background-only saving every
+# five messages and memory.review_stop = reply, batch, single. N is memory off. The same model (GPT-6 Luna through the Codex provider), no procedural learning.
 CODEX = {'model': {'provider': 'openai-codex', 'default': 'gpt-6-luna', 'base_url': 'https://chatgpt.com/backend-api/codex'}}
 NO_LEARNING = {'learning': {'provider': 'none'}}
 WT = Path('E:/AI_Project_Sem3/bench-tmp')
-# arm -> the checkout the agent and its plugin run from (A: upstream f42f579cf8, B: 95dfeb585a, C: a5c2ba9ef0, D: this one)
-ARM_REPO = {'A': WT / 'wt-orig', 'B': WT / 'wt-arm-b', 'C': WT / 'wt-arm-c'}
+# arm -> another checkout the agent and its plugin run from (A: upstream f42f579cf8); the rest run from this one
+ARM_REPO = {'A': WT / 'wt-orig'}
+BG5 = {'nudge_interval': 5, 'selective_review': True, 'save_mode': 'background'}
 COMPARE = {
     'A': {**CODEX},
-    'B': {**CODEX, **NO_LEARNING, 'memory': {'nudge_interval': 3, 'selective_review': True}},
-    'C': {**CODEX, **NO_LEARNING, 'memory': {'nudge_interval': 5, 'selective_review': True, 'save_mode': 'background'}},
-    'D': {**CODEX, **NO_LEARNING, 'memory': {'nudge_interval': 5, 'selective_review': True, 'save_mode': 'background'}},
+    **{arm: {**CODEX, **NO_LEARNING, 'memory': {**BG5, 'review_stop': stop}}
+       for arm, stop in (('B', 'reply'), ('C', 'batch'), ('D', 'single'))},
     'N': {**CODEX, 'memory': {'memory_enabled': False, 'user_profile_enabled': False}},
 }
 SECTIONS = {'none': {'memory': {'memory_enabled': False, 'user_profile_enabled': False}},

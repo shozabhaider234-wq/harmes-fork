@@ -1331,6 +1331,10 @@ DEFAULT_CONFIG = {
         # "model": the model saves during the conversation and a review catches what it missed.
         # "background": the model is told not to save; only the background review writes memory.
         "save_mode": "model",
+        # When a selective memory-only review stops calling the model. "reply": when the model says it is done.
+        # "batch": also after an applied batch of two or more writes. "single": after its first reply, which is
+        # asked to hold every write.
+        "review_stop": "reply",
         # External memory provider plugin (empty = built-in only); only ONE at a time: "openviking",
         # "mem0", "holographic", "retaindb", "byterover", or a catalog-installed one ("hindsight").
         "provider": "",

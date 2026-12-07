@@ -4,6 +4,8 @@ The review fork replays the whole conversation, but its own earlier writes never
 review would extract the same facts again. With ``memory.selective_review`` on, its prompt also lists the stored
 entries and names the last message an earlier review covered.
 """
+import json
+
 _PER_TARGET = 30
 _ENTRY_CHARS = 220
 
@@ -68,8 +70,53 @@ _UNATTENDED_CHANGE = (
 _ATTENDED_CHANGE = "if a message changes one of them, replace that entry instead of adding a second one."
 
 
-def addendum(agent, covered, attended=False):
-    """Text appended to a memory review's prompt. *attended*: the user asked for this review, so it may edit."""
+# A review costs one request per reply, so "single" asks for completeness up front instead of in later turns.
+_ONE_REPLY = (
+    "You have exactly one reply for this review: nothing left out of it will be saved. First go through every user "
+    "message not yet covered and collect every unsaved fact, event and changed value. Then save them all now, in one "
+    "'memory' call whose 'operations' list has one 'add' per item; never send only the first. Only if some items "
+    "belong to 'user' and others to 'memory', make one such call per target, both in this same reply.")
+
+
+def one_reply_only(agent):
+    """True in a review fork that gets one model reply, whatever that reply does."""
+    return getattr(agent, "_review_fork_stop", None) == "single"
+
+
+def _batch_size(call):
+    try:
+        return len(json.loads(call.function.arguments).get("operations") or [])
+    except (AttributeError, TypeError, ValueError):
+        return 0
+
+
+def writes_finished(agent, tool_calls, messages):
+    """True when a memory review gets no further reply after this tool round. Under "single" always. Under "batch"
+    when every call was a batch of memory writes that was applied: a single write keeps the next turn, because a model
+    saving one fact at a time sends the next one there; so does a failed or staged write, or any other tool."""
+    if one_reply_only(agent):
+        return True
+    if getattr(agent, "_review_fork_stop", None) != "batch" or not tool_calls:
+        return False
+    if not all(call.function.name == "memory" and _batch_size(call) > 1 for call in tool_calls):
+        return False
+    checked = 0
+    for message in reversed(messages):
+        if message.get("role") != "tool":
+            break
+        try:
+            result = json.loads(message.get("content"))
+        except (TypeError, ValueError):
+            return False
+        if not isinstance(result, dict) or not result.get("success") or result.get("staged"):
+            return False
+        checked += 1
+    return checked >= len(tool_calls)
+
+
+def addendum(agent, covered, attended=False, stop="reply"):
+    """Text appended to a memory review's prompt. *attended*: the user asked for this review, so it may edit.
+    *stop*: ``memory.review_stop`` for this review."""
     parts = []
     entries = stored_entries(agent)
     if entries:
@@ -80,6 +127,11 @@ def addendum(agent, covered, attended=False):
         parts.append("An earlier review already covered the conversation up to the user message beginning "
                      f"\"{covered}\". Look for facts after it; touch earlier ones only if they are clearly not stored.")
     parts += [_ONE_FACT, _CLASSES]
+    if stop != "reply" and "memd_memory" in agent.valid_tool_names:
+        # The fork advertises the parent's tools for the prompt cache but has no memory provider behind them.
+        parts.append("Write with the 'memory' tool only: memd_memory is not available in this review.")
+    if stop == "single":
+        parts.append(_ONE_REPLY)
     return "\n\n".join(parts)
 
 

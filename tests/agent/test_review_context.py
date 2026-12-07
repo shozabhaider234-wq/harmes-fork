@@ -38,6 +38,36 @@ def test_review_prompt_lists_stored_entries_and_the_last_covered_message():
     assert "one fact per entry" in text and "single call" in text
 
 
+def test_review_stop_modes_decide_when_a_review_gets_no_further_reply():
+    def call(name="memory", operations=2):
+        arguments = '{"operations": [%s]}' % ", ".join(['{"action": "add"}'] * operations)
+        return SimpleNamespace(function=SimpleNamespace(name=name, arguments=arguments))
+
+    def rows(*results):
+        return [{"role": "assistant", "content": ""}] + [{"role": "tool", "content": r} for r in results]
+
+    done, staged = '{"success": true}', '{"success": true, "staged": true}'
+    fork = _agent(_review_fork_stop="batch")
+    assert rc.writes_finished(fork, [call(), call()], rows(done, done))
+    assert not rc.writes_finished(fork, [call(), call()], rows(done, '{"success": false}'))
+    assert not rc.writes_finished(fork, [call()], rows(staged))
+    assert not rc.writes_finished(fork, [call("memd_memory")], rows(done))
+    assert not rc.writes_finished(fork, [call(operations=1)], rows(done))  # more may follow one at a time
+    assert not rc.writes_finished(_agent(), [call()], rows(done))  # the user's own turn never stops here
+    once = _agent(_review_fork_stop="single")
+    assert rc.writes_finished(once, [call(operations=1)], rows(done))
+    assert rc.writes_finished(once, [call("memd_memory")], rows('{"success": false}'))
+
+
+def test_only_an_automatic_memory_review_takes_the_configured_stop_and_its_instruction():
+    from agent.background_review import spawn_background_review_thread
+    agent = _agent(_review_stop="single")
+    assert "exactly one reply" in spawn_background_review_thread(agent, _chat(), review_memory=True, task_cfg={})[1]
+    for extra in ({"review_skills": True}, {"explicit": True}):
+        _, prompt = spawn_background_review_thread(agent, _chat(), review_memory=True, task_cfg={}, **extra)
+        assert "exactly one reply" not in prompt
+
+
 def test_session_end_queues_one_review_for_trailing_statements_only_once():
     agent = _agent(_review_watermark=4)
     rc.flush_pending_review(agent, _chat())

@@ -2,8 +2,8 @@
 
 usage: python compare_report.py LOG [LOG ...]
 
-Arms: A original Hermes, B autonomous writes + selective review, C bg5 at a5c2ba9ef0, D bg5 with enrichment and
-classes, N memory off. Percentages are against A (negative = fewer). Rows with unfinished reviews are listed and
+Arms: A original Hermes; B, C, D background-only bg5 with memory.review_stop = reply, batch, single; N memory off.
+Logs written before section 33 used the letters B, C, D for other builds. Percentages are against A (negative = fewer). Rows with unfinished reviews are listed and
 excluded, since their memory was scored before the review wrote.
 """
 import json
@@ -29,9 +29,10 @@ def main(paths):
     if bad:
         print('EXCLUDED (reviews unfinished):', bad)
     rows = [r for r in rows if (r['arm'], r['conversation']) not in bad]
+    arms = [a for a in ARMS if any(r['arm'] == a for r in rows)]
     convs = sorted({r['conversation'] for r in rows})
-    complete = [c for c in convs if all(any(r['arm'] == a and r['conversation'] == c for r in rows) for a in ARMS)]
-    print('conversations with all arms:', complete, '(others ignored)\n')
+    complete = [c for c in convs if all(any(r['arm'] == a and r['conversation'] == c for r in rows) for a in arms)]
+    print('conversations with all of', arms, ':', complete, '(others ignored)\n')
     acc = defaultdict(lambda: defaultdict(float))
     for r in rows:
         if r['conversation'] not in complete:
@@ -97,13 +98,13 @@ def main(paths):
         ('events kept as events', 'episodic_right', '{:.0f}', False), ('events expected', 'episodic_exp', '{:.0f}', False),
         ('fresh-session answers right', 'fresh_right', '{:.0f}', False), ('fresh-session questions', 'fresh_total', '{:.0f}', False),
     ]
-    print(f"{'sum over conversations':44s}" + ''.join(f'{x:>12s}' for x in ARMS))
+    print(f"{'sum over conversations':44s}" + ''.join(f'{x:>12s}' for x in arms))
     for label, key, fmt, show in lines:
-        print(f'{label:44s}' + ''.join(f'{fmt.format(acc[x][key]):>12s}' for x in ARMS))
+        print(f'{label:44s}' + ''.join(f'{fmt.format(acc[x][key]):>12s}' for x in arms))
         if show:
-            print(f"{'  vs original Hermes (A)':44s}" + ''.join(f'{pct(x, key) if x != "A" else "":>12s}' for x in ARMS))
+            print(f"{'  vs original Hermes (A)':44s}" + ''.join(f'{pct(x, key) if x != "A" else "":>12s}' for x in arms))
     print('\nprecision = useful records / records; recall = recalled / gold (in brackets: one fact per record)')
-    for x in ARMS[1:]:
+    for x in [a for a in arms if a != 'N']:
         s = acc[x]
         print(f"  {x}: recall {s['recalled']:.0f}/{s['gold']:.0f} ({s['recalled_distinct']:.0f})  precision {s['useful'] / max(s['records'], 1):.2f}")
 
