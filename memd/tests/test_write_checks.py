@@ -67,3 +67,20 @@ def test_a_correction_added_by_a_review_replaces_the_old_value_even_inside_a_bat
         "The kitchen renovation budget is now 21000 dollars, changed from 18000.",
         "The plumber did not show up on Monday."]
     assert dict((c, k) for k, c in stored)["The plumber did not show up on Monday."] == "episodic"
+
+
+def test_the_class_a_review_states_decides_the_kind(runtime):  # noqa: F811
+    """The stated class wins over the wording: a decision with no failure words is an event, and a standing rule
+    that mentions yesterday's failure stays a fact. The marker itself is not stored."""
+    from plugins.memory import load_memory_provider
+    from tools.memory_tool import load_on_disk_store, memory_tool
+    home, server, _ = runtime
+    load_memory_provider("hermes-memd").initialize("s", hermes_home=home)
+    store = load_on_disk_store()
+    with store.write_context({"write_origin": "background_review"}):
+        memory_tool(action="add", target="memory", store=store, content="Event: On 2 December we chose PostgreSQL.")
+        memory_tool(action="add", target="user", store=store, content="Fact: Ping Ana when a deploy failed yesterday.")
+    assert _stored(server, store) == [("episodic", "On 2 December we chose PostgreSQL.")]
+    with server.client() as client:
+        user = [(r["kind"], r["content"]) for r in client.inventory(store._scope("user"))]
+    assert user == [("semantic", "Ping Ana when a deploy failed yesterday.")]
