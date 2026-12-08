@@ -1250,7 +1250,9 @@ broke background extraction (with the one-tool surface), contradicted background
 let `memd_memory` remember bypass write approval; all three are fixed and covered by
 `memd/tests/test_optimized_config.py`. Smoke test and test results, differences from original Hermes and open issues:
 `TEAM_A_README.md`, sections 1-6. Raw output of the last (rate-limited) smoke run:
-`E:\AI_Project_Sem3\bench-tmp\remaining\smoke-optimized.out`.
+`E:\AI_Project_Sem3\bench-tmp\remaining\smoke-optimized.out`. A full repeat on 9 December
+(`smoke-optimized-rerun.out`) ran on the 32-bit model, because the `quant-models` folder of section 8 was no longer on
+disk; the main model made both corrections itself, so no history was kept.
 
 A correction to sections 33 and 34: the fresh-session questions of the original-Hermes arm ran through the installed
 `hermes` command, which runs this fork. Its memories were written by upstream code; its answers were not given by it.

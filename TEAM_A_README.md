@@ -143,6 +143,10 @@ event stored as an event, the undecided idea not stored, correct answers in two 
 and prefetch attaching memory. Failed: the main model made one `replace` and one `remember` itself, so that
 correction has no history. A later repeat stopped halfway on the provider's usage limit.
 
+A full repeat on 9 December used the **32-bit model** (the int8 model folder used before was no longer on disk).
+Everything else passed again except that the main model made both corrections itself with `replace`, so no history was
+kept and the "review correction keeps history" check still has not passed with a real model.
+
 **Tests** (8 December, Windows): 90 memory, review, prompt and approval test files plus the 41 Rust tests. Failing,
 and failing without the consolidation too: `test_write_checks.py::
 test_repeat_correction_conflict_and_event_are_told_apart`, `test_memory_tool.py::...test_deduplication_on_load`, and
