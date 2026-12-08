@@ -1088,6 +1088,161 @@ and all fresh-session totals are inside that; the review-call counts are not.
 - Event questions are weak in every arm (3-4 of 9). In B-D events are kept out of the startup prompt and prefetch was
   off; turning prefetch on might help. Retrieval was not changed.
 
+## 34. LLM-driven reconciliation (8 December)
+
+### 34.1 What was built
+
+`memory.review_reconcile: heuristic` (default, unchanged behaviour) or `llm`. `llm` needs hermes-memd and
+`memory.selective_review`. Code: commit `845f7313c4` (`agent/review_reconcile.py` is the core; also
+`agent/agent_init.py`, `background_review.py`, `review_context.py`, `review_jobs.py`, `review_scheduler.py`,
+`hermes_cli/config_defaults.py`, `memd/clients/python/native_store.py`, `memd/tests/test_reconcile.py`,
+`website/docs/user-guide/features/memory.md`). Harness: commit `529dbd7b83`. Nothing was pushed or merged. The
+daemon, embedding model, retrieval ranking, batch size and context formation were not changed.
+
+One review: the new user messages of the batch and the stored memories related to them (both stores, facts and
+events, hybrid search per message, plus recent writes; at most 60 records / 4,000 characters) go into one model call,
+which replies with JSON operations `insert / update / enrich / skip / conflict`. No tool is added, so the request
+keeps the prompt-cache prefix.
+
+Decisions:
+- **No Rust change.** The revision check is a content pin: an update names the exact text it replaces and fails as
+  stale if that changed meanwhile.
+- **History** is kept in `metadata.history`. Superseded rows would still load into the standing memory block.
+- **Guards:** an update, enrich or conflict naming an unknown ID becomes an insert; every operation needs a new user
+  message as its source; an enrich that loses a number becomes an insert; exact duplicates are skipped; a conflict
+  adds an `Unconfirmed:` entry and leaves the old one. There is no delete operation.
+- **Progress** advances only after every operation is stored; an unusable reply or a stale write retries the job.
+- **Approval, a difference from original Hermes:** unattended updates and enrichments apply directly (history kept),
+  whereas upstream stages an unattended `replace`. The heuristic mode also replaces inside `add`.
+  `memory.write_approval: true` stages every operation for approval.
+
+### 34.2 Checks before the comparison
+
+- **Tests:** `memd/tests/test_reconcile.py`, 10 cases against a real daemon (named records only, no weak overwrite,
+  concurrent change, malformed reply, restart and repeated job, approval staging, capacity, bounded candidates). Among
+  58 related existing files two tests fail, also without this change (`test_write_checks.py::
+  test_repeat_correction_conflict_and_event_are_told_apart`, `test_memory_tool.py::...test_deduplication_on_load`),
+  and one failed once under load, then passed three times. Run with pytest directly: the checkout's `.venv` is
+  stale, so `scripts/run_tests.sh` did not run.
+- **Candidate recall** (`candidate_recall.py`, no model calls, 140 memories, recent-writes tier off): the memory a
+  new statement changes was shown for 20/20 single messages, 19/20 in a batch of five with one change, 18/20 with
+  five changes at once (12/20 if the batch is searched as one text).
+- **Pilot** (conversations P, Q): the first run overwrote an $18,000 budget with a figure that was only being
+  considered. The update/conflict wording of the prompt was tightened; three reruns stored it as `Unconfirmed:` and
+  kept the old value. U-W had been written before the pilot and were not changed.
+
+### 34.3 Four architectures, two repetitions
+
+| Arm here | Script arm | Meaning |
+|---|---|---|
+| A | A | Original Hermes, upstream `f42f579cf8` |
+| B | B | Background saving every 5 messages, review ends when the model says so |
+| C | D | Same, one model reply, heuristic reconciliation |
+| D | R | Same, one model reply, `review_reconcile: llm` |
+
+GPT-6 Luna through `openai-codex`, procedural learning off, fresh profile per conversation, nobody asks to save.
+Conversations D-L (section 33) and U, V, W (new, with stored memories to correct). 12 conversations x 2 repetitions =
+24 runs per arm; all review jobs finished before scoring, none failed permanently, and their cost is included.
+A third repetition was dropped at the user's request after a usage limit.
+
+**Reruns.** One D run died on the usage limit and was rerun. Four other runs had chat messages answered with a
+provider error (A: two, B: one, C: one; D: none); they were rerun and the table uses the reruns. With the original
+four, recall would be A 209, B 218, C 219, D 231 and corrections 25, 22, 23, 29. The change that matters is B on
+conversation W: 10/11 facts originally, 6/11 in the rerun, with all its review jobs completed both times.
+
+| Sum over 24 runs | A | B | C | D |
+|---|---|---|---|---|
+| Total tokens | 3,321,084 | 3,415,693 (+3%) | 2,789,449 (-16%) | 2,711,452 (-18%) |
+| Uncached input | 596,382 | 667,559 (+12%) | 555,212 (-7%) | 571,351 (-4%) |
+| Cached input | 2,695,296 | 2,714,624 (+1%) | 2,204,800 (-18%) | 2,104,832 (-22%) |
+| Output | 29,406 | 33,510 (+14%) | 29,437 (+0%) | 35,269 (+20%) |
+| Cost units (assumed, see below) | 1,042,348 | 1,140,081 (+9%) | 952,314 (-9%) | 993,448 (-5%) |
+| Main model calls | 627 | 454 | 455 | 437 |
+| Memory tool calls by the main model | 214 | 46 | 47 | 32 |
+| Review jobs / review model calls | 0 / 4 | 85 / 179 | 80 / 80 | 86 / 86 |
+| Review tokens / per call | 22,028 / 5,507 | 1,102,224 / 6,158 | 484,172 / 6,052 | 525,700 / 6,113 |
+| Median seconds per turn | 4.1 | 3.1 | 2.9 | 2.9 |
+| Wait for reviews after last turn, median / max (s) | - | 2 / 34 | 0 / 6 | 2 / 8 |
+| Agent / daemon RAM at end, median (MB) | 201 / - | 202 / 135 | 202 / 135 | 201 / 136 |
+| Recall, as scored (of 234) | 209 | 214 | 219 | 231 |
+| Recall, hand-checked | 209 | 215 | 219 | **233** |
+| Corrections, as scored (of 30) | 24 | 21 | 23 | 29 |
+| Corrections, hand-checked | 24 | 21 | 25 | **30** |
+| Outdated values left, hand-checked | 5 | 9 | 5 | **0** |
+| Records / precision as scored | 200 / 0.94 | 236 / 0.89 | 226 / 0.92 | 239 / 0.95 |
+| Duplicate / repeated / irrelevant records | 2 / 2 / 3 | 6 / 0 / 11 | 1 / 2 / 8 | 0 / 3 / 8 |
+| Records holding several facts | 28 | 37 | 34 | 24 |
+| Right store | 108/189 | 139/194 | 153/197 | 196/209 |
+| Events stored as events (of 24) | none (no such kind) | 21 | 19 | 22 |
+| Fresh-session answers right / answered (148 asked) | 128/146 | 129/146 | 125/147 | 128/145 |
+
+**Cost units** = uncached + cached / 10 + 6 x output. The Codex account has no per-token price, so these weights are
+an assumption. Fresh-session questions with an empty reply (failed request) are left out. Mean turn time is not
+reported (provider timeouts dominate it).
+
+**Hand checks.** Two kinds of scoring error were corrected: Swift and Kotlin stored as two records counted as a
+miss, and "Common Voice ... replacing LibriSpeech" counted as an outdated value. Every missed fact with a partial
+text match was read; misses without one were not. Precision is not hand-adjusted.
+
+By repetition and by conversation set (hand-checked):
+
+| | A | B | C | D |
+|---|---|---|---|---|
+| Recall, repetition 1 / 2 (of 117) | 105 / 104 | 103 / 112 | 110 / 109 | 116 / 117 |
+| Corrections, repetition 1 / 2 (of 15) | 11 / 13 | 10 / 11 | 11 / 14 | 15 / 15 |
+| Total tokens, repetition 1 (thousands) | 1,650 | 1,652 | 1,456 | 1,352 |
+| Total tokens, repetition 2 (thousands) | 1,671 | 1,764 | 1,333 | 1,360 |
+| D-L: recall (of 170) / corrections (of 18) | 149 / 13 | 157 / 16 | 155 / 16 | 169 / 18 |
+| U-W: recall (of 64) / corrections (of 12) | 60 / 11 | 58 / 5 | 64 / 9 | 64 / 12 |
+
+**D's reviews:** 86, no unusable reply, no retry, no rejected operation. 220 writes, all committed: 186 inserts, 29
+updates, 5 enrichments, no conflict; 40 skips. Prompt about 3,500 characters; 5.3 candidates on average, 12 at most.
+
+### 34.4 Failures, by stage (arm D)
+
+All 34 updates and enrichments were read. No false merge and no wrong value was found.
+
+| Stage | Found |
+|---|---|
+| Candidate retrieval | No correction failed. The stores are small, so this is a weak test; see 34.2 |
+| Extraction | One fact never stored (secrets in Vault). Stored but should not be: an unagreed suggestion once, a passing complaint once |
+| Reconciliation | "Runs three times a week" became "swimming instead of running for the rest of the winter" (both repetitions): a temporary change replaced a lasting habit. One budget update dropped "this spring". Old text is in history in both cases |
+| Atomicity | One record holding three facts, written by the main model's own memory call, was updated in place, not split. It was stored as an event, so it left the startup prompt and a new session could not answer two questions |
+| Validation, persistence | None |
+| Later retrieval | All 17 wrong fresh-session answers were about facts that are stored |
+
+For A, B and C reviews were not traced in enough detail to separate extraction from reconciliation. Their outdated
+values are cases where old and new, or only the old value, remained.
+
+### 34.5 Against the targets
+
+| Target | Result |
+|---|---|
+| About one model call per review | Met: 86 calls for 86 jobs |
+| No unnecessary memory writing by the main model | Not met: 32 memory calls remain (C 47, A 214) |
+| Corrections at least as good as original Hermes | Met: 30/30 against 24/30 |
+| Precision comparable to original Hermes | Met: 0.95 against 0.94 |
+| Better reconciliation than heuristic BG5 | Met in both repetitions: 30 against 25 corrections, 0 against 5 outdated values |
+| No more destructive merges or information loss | No false merge seen; two minor losses of detail, recoverable from history |
+| Total tokens no worse than single-call BG5 | Met: -3% overall (-7% and +2% by repetition); with the assumed prices +4% |
+| Less uncached input | Not met against C (+3%); 4% below A |
+
+**Recommendation.** `llm` was better than `heuristic` on corrections, outdated records, recall and store placement,
+at about the same cost, in both repetitions. That justifies offering it as an option, not yet making it the default:
+two repetitions, one model, small stores, conversations written by the implementer, and the approval difference in
+34.1 is a product decision. Before changing the default: a run with large seeded stores (where candidate selection
+matters), conversations written by someone else, and that decision.
+
+**Limits.** Pattern-based scoring; U-W were written by the implementer; one prompt change after the pilot; arms ran
+in parallel, which affects timing; no conflict case arose in the comparison (only in the pilot and tests); explicit
+remember and forget were exercised in the pilot and handled by the main model, not by reconciliation; other models,
+procedural learning and the interactive screen were not tested.
+
+**Reproducing.** `EXTRACT_WORKER=extraction_trace_worker.py EXTRACT_LOG=cmp34-r1-<arm>.jsonl extract_bench.py
+D,E,F,G,H,I,J,K,L,U,V,W <arm>` for script arms A, B, D, R, twice (`r1`, `r2`), then `compare_report.py <logs>`.
+Raw rows in `E:\AI_Project_Sem3\bench-tmp\remaining\`: `cmp34-r*.jsonl` (as run), `cmp34-fix-*.jsonl` (the four
+reruns), `cmp34-final\` (the set tabulated here), pilot `pilot-reconcile*.jsonl`.
+
 ## What can and cannot be claimed
 
 Supported by these tests:
