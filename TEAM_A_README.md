@@ -145,7 +145,11 @@ correction has no history. A later repeat stopped halfway on the provider's usag
 
 A full repeat on 9 December used the **32-bit model** (the int8 model folder used before was no longer on disk).
 Everything else passed again except that the main model made both corrections itself with `replace`, so no history was
-kept and the "review correction keeps history" check still has not passed with a real model.
+kept and the "review correction keeps history" check failed.
+
+A further repeat the same day on int8 (downloaded again, checksum matching section 8's) passed **every check**: the
+main model saved nothing itself and the review's correction kept history. Whether the main model saves on its own
+therefore varies between runs: it did in two of the three complete runs.
 
 **Tests** (8 December, Windows): 90 memory, review, prompt and approval test files plus the 41 Rust tests. Failing,
 and failing without the consolidation too: `test_write_checks.py::
