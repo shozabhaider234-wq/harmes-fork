@@ -57,11 +57,38 @@ def wait_idle(home, seconds):
     return waited
 
 
+def trace_reconciliations():
+    """What each reconciling review was shown, answered and did. Empty for a checkout without them."""
+    seen = []
+    try:
+        from agent import review_reconcile
+    except ImportError:
+        return seen
+    original = review_reconcile.apply
+
+    def apply(agent, batch, reply):
+        entry = {'messages': {ident: text for ident, (_, text) in batch.messages.items()},
+                 'candidates': {ident: [r['target'], r['kind'], r['content']] for ident, r in batch.memories.items()},
+                 'prompt_chars': len(review_reconcile.prompt(batch)), 'reply': str(reply)}
+        seen.append(entry)
+        outcome = original(agent, batch, reply)
+        entry.update(retry=outcome['retry'], rejected=[[why, op] for op, why in outcome['plan']['invalid']],
+                     skipped=[[why, op.get('action'), op.get('id'), op.get('content')]
+                              for op, why in outcome['plan']['skipped']],
+                     done=[[o['operation'], o['status'], o['target'], o['kind'], o['content'], o.get('matched_entry')]
+                           for o in outcome['outcomes']])
+        return outcome
+
+    review_reconcile.apply = apply
+    return seen
+
+
 def main(home, repo, turns_file):
     os.environ['HERMES_HOME'] = home
     sys.path.insert(0, repo)
     import hermes_bootstrap  # noqa: F401
     from cli import HermesCLI, _configure_quiet_agent
+    reconciliations = trace_reconciliations()
     turns = json.loads(Path(turns_file).read_text(encoding='utf-8'))
     cli = HermesCLI(toolsets=['memory', 'session_search'])
     assert cli._ensure_runtime_credentials(), 'no credentials'
@@ -94,6 +121,7 @@ def main(home, repo, turns_file):
     rows[-1]['final_review_wait_s'] = wait_idle(home, 600)
     rows[-1]['unfinished_reviews'] = unfinished(home) + review_threads()
     rows[-1]['rss'] = rss_mb(home)
+    rows[-1]['reconciliations'] = reconciliations
     sys.__stdout__.write('@@' + json.dumps({'turns': rows, 'session_id': cli.agent.session_id}) + '\n')
     sys.__stdout__.flush()
 

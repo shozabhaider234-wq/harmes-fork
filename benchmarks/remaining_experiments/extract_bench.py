@@ -21,18 +21,20 @@ from pathlib import Path
 import harness as h
 from extraction_data import CONVERSATIONS
 from extraction_heldout import HELD
+from extraction_reconcile import RECONCILE
 
 CONVERSATIONS.update(HELD)
+CONVERSATIONS.update(RECONCILE)
 
 HERE = Path(__file__).resolve().parent
 WORKER = HERE / os.environ.get('EXTRACT_WORKER', 'extraction_worker.py')
 NAMES = {'two': 'rxextmemd', 'original': 'rxextorig', 'none': 'rxextnone', 'two+review': 'rxextmemr',
          'original+review': 'rxextorir', 'base': 'rxextbase', 'base+review': 'rxextbasr', 'new': 'rxextnew',
          'checks': 'rxextchk', 'selective': 'rxextsel', 'cur': 'rxextcur', 'bg1': 'rxextbg1', 'bg5': 'rxextbg5', 'bg3': 'rxextbg3', 'bg8': 'rxextbg8',
-         'A': 'rxcmpa', 'B': 'rxcmpb', 'C': 'rxcmpc', 'D': 'rxcmpd', 'N': 'rxcmpn'}
+         'A': 'rxcmpa', 'B': 'rxcmpb', 'C': 'rxcmpc', 'D': 'rxcmpd', 'N': 'rxcmpn', 'R': 'rxcmpr'}
 KINDS = {'two': 'two', 'original': 'original', 'none': 'original', 'two+review': 'two', 'original+review': 'original',
          'base': 'two', 'base+review': 'two', 'new': 'two', 'checks': 'two', 'selective': 'two', 'cur': 'two', 'bg1': 'two', 'bg5': 'two', 'bg3': 'two', 'bg8': 'two',
-         'A': 'original', 'B': 'two', 'C': 'two', 'D': 'two', 'N': 'original'}
+         'A': 'original', 'B': 'two', 'C': 'two', 'D': 'two', 'N': 'original', 'R': 'two'}
 # "+review": the background review is made to fire every 3 messages without a memory save instead of every 10.
 # base = the code before the write checks and the selective review (git worktree BASE_REPO, its own plugin, checks off);
 # new = this checkout with ``selective_review`` on and the review due every 3 messages.
@@ -49,6 +51,8 @@ COMPARE = {
     **{arm: {**CODEX, **NO_LEARNING, 'memory': {**BG5, 'review_stop': stop}}
        for arm, stop in (('B', 'reply'), ('C', 'batch'), ('D', 'single'))},
     'N': {**CODEX, 'memory': {'memory_enabled': False, 'user_profile_enabled': False}},
+    # LLM reconciliation: D (single) plus memory.review_reconcile = llm.
+    'R': {**CODEX, **NO_LEARNING, 'memory': {**BG5, 'review_stop': 'single', 'review_reconcile': 'llm'}},
 }
 SECTIONS = {'none': {'memory': {'memory_enabled': False, 'user_profile_enabled': False}},
             'two+review': {'memory': {'nudge_interval': 3}}, 'original+review': {'memory': {'nudge_interval': 3}},
@@ -83,9 +87,14 @@ def stored_records(name, arm):
         out = []
         for namespace, payload in rows:
             record = json.loads(payload)
+            metadata = record.get('metadata') or {}
+            # What this record's text replaced, from either mechanism, to check overwrites by hand.
+            replaced = [past['content'] for past in json.loads(metadata.get('history') or '[]')]
+            if metadata.get('previous_content'):
+                replaced.append(metadata['previous_content'])
             out.append({'content': record['content'], 'target': 'user' if namespace.endswith(':user') else 'memory',
-                        'kind': record.get('kind', 'semantic'),
-                        'origin': (record.get('metadata') or {}).get('write_origin', '')})
+                        'kind': record.get('kind', 'semantic'), 'origin': metadata.get('write_origin', ''),
+                        'replaced': replaced})
         return out
     out = []
     for filename, target in (('MEMORY.md', 'memory'), ('USER.md', 'user')):
@@ -265,15 +274,15 @@ def checks_off(name):
     path.write_text(json.dumps(config), encoding='utf-8')
 
 
-def wipe(name, kind):
-    h.reset(name, kind)
+def wipe(name, kind, seed=((), (), ())):
+    h.reset(name, kind, *seed)
     for pattern in ('review_queue.sqlite3*', 'learning'):
         for path in h.profile(name).glob(pattern):
             shutil.rmtree(path, ignore_errors=True) if path.is_dir() else path.unlink(missing_ok=True)
 
 
 def converse(name, conv, repo):
-    turns = h.BENCH / f'turns-{conv.id}.json'
+    turns = h.BENCH / f'turns-{conv.id}-{name}.json'  # arms may run side by side
     turns.write_text(json.dumps(conv.turns), encoding='utf-8')
     done = subprocess.run([h.venv_python(), '-I', str(WORKER), str(h.profile(name)), str(repo), str(turns)],
                           capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=7200,
@@ -317,7 +326,7 @@ def run(conv_ids, arms):
                 if (arm, conv_id) in done:
                     continue
                 name = NAMES[arm]
-                wipe(name, KINDS[arm])
+                wipe(name, KINDS[arm], conv.seed)
                 started = time.time()
                 for attempt in (1, 2):
                     try:
@@ -325,7 +334,7 @@ def run(conv_ids, arms):
                         break
                     except Exception as error:  # a rate limit or a standby: start the conversation again
                         print('conversation failed', arm, conv_id, attempt, str(error)[-400:].replace('\n', ' '), flush=True)
-                        wipe(name, KINDS[arm])
+                        wipe(name, KINDS[arm], conv.seed)
                 else:
                     continue
                 row = {'arm': arm, 'conversation': conv_id, 'seconds': round(time.time() - started),

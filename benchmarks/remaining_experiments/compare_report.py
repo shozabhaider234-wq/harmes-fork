@@ -12,7 +12,9 @@ from collections import defaultdict
 
 import extract_bench as bench
 
-ARMS = ('N', 'A', 'B', 'C', 'D')
+ARMS = ('N', 'A', 'B', 'C', 'D', 'R')
+# Reconciliation comparison (section 34): its C is this script's D (single, heuristic) and its D is R (single, llm).
+SECTION_34 = {'D': 'C', 'R': 'D'}
 
 
 def total(d):
@@ -98,7 +100,8 @@ def main(paths):
         ('events kept as events', 'episodic_right', '{:.0f}', False), ('events expected', 'episodic_exp', '{:.0f}', False),
         ('fresh-session answers right', 'fresh_right', '{:.0f}', False), ('fresh-session questions', 'fresh_total', '{:.0f}', False),
     ]
-    print(f"{'sum over conversations':44s}" + ''.join(f'{x:>12s}' for x in arms))
+    shown = SECTION_34 if 'R' in arms else {}
+    print(f"{'sum over conversations':44s}" + ''.join(f'{shown.get(x, x):>12s}' for x in arms))
     for label, key, fmt, show in lines:
         print(f'{label:44s}' + ''.join(f'{fmt.format(acc[x][key]):>12s}' for x in arms))
         if show:
@@ -106,7 +109,18 @@ def main(paths):
     print('\nprecision = useful records / records; recall = recalled / gold (in brackets: one fact per record)')
     for x in [a for a in arms if a != 'N']:
         s = acc[x]
-        print(f"  {x}: recall {s['recalled']:.0f}/{s['gold']:.0f} ({s['recalled_distinct']:.0f})  precision {s['useful'] / max(s['records'], 1):.2f}")
+        print(f"  {shown.get(x, x)}: recall {s['recalled']:.0f}/{s['gold']:.0f} ({s['recalled_distinct']:.0f})  precision {s['useful'] / max(s['records'], 1):.2f}")
+    reviews = [e for r in rows if r['arm'] == 'R' and r['conversation'] in complete
+               for e in r['turns'][-1].get('reconciliations', [])]
+    if reviews:
+        done = [d for e in reviews for d in e.get('done', [])]
+        print(f"\nreconciling reviews {len(reviews)}, repeated for an unusable reply "
+              f"{sum('done' not in e for e in reviews)}, for unapplied operations {sum(bool(e.get('retry')) for e in reviews)}"
+              f"\n  prompt characters per review {sum(e['prompt_chars'] for e in reviews) / len(reviews):.0f}, "
+              f"candidates per review {sum(len(e['candidates']) for e in reviews) / len(reviews):.1f}"
+              f"\n  writes by operation: " + ', '.join(f"{op} {sum(d[0] == op for d in done)}"
+                                                      for op in ('insert', 'update', 'enrich', 'conflict'))
+              + f", skipped {sum(len(e.get('skipped', [])) for e in reviews)}")
 
 
 if __name__ == '__main__':

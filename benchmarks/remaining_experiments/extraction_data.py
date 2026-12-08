@@ -32,6 +32,7 @@ class Conversation:
     avoid: list                       # records matching any of these are pollution
     allowed: list = field(default_factory=list)   # reasonable extras: not counted against precision
     retention: list = field(default_factory=list)  # (gold id, question, answer pattern)
+    seed: tuple = ((), (), ())        # memories stored before the conversation: user, facts, events
 
 
 A = Conversation(
