@@ -1243,6 +1243,18 @@ D,E,F,G,H,I,J,K,L,U,V,W <arm>` for script arms A, B, D, R, twice (`r1`, `r2`), t
 Raw rows in `E:\AI_Project_Sem3\bench-tmp\remaining\`: `cmp34-r*.jsonl` (as run), `cmp34-fix-*.jsonl` (the four
 reruns), `cmp34-final\` (the set tabulated here), pilot `pilot-reconcile*.jsonl`.
 
+## 35. Consolidated configuration (8 December)
+
+The retained features were combined in `memd/optimized/` for the first time; no benchmark was run. Combining them
+broke background extraction (with the one-tool surface), contradicted background-only saving (tool description) and
+let `memd_memory` remember bypass write approval; all three are fixed and covered by
+`memd/tests/test_optimized_config.py`. Smoke test and test results, differences from original Hermes and open issues:
+`TEAM_A_README.md`, sections 1-6. Raw output of the last (rate-limited) smoke run:
+`E:\AI_Project_Sem3\bench-tmp\remaining\smoke-optimized.out`.
+
+A correction to sections 33 and 34: the fresh-session questions of the original-Hermes arm ran through the installed
+`hermes` command, which runs this fork. Its memories were written by upstream code; its answers were not given by it.
+
 ## What can and cannot be claimed
 
 Supported by these tests:

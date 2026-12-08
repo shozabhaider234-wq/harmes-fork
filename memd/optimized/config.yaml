@@ -1,0 +1,17 @@
+# The retained memory architecture. Merge these keys into the profile's config.yaml (~/.hermes/config.yaml), after
+# `hermes memory setup` has installed hermes-memd. See TEAM_A_README.md, "Running the optimized architecture".
+# memory.write_approval is deliberately absent: your approval setting is kept.
+memory:
+  provider: hermes-memd
+  # Only the background review writes memory, every 5 user messages and once at session end.
+  save_mode: background
+  selective_review: true
+  nudge_interval: 5
+  # One model call per review, which states how new information relates to what is stored.
+  review_reconcile: llm        # rollback: heuristic
+  review_stop: single          # used by the heuristic mode; llm always makes one call
+  # Frozen startup list of durable facts; when it lists them all, memd_memory is the only memory tool.
+  compact_initial_context:
+    enabled: true
+    single_tool_when_complete: true
+    single_tool: memd_memory

@@ -135,13 +135,23 @@ def addendum(agent, covered, attended=False, stop="reply"):
     return "\n\n".join(parts)
 
 
+def can_review_memory(agent):
+    """A memory review has a way to write: the ``memory`` tool, or reconciliation, which needs none (the session may
+    keep ``memd_memory`` as its only memory tool)."""
+    if "memory" in agent.valid_tool_names:
+        return True
+    from agent import review_reconcile
+    return (getattr(agent, "_builtin_memory_hidden", False) is True and getattr(agent, "_selective_review", False)
+            and review_reconcile.enabled(agent))
+
+
 def flush_pending_review(agent, messages):
     """At session end, queue one review for the statements no review has covered since the last check.
 
     Without it, up to ``nudge_interval - 1`` trailing messages are never reviewed. The job is durable, so it runs
     even if the process exits first. Only with ``memory.selective_review``, like the periodic review."""
     if not (messages and getattr(agent, "_selective_review", False) and getattr(agent, "_memory_store", None)
-            and "memory" in agent.valid_tool_names and not getattr(agent, "skip_background_review", False)):
+            and can_review_memory(agent) and not getattr(agent, "skip_background_review", False)):
         return
     from agent import review_reconcile
     from agent.review_selector import is_statement, unsaved_statements

@@ -1,5 +1,204 @@
 # Team A: persistent memory and context architecture
 
+**The memory architecture is frozen (December 2026).** The first six sections below describe what is retained and how
+to run it. The sections after "Stage history" record earlier stages and are out of date where they differ.
+
+## 1. Retained architecture
+
+```text
+user message ──► prefetch: matching memories attached to the message (once per conversation)
+      │
+main model      system prompt: frozen startup list of durable facts; one memory tool (memd_memory)
+      │         when the list is complete. Told not to save on ordinary turns.
+      ▼
+every 5 user messages and at session end ──► durable review queue (review_queue.sqlite3)
+      │
+one model call: new messages + related stored memories ──► insert / update / enrich / skip / conflict
+      │
+deterministic checks (schema, known ID, source message, content pin, duplicate, threat scan, limits, approval)
+      ▼
+Rust daemon (memd), one per profile, shared by its agents: SQLite + sqlite-vec + FTS5, int8 embeddings
+```
+
+| Component | Where | Switched on by |
+|---|---|---|
+| Shared Rust daemon, persistent SQLite | `memd/crates`, `memd/clients/python/hermes_bridge.py` | `memory.provider: hermes-memd` |
+| INT8 embeddings | `profile_reembed.py`, `memcore/src/reembed.rs` | install step (section 6) |
+| Adaptive hybrid retrieval | `memcore/src/sqlite.rs` | always on |
+| Startup list selected in the daemon | `memcore/src/snapshot.rs`, `initial_context.py`, `agent/compact_initial_context.py` | `memory.compact_initial_context.enabled` |
+| One memory tool (`memd_memory`) | same | `compact_initial_context.single_tool_when_complete`, `single_tool: memd_memory` |
+| Deterministic prefetch, no repeats | `task_prefetch.py` | `"task_prefetch": true` in `memd.json` |
+| Mid-session updates to the frozen list | `initial_context.py` (`updates_since`) | with the startup list |
+| Background-only saving, batch of 5 | `agent/review_selector.py`, `turn_context.py`, `turn_finalizer.py` | `save_mode: background`, `selective_review: true`, `nudge_interval: 5` |
+| Single-call LLM reconciliation, correction history | `agent/review_reconcile.py`, `native_store.py` | `review_reconcile: llm` |
+| Durable queue, session-end extraction | `agent/review_jobs.py`, `review_scheduler.py`, `review_context.py` | `selective_review: true` |
+| Semantic and episodic memory, separate capacity | `native_store.py` | always on; `episodic_char_limit` in `memd.json` |
+| Atomic operations and receipts | `memcore/src/native.rs` | always on |
+| Extraction of `Decision:`-style lines before compaction | `agent/compaction_memory_extraction.py` | on with the startup list (`extract_on_compaction`) |
+
+Procedural learning (`learning.provider`) is separate, off by default and not part of this configuration.
+
+## 2. Configuration
+
+`memd/optimized/config.yaml` (merge into the profile's `config.yaml`) and `memd/optimized/memd.json`:
+
+```yaml
+memory:
+  provider: hermes-memd
+  save_mode: background
+  selective_review: true
+  nudge_interval: 5
+  review_reconcile: llm
+  review_stop: single
+  compact_initial_context:
+    enabled: true
+    single_tool_when_complete: true
+    single_tool: memd_memory
+```
+
+```json
+{ "task_prefetch": true }
+```
+
+`memory.write_approval` is not set by it: your approval setting stays.
+
+**Alternatives kept for comparison and rollback:** `review_reconcile: heuristic` (word and distance checks);
+`review_stop: reply | batch`; `save_mode: model`; `compact_initial_context.enabled: false`; `memory.provider: ''`
+(original file memory). Original Hermes itself is upstream `f42f579cf8`.
+
+**Combination rules** (enforced in code since the consolidation, tested in `memd/tests/test_optimized_config.py`):
+the one-tool surface applies to background or selective saving only when `review_reconcile: llm`, because heuristic
+reviews write with the `memory` tool. With `save_mode: model` and `selective_review: false`, `single_tool:
+memd_memory` still removes the periodic review, as before.
+
+### Differences from original Hermes
+
+| | Original Hermes | This configuration |
+|---|---|---|
+| Storage | `MEMORY.md`, `USER.md` | daemon database; capacity limits still apply to durable facts |
+| Who saves | the model, plus a review every 10 turns | the review; the model only on request (an instruction, not enforced) |
+| Unattended correction | `replace` is staged for approval | applied, earlier text kept in `metadata.history` |
+| `write_approval: true` | everything asks or is staged | the same, including `memd_memory` remember and compaction extraction |
+| Past events | in the notes file, in the prompt | kept apart, reached by prefetch or recall |
+| Memory in the prompt | two blocks | frozen list plus per-message updates and matches |
+| Memory tools | `memory` | `memd_memory` (both when the list is incomplete) |
+
+A memory approved after staging from `memd_memory` or compaction keeps its text but not category, tags or importance.
+
+## 3. Commits and changed files
+
+All on branch `memd/single-memd-tool`, local only. Full list: `git log --oneline f42f579cf8..HEAD`; files:
+`git diff --stat f42f579cf8..HEAD`.
+
+| Work | Commits |
+|---|---|
+| Memory engine and persistence | `8a1104d0ec` `16f67e2c96` `8a05d6c609` `23b096a947` |
+| Hermes integration, durable review jobs, subagent access | `a98447a003` `3029d94a8c` `78c7698ff2` `76f29c4bfe` `5a4880a14d` |
+| Startup snapshot and context | `63218af3a9` `a5d827f889` `4faa44ffba` `a786790580` `7a4e5909b4` `fa0a10845f` |
+| One memory tool, daemon-side edits | `ad3e651b01` `fe7608ef69` `3d17b7a023` `a1b917a3b6` `a118f393b6` `55bd6a69e7` `2cc1def6a8` |
+| Prefetch, re-embedding, event capacity, adaptive ranking | `70495d3f55` `66c613c6cd` `ffb2a65280` |
+| Write checks, selective and background saving | `157d7857cc` `58eb959e53` `95dfeb585a` `a5c2ba9ef0` `9cda112921` `46e70c1122` `da21bd624d` `056edbddfd` `61a4d09483` |
+| LLM reconciliation | `845f7313c4`; harness `529dbd7b83`; report `011782844e` |
+| Consolidation | the commit that adds this section |
+
+The consolidation changed: `memd/optimized/` (new), `agent/compact_initial_context.py`, `review_context.py`,
+`turn_context.py`, `prompt_builder.py`, `system_prompt.py`, `compaction_memory_extraction.py`, `run_agent.py`,
+`memd/clients/python/hermes_bridge.py`, tests, `benchmarks/remaining_experiments/smoke_optimized.py` and docs.
+
+**Conflicts found and fixed when the features were first combined:**
+1. With the one-tool surface, periodic and session-end extraction never ran.
+2. The one tool's description told the model to save what the review saves.
+3. `memd_memory` remember and compaction extraction saved without asking when `write_approval` was on.
+4. (Not a combination issue) session-end review broke a context-engine test.
+
+## 4. Benchmark results and limitations
+
+Full tables: `benchmarks/remaining_experiments/REPORT.md`. **No benchmark has measured the consolidated
+configuration as a whole**: the comparison below ran without the startup list, one tool, prefetch or int8.
+
+| 24 runs per arm, GPT-6 Luna (section 34) | Original | Heuristic, one call | LLM reconciliation |
+|---|---|---|---|
+| Facts recalled, hand-checked (of 234) | 209 | 219 | 233 |
+| Corrections, hand-checked (of 30) | 24 | 25 | 30 |
+| Outdated values left | 5 | 5 | 0 |
+| Precision | 0.94 | 0.92 | 0.95 |
+| Total tokens against original | | -16% | -18% |
+| Fresh-session answers right | 128/146 | 125/147 | 128/145 |
+
+| Separate measurements | Result | Section |
+|---|---|---|
+| int8 daemon memory | 51 MB against 116 MB committed | 19 |
+| int8 retrieval | 31 against 33 of 34 reworded questions in the top 10 | 8 |
+| Startup list at 10,000 records | 109-132 ms against 661-888 ms | 11 |
+| List + prefetch tokens | 39% below model-driven search on new questions; level with original-style memory when cached input is weighted | 12, 18 |
+| Shared daemon RAM against original Hermes | more below about 20 agents, equal at 20 | 23 |
+
+Limitations: one model; small stores in the live tests; two repetitions; pattern scoring; conversations written by the
+implementer; in sections 33-34 the original-Hermes arm saved with upstream code but its fresh-session questions ran
+this fork over its files; dollar costs are assumed weights.
+
+**Smoke test of the consolidated configuration** (`smoke_optimized.py`, int8, 8 December): the complete run showed
+the startup list with one tool, a periodic and a session-end review of one call each, both corrections applied, the
+event stored as an event, the undecided idea not stored, correct answers in two fresh sessions without a tool call,
+and prefetch attaching memory. Failed: the main model made one `replace` and one `remember` itself, so that
+correction has no history. A later repeat stopped halfway on the provider's usage limit.
+
+**Tests** (8 December, Windows): 90 memory, review, prompt and approval test files plus the 41 Rust tests. Failing,
+and failing without the consolidation too: `test_write_checks.py::
+test_repeat_correction_conflict_and_event_are_told_apart`, `test_memory_tool.py::...test_deduplication_on_load`, and
+8 in `test_in_place_compaction.py` (Windows file lock; also on upstream).
+`test_background_review_toolset_restriction.py` failed once under load and passed on repeats. Tests were run with
+pytest directly because the checkout's `.venv` is stale.
+
+## 5. Known unresolved issues
+
+- The main model sometimes saves or edits despite background-only saving; such edits keep no history and can bundle
+  several facts.
+- Reconciliation replaced a lasting habit with a temporary change, and updates a bundled record without splitting it.
+- Fresh sessions sometimes fail to answer from a stored fact (17 of 145 in section 34): retrieval was not changed.
+- An explicit `/refine` review in a one-tool session has no `memory` tool to write with (read from the code, not
+  tested).
+- Candidate selection for reconciliation is untested with a real model on large stores (offline: 18-20 of 20).
+- Startup still reads every record at large sizes.
+- int8 needs a manually obtained model; setup installs the 32-bit one.
+- The installed plugin is a copy: update it after pulling changes (section 6).
+- `write_checks` fails one of its own tests (see above); it affects the heuristic mode and `memd_memory` remember.
+
+## 6. Running the optimized architecture
+
+From the checkout, with Hermes and `hermes-memd` stopped:
+
+1. Install or update the plugin copy: copy `memd/clients/python/*.py` and `plugin.yaml` into
+   `<HERMES_HOME>/plugins/hermes-memd/`.
+2. `hermes memory setup`, choose `hermes-memd`. It builds the daemon and installs the 32-bit model.
+3. Merge `memd/optimized/config.yaml` into `<HERMES_HOME>/config.yaml`.
+4. Add `"task_prefetch": true` to `<HERMES_HOME>/memd.json`.
+5. For int8 embeddings, put `model.onnx` (the `model_int8` variant of `Xenova/all-MiniLM-L6-v2`, SHA-256
+   `afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1`) and its tokenizer files in one folder, then:
+
+   ```powershell
+   hermes memd reembed --model-dir C:\path\to\int8
+   ```
+
+   ```powershell
+   hermes memd reembed --model-dir C:\path\to\int8 --apply
+   ```
+
+   The first command previews. The old database is kept; running it again with the previous model folder goes back.
+6. Start Hermes. A new session picks the settings up; a resumed one keeps the tools it started with.
+
+Check it on a throwaway profile (uses real model calls):
+
+```powershell
+cd benchmarks\remaining_experiments
+```
+
+```powershell
+$env:EXTRACT_WORKER='extraction_trace_worker.py'; python smoke_optimized.py C:\path\to\int8
+```
+
+## Stage history
+
 ## Native extraction integration
 
 The native Hermes background reviewer now persists through the selected Rust

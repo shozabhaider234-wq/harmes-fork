@@ -49,12 +49,12 @@ def test_events_can_be_staged_for_approval_then_edited_and_removed(runtime):  # 
     from tools import write_approval as wa
     from tools.memory_tool import load_on_disk_store, memory_tool
     home, server, config = runtime
-    config["memory"]["write_approval"] = True
-    (home / "config.yaml").write_text(json.dumps(config), encoding="utf-8")
     provider = load_memory_provider("hermes-memd")
     provider.initialize("s", hermes_home=home)
     for text in ("event one: the export job failed", "event two: the import job failed"):
-        provider.ingest_memory({"content": text, "kind": "episodic"})
+        provider.ingest_memory({"content": text, "kind": "episodic"})  # seeded before approval is switched on
+    config["memory"]["write_approval"] = True
+    (home / "config.yaml").write_text(json.dumps(config), encoding="utf-8")
     store = load_on_disk_store()
     assert store.add("memory", "Standing fact: builds use cargo")["success"]
 

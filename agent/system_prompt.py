@@ -296,6 +296,7 @@ def _tool_guidance_block(agent: Any) -> Optional[str]:
     tool_guidance = [
         memory_guidance,
         _pb.MEMD_ONLY_GUIDANCE if memd_only else None,
+        _pb.MEMD_BACKGROUND_GUIDANCE if memd_only and getattr(agent, "_save_mode", "model") == "background" else None,
         SESSION_SEARCH_GUIDANCE if "session_search" in names and not memd_only else None,
         SKILLS_GUIDANCE if "skill_manage" in names else None,
         _kanban_guidance,

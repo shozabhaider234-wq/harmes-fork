@@ -240,6 +240,13 @@ BACKGROUND_MEMORY_GUIDANCE = (
     "only when the user explicitly asks you to remember or forget something, or when a review message tells you to."
 )
 
+# The same for a session whose only memory tool is ``memd_memory``.
+MEMD_BACKGROUND_GUIDANCE = (
+    "Durable facts about the user and their projects are saved for you by a background review after the "
+    "conversation moves on. Do not call memd_memory to save or edit during ordinary turns; answer the user. Use "
+    "remember, replace or remove only when the user explicitly asks you to remember, change or forget something."
+)
+
 # Legacy aliases still imported by call sites and tests.
 MEMORY_GUIDANCE = build_memory_guidance(True, True)
 USER_PROFILE_GUIDANCE = build_memory_guidance(False, True)

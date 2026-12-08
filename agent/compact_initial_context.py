@@ -56,7 +56,8 @@ def shape_memory_tools(agent, tools: list) -> list:
     manager = getattr(agent, "_memory_manager", None)
     provider = manager.get_provider("hermes-memd") if manager else None
     sole = getattr(provider, "sole_tool_schema", None)
-    return [{"type": "function", "function": sole()} if sole and _name(t) == "memd_memory" else t
+    background = getattr(agent, "_save_mode", "model") == "background"
+    return [{"type": "function", "function": sole(background=background)} if sole and _name(t) == "memd_memory" else t
             for t in tools if _name(t) != "memory"]
 
 
@@ -86,7 +87,18 @@ def _single_tool_request(agent) -> dict:
             or not ("memd_memory" in names or getattr(agent, "_memd_tool_hidden", False) is True)):
         return {}
     keep = getattr(agent, "_compact_initial_context_kept_tool", "memory")
+    if keep == "memd_memory" and _reviews_write_with_memory_tool(agent):
+        return {}
     return {"memd_only": True} if keep == "memd_memory" else {"list_only": True}
+
+
+def _reviews_write_with_memory_tool(agent) -> bool:
+    """Selective or background-only saving relies on reviews that call ``memory``; reconciliation calls no tool."""
+    selective = getattr(agent, "_selective_review", False) is True
+    if not (selective or getattr(agent, "_save_mode", "model") == "background"):
+        return False
+    from agent import review_reconcile
+    return not (selective and review_reconcile.enabled(agent))
 
 
 def load_or_create(agent, provider, create: bool = True):

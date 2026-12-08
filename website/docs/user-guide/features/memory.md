@@ -332,6 +332,44 @@ guidance for a narrower profile-only block. The tool schema advertises only the
 `user` target, and direct or staged writes to disabled `MEMORY.md` are rejected.
 The inverse configuration advertises only `memory` and rejects `USER.md` writes.
 
+## Optimized setup with hermes-memd
+
+The `hermes-memd` provider (this fork, `memd/`) stores memory in a local Rust daemon. `memd/optimized/config.yaml`
+and `memd/optimized/memd.json` hold the settings that were validated together:
+
+```yaml
+memory:
+  provider: hermes-memd
+  save_mode: background        # only the background review writes
+  selective_review: true       # review only when there is something unsaved, and once at session end
+  nudge_interval: 5
+  review_reconcile: llm        # one model call decides insert / update / enrich / skip / conflict
+  review_stop: single          # applies when review_reconcile is heuristic
+  compact_initial_context:
+    enabled: true              # frozen startup list of durable facts instead of the memory blocks
+    single_tool_when_complete: true
+    single_tool: memd_memory   # one memory tool, when the list holds every fact
+```
+
+`memd.json` adds `"task_prefetch": true`, which attaches memories matching a message to that message.
+
+| Setting | Roll back to |
+|---|---|
+| `review_reconcile: llm` | `heuristic` (the session then keeps both the `memory` and `memd_memory` tools) |
+| `save_mode: background`, `selective_review: true`, `nudge_interval: 5` | `model`, `false`, `10` (original review behaviour) |
+| `compact_initial_context.enabled: true` | `false` (memory blocks in the system prompt, as in original Hermes) |
+| `memory.provider: hermes-memd` | `''` (original file memory; records stay in the daemon's database) |
+
+How this differs from original Hermes:
+
+- The model is told not to save during ordinary turns; a review saves afterwards. It is an instruction, not a block:
+  the model sometimes saves anyway.
+- An unattended review **applies** corrections (the earlier text is kept in the record's history). Original Hermes
+  stages an unattended `replace` for approval. Set `write_approval: true` to have every write wait for you.
+- Past events are not in the system prompt; they are found by prefetch or `memd_memory` recall.
+- `single_tool: memd_memory` without `review_reconcile: llm` or background saving drops the `memory` tool that the
+  periodic review needs, so no periodic review runs.
+
 ## Controlling memory writes (`write_approval`)
 
 By default the agent saves memory freely — including from the background

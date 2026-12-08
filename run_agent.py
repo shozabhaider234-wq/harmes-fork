@@ -880,7 +880,7 @@ class AIAgent(
     def commit_memory_session(self, messages: list = None) -> None:
         """Flush end-of-session extraction on session_id rotation (/new, compression) without tearing providers
         down."""
-        _quietly(self._flush_pending_review, messages)
+        _quietly(lambda: self._flush_pending_review(messages))
         if self._memory_manager:
             _quietly(lambda: self._memory_manager.on_session_end(messages or []))
         _notify_context_engine_session_end(self, messages)
