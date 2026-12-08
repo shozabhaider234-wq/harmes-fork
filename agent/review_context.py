@@ -143,9 +143,18 @@ def flush_pending_review(agent, messages):
     if not (messages and getattr(agent, "_selective_review", False) and getattr(agent, "_memory_store", None)
             and "memory" in agent.valid_tool_names and not getattr(agent, "skip_background_review", False)):
         return
-    from agent.review_selector import unsaved_statements
+    from agent import review_reconcile
+    from agent.review_selector import is_statement, unsaved_statements
     watermark = getattr(agent, "_review_watermark", 0)
-    if not unsaved_statements(messages, watermark):
+    if review_reconcile.enabled(agent):
+        # Progress is what was persisted, not what was queued: a review that failed is picked up here.
+        from agent.review_scheduler import SCHEDULER
+        done = SCHEDULER.processed(agent)
+        pending = [text for _, key, text in review_reconcile.user_messages(messages)
+                   if key not in done and is_statement(text)]
+    else:
+        pending = unsaved_statements(messages, watermark)
+    if not pending:
         return
     agent._review_watermark = len(messages)
     agent._spawn_background_review(messages_snapshot=list(messages), review_memory=True, covered_upto=watermark)

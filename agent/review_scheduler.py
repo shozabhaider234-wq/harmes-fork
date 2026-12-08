@@ -123,6 +123,11 @@ class ReviewScheduler:
 
     def enqueue(self, agent, messages_snapshot, review_memory=False, review_skills=False, task_cfg=None, **_):
         config = task_cfg or {}
+        if review_memory and review_skills:
+            from agent import review_reconcile
+            if review_reconcile.enabled(agent):  # its one reply is a list of operations, not tool calls
+                self.enqueue(agent, messages_snapshot, review_skills=True, task_cfg=task_cfg)
+                review_skills = False
         profile = self._profile(agent)
         job_id = profile.jobs.enqueue(
             str(agent.session_id), runtime_scope(agent, config), messages_snapshot,
@@ -132,6 +137,9 @@ class ReviewScheduler:
             config, scheduling_mode(config))
         self._ensure_thread()
         return job_id
+
+    def processed(self, agent):
+        return self._profile(agent).jobs.processed(agent.session_id)
 
     def turn_started(self, agent):
         if getattr(agent, "_turn_origin", None):

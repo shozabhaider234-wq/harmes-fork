@@ -1168,6 +1168,9 @@ def _run_review_fork(
     _track_review_fork(agent, st.review_agent, register=True)
     from hermes_cli.plugins import set_thread_tool_whitelist, clear_thread_tool_whitelist
     review_whitelist, configured_extra_tools = _review_tool_whitelist(st.review_agent, task_cfg, review_memory)
+    reconcile = (task_cfg or {}).get("reconcile")
+    if reconcile is not None:  # the reply itself is the result; no tool may run
+        review_whitelist, configured_extra_tools = set(), set()
     extra_list = ", ".join(sorted(configured_extra_tools))
     deny_extra = f" Configured extra tools also allowed: {extra_list}." if configured_extra_tools else ""
     prompt_extra = f" Exception — these configured tools are also allowed: {extra_list}." if configured_extra_tools else ""
@@ -1192,7 +1195,7 @@ def _run_review_fork(
         if review_run is None or review_run.begin_request(st.review_agent):
             # Routed -> digest (cache cold anyway); same model -> full snapshot (warm cache reads).
             st.result = st.review_agent.run_conversation(
-                user_message=(
+                user_message=prompt if reconcile is not None else (
                     prompt + "\n\nYou can only call " + memory_phrase_prompt +
                     "management tools. Other tools will be denied "
                     "at runtime — do not attempt them." + prompt_extra
@@ -1224,6 +1227,31 @@ def _publish_review_summary(agent: Any, actions: List[str]) -> None:
     if agent.background_review_callback:
         with suppress(Exception):
             agent.background_review_callback(t("display.review.summary_callback", summary=summary))
+
+
+def _apply_reconciliation(agent: Any, batch: Any, result: Dict[str, Any], review_run: Any) -> List[str]:
+    """Write a reconciling review's reply to the store. The messages count as processed only when every
+    operation was usable and persisted; otherwise the job fails as transient and is reviewed again."""
+    from agent import review_reconcile
+
+    cancelled = review_run is not None and review_run.cancel_requested.is_set()
+    if cancelled or not result or result.get("failed") or result.get("interrupted") or result.get("error"):
+        return []  # the caller's finally records why the run did not finish
+    try:
+        outcome = review_reconcile.apply(agent, batch, result.get("final_response"))
+    except review_reconcile.MalformedReply as error:
+        logger.warning("Memory review reply could not be used: %s", error)
+        if review_run is not None:
+            review_run.error, review_run.transient = "reconcile_malformed", True
+        return []
+    if outcome["retry"]:
+        logger.warning("Memory review left operations unapplied: %s",
+                       [why for _, why in outcome["plan"]["invalid"]] or "entry changed during the review")
+        if review_run is not None:
+            review_run.error, review_run.transient = "reconcile_incomplete", True
+    elif job := getattr(agent, "_scheduled_review_job", None):
+        job[0].mark_processed(agent.session_id, batch.keys)
+    return review_reconcile.summary(outcome)
 
 
 def _run_review_in_thread(
@@ -1259,6 +1287,11 @@ def _run_review_in_thread(
             finish_background_review_run(agent, review_run)
         return
     st = _ReviewForkState()
+    reconcile = (task_cfg or {}).get("reconcile")
+    if reconcile is not None and not reconcile.messages:  # every message was handled by an earlier review
+        _set_thread_approval_callback(None)
+        finish_background_review_run(agent, review_run)
+        return
     try:
         # Silence stdout/stderr for THIS thread only: a process-global redirect would blank every
         # other thread's console for the whole review.
@@ -1293,6 +1326,8 @@ def _run_review_in_thread(
                 e,
             )
             actions = []
+        if reconcile is not None:
+            actions = _apply_reconciliation(agent, reconcile, st.result, review_run)
         _log_review_completion(st.review_usage, _classify_review_result(actions))
         if actions:
             _publish_review_summary(agent, actions)
@@ -1355,7 +1390,15 @@ def spawn_background_review_thread(
             f"focus — prioritize it over the general instructions above:\n{focus}"
         )
 
-    if review_memory and getattr(agent, "_selective_review", False) and not focus:
+    from agent import review_reconcile
+    if (review_memory and not review_skills and not focus and not explicit
+            and getattr(agent, "_selective_review", False) and review_reconcile.enabled(agent)):
+        job = getattr(agent, "_scheduled_review_job", None)
+        batch = review_reconcile.prepare(agent._memory_store, messages_snapshot,
+                                         job[0].processed(agent.session_id) if job else ())
+        prompt = review_reconcile.prompt(batch)
+        task_cfg = {**task_cfg, "review_stop": "single", "reconcile": batch}
+    elif review_memory and getattr(agent, "_selective_review", False) and not focus:
         from agent.review_context import addendum, reviewed_through
         covered = reviewed_through(messages_snapshot, (task_cfg or {}).get("covered_upto", 0))
         # A skill review reads and edits in several steps, and an attended one answers the user.

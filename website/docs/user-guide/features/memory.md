@@ -448,6 +448,28 @@ Applies to selective, memory-only automatic reviews; skill reviews and `/refine`
 - `single`: it gets one reply, is asked to put every write in it, and stops whatever that reply does. A write that
   fails in that reply is not retried, except when the memory daemon could not be reached.
 
+### How a review reconciles with stored memory (`memory.review_reconcile`)
+
+Needs the `hermes-memd` provider and `selective_review: true`.
+
+- `heuristic` (default): the review writes entries and the store decides from word overlap and embedding distance
+  whether each one repeats, corrects or conflicts with a stored entry.
+- `llm`: the review is shown the user messages not yet processed and the stored memories retrieved for them, and
+  answers once with a list of operations: insert, update, enrich, skip or conflict. `review_stop` is ignored.
+
+With `llm`:
+
+- The review cannot remove a memory. An update or enrichment replaces the text of one memory it was shown, only if
+  that memory has not changed in the meantime, and the earlier text stays in the record's history.
+- This applies updates without asking, unlike a tool-calling review, whose `replace` is staged for approval. With
+  `memory.write_approval: true` every operation is staged (`/memory pending`) and nothing is written.
+- A contradiction the conversation does not settle is stored as a second entry starting `Unconfirmed:`.
+- A write that does not fit within the memory limit is kept as a pending proposal.
+- Messages count as processed only after their operations are persisted. An unusable reply repeats the review,
+  within `auxiliary.background_review.max_retries`; the messages are also picked up by the next review.
+
+The model's judgement of what is the same fact can be wrong; only the structure of its answer is checked.
+
 ### Disabling automatic reviews (`enabled`)
 
 The review fork can burn a meaningful share of total tokens on busy hosts.

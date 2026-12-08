@@ -51,6 +51,10 @@ class ReviewJobs:
                     mode TEXT NOT NULL, concurrency INTEGER NOT NULL
                 );
                 CREATE INDEX IF NOT EXISTS review_jobs_due ON review_jobs(status, next_at);
+                CREATE TABLE IF NOT EXISTS review_progress (
+                    session_id TEXT NOT NULL, message_key TEXT NOT NULL,
+                    PRIMARY KEY(session_id, message_key)
+                );
                 CREATE TABLE IF NOT EXISTS review_foreground (
                     owner TEXT NOT NULL, scope TEXT NOT NULL, lease_until REAL NOT NULL,
                     PRIMARY KEY(owner, scope)
@@ -210,6 +214,17 @@ class ReviewJobs:
         self.event(event, job_id, duration_s=duration, attempt=row["attempts"],
                    retry_count=max(0, row["attempts"] - 1), error=error, usage=usage or {})
 
+    def processed(self, session_id):
+        """Keys of the user messages a reconciling review has handled and persisted (agent/review_reconcile.py)."""
+        with self.connect() as db:
+            return {row[0] for row in db.execute(
+                "SELECT message_key FROM review_progress WHERE session_id=?", (str(session_id),))}
+
+    def mark_processed(self, session_id, keys):
+        with self.connect() as db:
+            db.executemany("INSERT OR IGNORE INTO review_progress VALUES (?,?)",
+                           [(str(session_id), key) for key in keys])
+
     def next_wake(self):
         with self.connect() as db:
             row = db.execute("""SELECT min(CASE WHEN status='running' THEN lease_until ELSE next_at END)
@@ -227,6 +242,7 @@ def purge_review_jobs(home, session_ids):
     try:
         with ReviewJobs(home).connect() as db:
             for chunk in _id_chunks(session_ids):
-                db.execute(f"DELETE FROM review_jobs WHERE session_id IN ({','.join('?' * len(chunk))})", chunk)
+                for table in ("review_jobs", "review_progress"):
+                    db.execute(f"DELETE FROM {table} WHERE session_id IN ({','.join('?' * len(chunk))})", chunk)
     except (sqlite3.Error, OSError) as error:
         logger.warning("Review jobs of removed sessions were not purged from %s: %s", home, error)

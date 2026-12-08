@@ -1335,6 +1335,10 @@ DEFAULT_CONFIG = {
         # "batch": also after an applied batch of two or more writes. "single": after its first reply, which is
         # asked to hold every write.
         "review_stop": "reply",
+        # How a selective review relates new information to stored memory (memd only). "heuristic": the store's
+        # word and distance checks. "llm": the review is shown related stored memories and answers once with the
+        # operations (insert, update, enrich, skip, conflict); updates keep the earlier text in the record.
+        "review_reconcile": "heuristic",
         # External memory provider plugin (empty = built-in only); only ONE at a time: "openviking",
         # "mem0", "holographic", "retaindb", "byterover", or a catalog-installed one ("hindsight").
         "provider": "",

@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from tools.memory_tool_store import MemoryStore
 from . import write_checks
-from .memory_client import MemdClient
+from .memory_client import MemdClient, MemoryServiceError
 
 # The daemon refuses an edit that no longer applies; the current entries then say why. If they
 # say it does apply, another writer changed them in between, and the edit is sent again.
@@ -302,6 +302,86 @@ class RustMemoryStore(MemoryStore):
                     return {"success":False, "error":_CONFLICT}
             except Exception as error:
                 return {"success":False, "error":f"Rust memory persistence failed: {error}"}
+
+    def reconcile_candidates(self, queries, *, per_query=None, recent=8, recent_days=14):
+        """Stored records a review of these messages may repeat or change, from every enabled target and both
+        kinds, best first: each query's first hit before any query's second, then the latest writes (a
+        correction often concerns something said recently in words no search matches)."""
+        targets = [t for t in ("user", "memory") if self.target_enabled(t)]
+        # A single search goes deeper, or it would leave most of the reviewer's candidate room unused
+        # (candidate_recall.py: 14 of 20 targets at 6 hits per store, 20 of 20 at 20).
+        per_query = per_query or max(10, 20 // max(len(queries), 1))
+        ranked, latest = {}, []
+
+        def record(target, entry, identifier):
+            return {"id":identifier, "target":target, "kind":_kind(entry), "content":entry.get("content", ""),
+                    "metadata":entry.get("metadata") or {}, "updated_at":entry.get("updated_at", "")}
+
+        def consider(rank, found):
+            if found["content"] and (found["id"] not in ranked or rank < ranked[found["id"]][0]):
+                ranked[found["id"]] = (rank, found)
+
+        since = datetime.now(timezone.utc).timestamp() - recent_days * 86400
+        with MemdClient(**self.endpoint) as client:
+            for target in targets:
+                for number, query in enumerate(queries):
+                    hits = client.retrieve(query, k=per_query, scope=self._scope(target), mode="hybrid")
+                    for place, hit in enumerate(hits):
+                        consider((0, place, number), record(target, hit.get("entry") or {}, hit["id"]))
+                latest += [record(target, entry, entry["id"])
+                           for entry in client.inventory_records(self._scope(target), since=since)
+                           if not entry.get("superseded_by")]
+        latest.sort(key=lambda found: found["updated_at"], reverse=True)
+        for place, found in enumerate(latest[:recent]):
+            consider((1, place, 0), found)
+        return [found for _, found in sorted(ranked.values(), key=lambda item: item[0])]
+
+    def reconcile_apply(self, target, writes, receipt):
+        """Apply a review's checked writes to *target* as they are (no ``write_checks``): all in one
+        transaction, or, if the daemon refuses that, one by one. Returns a status per write: ``committed``,
+        ``unchanged`` or ``replayed``; ``stale`` when the entry to replace changed since the review saw it;
+        ``full``; ``duplicate`` when the new text is already another entry."""
+        def send(client, group, operation):
+            token = self._provenance.set({**self._provenance.get(), "review_operation_id":operation})
+            try:
+                wire = []
+                for write in group:
+                    extra = {"metadata":write["metadata"]}
+                    if write["action"] == "add":
+                        extra["kind"] = write["kind"]
+                    explicit = self._explicit_record.set(extra)
+                    try:
+                        wire.append(self._wire(target, write))
+                    finally:
+                        self._explicit_record.reset(explicit)
+                return client.edit_native(self._scope(target), {
+                    "ops":wire, "kind":"semantic", "limit":MemoryStore._char_limit(self, target),
+                    "other_limit":self.episodic_char_limit, "operation_id":operation})
+            finally:
+                self._provenance.reset(token)
+
+        with self._lock, MemdClient(**self.endpoint) as client:
+            try:
+                outcome = send(client, writes, receipt)
+                if outcome["status"] != "rejected":
+                    return [outcome["status"]] * len(writes)
+            except MemoryServiceError as error:
+                if "duplicate" not in str(error):
+                    raise
+            statuses = []
+            for number, write in enumerate(writes):
+                try:
+                    status = send(client, [write], f"{receipt}:{number}")["status"]
+                except MemoryServiceError as error:
+                    if "duplicate" not in str(error):
+                        raise
+                    status = "duplicate"
+                if status == "rejected":
+                    entries = {entry["content"] for entry in client.inventory_records(self._scope(target))}
+                    gone = write["action"] == "replace" and write["matched_entry"] not in entries
+                    status = "stale" if gone else "full"
+                statuses.append(status)
+            return statuses
 
     @staticmethod
     def _difference(old, new):
