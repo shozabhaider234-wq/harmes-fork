@@ -1000,6 +1000,94 @@ durable, so it runs even if the process exits). Re-run of `bg5` on D-F, one run,
   longer text that contains the stored one as a repeat or new, not as an extension to replace. That is the next fix.
 - Placement and corrections did not improve. One run each; 1-2 item differences are not meaningful.
 
+## 33. Memory-writing fixes and when a review should stop (7-8 December)
+
+All runs: `gpt-6-luna` on the Codex provider, custom procedural learning off, made-up conversations, reviews (periodic
+and session-end) finished before scoring and their cost included, one run per arm and conversation.
+
+### 33.1 Fixes made before the comparison (measured)
+
+- **Lost budget corrections (conversation E).** The review asked for `replace`; an unattended review only stages
+  `replace`/`remove` for approval, so 3 proposals sat in `pending/memory` and the old $18,000 stayed. Reviews are now
+  told to `add` "now X, changed from Y", which the write checks apply; batched adds go through the same checks
+  (`da21bd624d`).
+- **Instructions reaching the model.** Request dumps showed the stored-entry list and class rules in all 4 reviews.
+  The "an earlier review already covered ..." line was missing, dropped by the durable queue; it now arrives.
+- **One fact per entry** (`056edbddfd`). On E: 10 single-fact records instead of growing bundles.
+- **Scorer** (`3f3cd89f4f`). A record now counts once; bundles, near-copies, repeats, outdated and irrelevant records are
+  counted. The previous build, which had scored 26/26 on D-F, had 12/26 with one fact per record, precision 0.61 and
+  15 bundles in 18 records.
+- **Event/Fact class** (`47b1763ca6`). The stated prefix decides the stored kind (tested through the real daemon).
+- **Rerun with these fixes.** D-F: 26/26 recall, precision 0.96, 3/3 corrections, tokens 436k against 412k for original
+  Hermes (+6%). Held-out G-L: 55/59 for both, 791k against 876k (-10%).
+- **Stopping after any applied write** was tried first and rejected: review calls 71 -> 35, but recall 81 -> 73 of 85
+  and corrections 9 -> 7. Output per review fell from 90-170 to often 35-40 tokens: the model sent one `add` and
+  expected another turn.
+
+### 33.2 Four architectures (commit `61a4d09483`, conversations D-L)
+
+These letters are not the ones of 33.1's runs or of `compare-def-33.jsonl` / `compare-ghl-33.jsonl`.
+
+| Arm | Meaning |
+|---|---|
+| A | Original Hermes, upstream `f42f579cf8`, unmodified |
+| B | Background-only saving every 5 messages, `memory.review_stop: reply` (the review ends when the model says so) |
+| C | Same, `batch`: also ends after an applied batch of two or more writes |
+| D | Same, `single`: exactly one model reply, asked to hold every write |
+
+B, C and D run the same code and differ in that setting. C and D also tell the reviewer not to call `memd_memory`,
+which the review fork cannot execute; D adds the instruction to extract everything in its one reply.
+Log: `stops-33.jsonl` (36 of 36 rows, no HTTP 429). One first attempt (D, conversation F) timed out after two hours
+and was rerun from a wiped profile. All 33 / 32 / 33 review jobs of B / C / D completed.
+
+| Sum over 9 conversations | A | B | C | D |
+|---|---|---|---|---|
+| Total tokens | 1,340,166 | 1,365,566 (+2%) | 1,178,642 (-12%) | 1,080,285 (-19%) |
+| Uncached input | 180,709 | 224,968 (+24%) | 202,056 (+12%) | 201,727 (+12%) |
+| Cached input | 1,147,904 | 1,127,936 (-2%) | 964,992 (-16%) | 867,328 (-24%) |
+| Output | 11,553 | 12,662 (+10%) | 11,594 (+0%) | 11,230 (-3%) |
+| Main model calls | 249 | 179 | 174 | 175 |
+| Review model calls | 2 | 75 | 51 | 33 |
+| Review jobs | 0 | 33 | 32 | 33 |
+| Review tokens | 10,908 | 453,314 | 306,537 | 201,692 |
+| Recall (of 85) | 74 | 78 | 77 | 75 |
+| Recall, one fact per record | 68 | 76 | 74 | 72 |
+| Records / precision | 69 / 0.99 | 81 / 0.95 | 80 / 0.93 | 79 / 0.91 |
+| Records holding several facts | 9 | 11 | 8 | 11 |
+| Corrections applied (of 9) | 9 | 8 | 8 | 6 |
+| Outdated / duplicate / irrelevant records | 0 / 0 / 1 | 1 / 0 / 3 | 1 / 2 / 3 | 3 / 0 / 4 |
+| Right store | 27/67 | 56/70 | 49/70 | 51/68 |
+| Events stored as events (of 9) | 0 | 8 | 7 | 5 |
+| Fresh-session answers (of 56) | 48 | 46 | 48 | 47 |
+| ... on events (of 9) | 4 | 3 | 4 | 4 |
+| Median seconds per turn | 3.6 | 2.8 | 2.9 | 2.6 |
+| Wait for reviews after the last turn (s, all conversations) | 0 | 32 | 18 | 14 |
+
+Mean turn time is not reported: single turns of over 20 minutes and the timed-out attempt (probably the machine
+sleeping) dominate it.
+
+**Read from the table**
+- D made one model call for every review job. Its review tokens are 55% below B's and its total 21% below B's.
+- Total tokens against original Hermes: B about even, C -12%, D -19%. Uncached input is higher than A in all three
+  (+12% to +24%); the saving is all cached input and output.
+- D's three unapplied corrections: one changed value was never extracted (L, invoice terms); one old value had been
+  filed under `user` and the new one under `memory`, which the checks do not compare (J); one pair in the same store
+  was not recognised as a correction (K). B and C each missed the same-store kind once (H, sprint length).
+
+**Noise.** B behaves like the build of 33.1's rerun, which recalled 81/85 with 1,227k tokens; today's B had 78/85 with
+1,366k. So differences of about 3 facts or 11% of tokens can arise with no change. Recall of B, C and D (78, 77, 75)
+and all fresh-session totals are inside that; the review-call counts are not.
+
+**Hypotheses, not tested**
+- D may lose slightly more corrections and facts than B and C. One run cannot tell; repeating the comparison would.
+- If cached input were billed at a tenth of uncached input and output at six times, D would cost about the same as A
+  (-2%) and B about 14% more. The Codex account used here has no per-token price, so this is only an illustration.
+- Filing a correction in the same store as the value it replaces, or comparing across both, should recover J-type
+  losses. Honouring a per-operation `target` inside one batch would let D file both stores in one call (the model has
+  tried to; the call-level `target` wins today).
+- Event questions are weak in every arm (3-4 of 9). In B-D events are kept out of the startup prompt and prefetch was
+  off; turning prefetch on might help. Retrieval was not changed.
+
 ## What can and cannot be claimed
 
 Supported by these tests:
@@ -1031,4 +1119,7 @@ Scripts are in this folder: `local_measure.py` (sections 1-3, no model calls), `
 (section 3b, no tokens), `save_stress.py 20 5` (add `10000` for the large store), `save_large.py after`, `recall_scale.py` (after `local_measure.py scale`), `subagents.py`,
 `subagents_followup.py`, `long_chat.py`, `multi_session.py base,new` (section 29), `ablation_report.py`, `false_merge_eval.py [held-out]`, `learning_new.py run` (section 30), `similarity_eval.py` (section 28), `learning.py run`, `heldout.py`, with shared helpers in `harness.py`.
 Local results: `results/`. Raw model rows: `E:\AI_Project_Sem3\bench-tmp\remaining\`.
-The model tests used about 5.1 million tokens, mostly cached, including the excluded learning run.
+Sections up to 26 used about 5.1 million tokens, mostly cached, including the excluded learning run; section 33 used
+about 10 million more. Section 33.2: `EXTRACT_WORKER=extraction_trace_worker.py EXTRACT_LOG=stops-33.jsonl
+extract_bench.py D,E,F,G,H,I,J,K,L A,B,C,D`, then `compare_report.py <log>`; arm A needs the unmodified upstream
+worktree named in `extract_bench.py`.
