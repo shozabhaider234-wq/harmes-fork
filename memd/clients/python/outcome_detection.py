@@ -64,7 +64,9 @@ INSTRUCTIONS = (
     "judged on its own evidence. Explicit acceptance of an earlier turn is feedback_kind acceptance with "
     "feedback_on set. (3) A user who changes or adds requirements is not correcting an error: the earlier "
     "attempt keeps the outcome it earned against the original requirements; use requirement_change. "
-    "(4) Abstain: if there is no tool evidence, no verification and no user reaction that bears on a turn, or "
+    "A turn that only reacts to an earlier attempt (thanks, acceptance, a complaint) is not itself an attempt at "
+    "anything: give it outcome unknown and record the reaction through feedback_on and feedback_kind; the "
+    "reaction counts as evidence for the earlier turn. (4) Abstain: if there is no tool evidence, no verification and no user reaction that bears on a turn, or "
     "the user's reaction is ambiguous, answer unknown with low confidence. Never guess success from a "
     "confident-sounding reply. (5) evidence must be one short sentence naming the concrete fact that decides it "
     "(a tool result, a verification result, or the user's reaction) and the experience_id it comes from. "
@@ -232,6 +234,14 @@ def detect_session(learner, session_id: str, complete: Callable[[str, dict, dict
             llm_window.append(item)
     if llm_window:
         first = position[llm_window[0]["experience_id"]]
+        # Turns after the first judged one are already in the model's input: a gated reaction ("thanks, exact") is
+        # exactly the feedback whose link to the earlier attempt must be recorded, and costs no extra call.
+        for experience_id, verdict in list(updates.items()):
+            if verdict.get("source") == "gate" and position[experience_id] > first:
+                llm_window.append(next(i for i in pending if i["experience_id"] == experience_id))
+                del updates[experience_id]
+                report["gated"] -= 1
+        llm_window.sort(key=lambda item: position[item["experience_id"]])
         window = session[max(0, first - 1):]  # one earlier turn of context: feedback may refer back to it
         rows = [_turn_payload(item) for item in window]
         while len(json.dumps(rows, ensure_ascii=False)) > max_chars and any(len(r.get("tools", ())) for r in rows):

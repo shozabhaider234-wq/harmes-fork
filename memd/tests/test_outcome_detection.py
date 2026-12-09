@@ -178,6 +178,13 @@ class OutcomeDetectionTests(unittest.TestCase):
         self.assertEqual(self.stored(1)["feedback_from"][0]["experience_id"], "e2")
         self.assertEqual(len(self.learner._read()["outcome_detection_runs"]), 2)
 
+    def test_a_bare_reaction_is_judged_in_the_same_call_so_its_link_is_kept(self):
+        self.observe(exp(1, tools=TESTS_OK), exp(2, user="great, exactly what I wanted"))
+        model = Scripted([verdict(1, "success"), verdict(2, "unknown", confidence=0.1, on="e1", kind="acceptance")])
+        report = detect_session(self.learner, "s1", model)
+        self.assertEqual((report["llm_calls"], report["gated"]), (1, 0))
+        self.assertEqual(self.stored(2)["feedback_on"], {"experience_id": "e1", "kind": "acceptance"})
+
     def test_requirement_change_does_not_revise_the_earlier_attempt(self):
         self.observe(exp(1, tools=TESTS_OK), exp(2, user="actually also support CSV output", tools=TESTS_OK))
         detect_session(self.learner, "s1", Scripted([verdict(1, "success"),
