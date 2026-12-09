@@ -214,3 +214,36 @@ and background review latency in a live process were not measured (14 s per eval
 - Keep whole-body injection during a transition: `legacy_guidance: true`.
 - Import legacy guidance: `/memd-learn migrate` creates one **inactive** record per scope; activate after review.
   Re-running is idempotent. Removing `learning/learning.db` returns to the previous behaviour with no other effect.
+
+## 14. Live Hermes agent test (2026-12-09, real CLI process)
+
+Setup: throwaway profile, fork venv `hermes.exe chat -q`, `openai-codex` / `gpt-6-luna`, `hermes-memd` plugin with the real
+memd daemon, `learning.prime.trajectory.enabled` with `periodic_turns: 2` (`live_setup.py`, `live_heldout.sh`). The Codex
+login was copied into the throwaway homes for the run and deleted afterwards.
+
+**What the live run showed**
+1. A real session with a real tool loop (pagination client with a stale `page_count()`): the agent first saved 30 of 47
+   customers; after one user correction it saved 47. The hook captured both turns as references (14 and 6 messages,
+   tool-failure signals) with no manual label, and the periodic and session-end triggers queued a job.
+2. **Two defects found only live, both fixed**: (a) `search_memories` needed an initialized provider object, but the loader
+   hands the worker a different instance, so the memory lookup failed (caught and logged; the review ran without memories).
+   (b) The review thread was a daemon thread, so a one-shot process exited mid-evaluation and left the job `running`; the
+   worker is now non-daemon (exit waits for it, bounded by the call timeout). To test crash recovery I aged the stale
+   `running` job by hand (real recovery waits 900 s), after which it was requeued, merged and completed.
+3. The completed review made **one evaluator call (2,343 input, 307 output tokens, 7.5 s)** and stored one active level-2
+   procedure ("Fetch paginated records until an empty batch", condition: API returns batches and its page-count value may be
+   stale), a generalization wider than the CRM client the pilot's offline run produced. Autonomous learning from a live
+   correction therefore happened once, end to end, without labels.
+4. Retrieval in new sessions: the procedure text was attached to the first message of the 3 learned-profile runs
+   (3 messages carry it in `state.db`) and to none of the control runs.
+
+**Held-out result: no measurable benefit.** A different API (orders, stale `page_count()`, docstring says the value is
+cached): 3 of 3 learned-profile runs and 3 of 3 control runs saved all 23 orders. The task was too easy for this model
+(the docstring hint was enough), so this shows the injection did no harm here, not that it helps. Learned-profile runs
+also queued their own reviews (`empty` or `done`; 4 evaluator calls and 8,172 input tokens in total over the whole live
+test), and a later run could have seen what an earlier one learned.
+
+**Therefore**: the pipeline is demonstrated to work end to end in a live Hermes process once (capture, trigger, evaluator,
+safe persistence, retrieval, injection), on one lesson and one model. Improved task performance is demonstrated only by the
+earlier direct-model pilot (section 11C), not by the live run. A harder live held-out task, repeated runs, and the arm A to D
+comparison remain open.

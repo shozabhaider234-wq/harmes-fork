@@ -437,7 +437,11 @@ class MemdMemoryProvider(MemoryProvider):
 
     def search_memories(self, query, k=4):
         """One-line memories related to ``query`` for the learning evaluator (read-only retrieval)."""
-        home, state, config, scope, _ = self._binding()
+        # The learning worker runs in a context thread of the host, and the loader may hand it a provider object
+        # that was never initialized; retrieval needs only the profile's config and scope, not session state.
+        home = get_hermes_home()
+        config = self._config(home)
+        scope = self._scope(home, config)
         from .initial_context import _namespaces, _one_line
         found = []
         with MemdClient(**endpoint_options(config["endpoint"])) as client:

@@ -141,6 +141,9 @@ class Runtime:
             return
 
         def work():
+            # Not a daemon thread (see below): a one-shot process such as `hermes chat -q` would otherwise exit
+            # mid-evaluation and leave the job 'running' until crash recovery requeues it. Exit waits for it,
+            # bounded by the model call timeout.
             try:
                 runner.drain(self.deps(opts, prime_config), session_id=session_id)
             except Exception:
@@ -149,7 +152,7 @@ class Runtime:
                 lock.release()
 
         from agent.memory_provider import spawn_context_thread
-        spawn_context_thread(work, name="hermes-trajectory-learning").start()
+        spawn_context_thread(work, name="hermes-trajectory-learning", daemon=False).start()
 
     def on_turn(self, **event) -> None:
         prime_config = self.prime_config_fn()
