@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sqlite3
 
 if __package__:
@@ -47,6 +48,38 @@ def read_messages(conn, session_id: str, start_id: int, end_id: int) -> list[dic
         f"SELECT {_COLUMNS} FROM messages WHERE session_id=? AND id BETWEEN ? AND ? "
         "AND (COALESCE(active, 1)=1 OR COALESCE(compacted, 0)=1) ORDER BY id", (session_id, start_id, end_id)).fetchall()
     return [{key: row[key] for key in row.keys()} for row in rows]
+
+
+_PASS = re.compile(r"\d+ passed", re.I)
+_FAIL = re.compile(r"failed|FAILED|Traceback \(most recent|error[s]?|AssertionError|BLOCKED", re.I)
+
+
+def tool_outcome(message: dict) -> str:
+    """'ok', 'error' or 'unknown' for one tool result, from objective signals only: the reported exit code, an explicit
+    error field, or a test summary. Prose is never read for success."""
+    if message.get("role") != "tool":
+        return "unknown"
+    raw = message.get("content")
+    text = raw if isinstance(raw, str) else json.dumps(raw, default=str)
+    try:
+        data = json.loads(text)
+    except (TypeError, ValueError):
+        data = None
+    if isinstance(data, dict):
+        code = data.get("exit_code", data.get("returncode"))
+        if isinstance(code, int) and not isinstance(code, bool):
+            if code != 0:
+                return "error"
+            body = str(data.get("output") or "")
+            return "error" if _FAIL.search(body) and not _PASS.search(body) else "ok"
+        if data.get("error"):
+            return "error"
+        if data.get("success") is True or data.get("verified") is True:
+            return "ok"
+        text = str(data.get("output") or text)
+    if _PASS.search(text) and not _FAIL.search(text):
+        return "ok"
+    return "error" if _FAIL.search(text) else "unknown"
 
 
 def last_message_id(conn, session_id: str) -> int:

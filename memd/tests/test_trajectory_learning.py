@@ -44,6 +44,10 @@ def correction_session(env, session="s1"):
         "ask": add(env, session, "user", "Add a migration that renames users.email to users.contact_email"),
         "bad": add(env, session, "assistant", "Done, I ran the rename."),
         "fix": add(env, session, "user", "That broke the staging schema: check migration history and backward compatibility first."),
+        "edit": add(env, session, "assistant", "Checking history, then writing a compatible migration.", tool_calls=json.dumps(
+            [{"id": "c1", "type": "function", "function": {"name": "terminal", "arguments": "{}"}}])),
+        "verify": add(env, session, "tool", json.dumps({"output": "12 passed in 1.2s (integration)", "exit_code": 0}),
+                      tool_call_id="c1", tool_name="terminal"),
         "good": add(env, session, "assistant", "Checked history, added a compatible migration, integration tests pass."),
     }
     return ids
@@ -64,8 +68,10 @@ def insert_op(ids, **over):
           "title": "Validate database migrations", "topic": "database-development",
           "guidance": "Before applying a migration, check migration history and backward compatibility, then run integration tests.",
           "conditions": ["The task modifies an existing database schema migration"], "exceptions": [],
-          "evidence": [{"session_id": "s1", "message_ids": [ids["fix"], ids["good"]]}], "confidence": 0.9,
-          "evidence_kind": "evidence_backed_correction", "high_impact": False, "reason": "compat checks were omitted"}
+          "evidence": [{"session_id": "s1", "message_ids": [ids["fix"], ids["verify"], ids["good"]]}], "confidence": 0.9,
+          "evidence_kind": "evidence_backed_correction", "high_impact": False, "reason": "compat checks were omitted",
+          "attempt_ids": [ids["bad"]], "correction_ids": [ids["fix"]], "verification_ids": [ids["verify"]],
+          "discovery_ids": [], "generalization": "narrow", "verification_addresses_problem": True}
     op.update(over)
     return op
 
@@ -85,7 +91,7 @@ def test_experience_reference_holds_no_transcript_text(env):
     assert not any("migration" in str(v) for v in row.values())
     conn = sqlite3.connect(env.state)
     msgs = trajectory.read_messages(conn, "s1", row["message_start_id"], row["message_end_id"])
-    assert [m["role"] for m in msgs] == ["user", "assistant", "user", "assistant"]
+    assert [m["role"] for m in msgs] == ["user", "assistant", "user", "assistant", "tool", "assistant"]
 
 
 def test_compacted_rows_remain_readable_and_rewound_rows_do_not(env):
@@ -259,7 +265,8 @@ def test_level1_user_instruction_needs_no_validation_runs(env):
 
 def test_claimed_user_instruction_without_a_user_message_is_not_trusted(env):
     ids = correction_session(env)
-    op = insert_op(ids, evidence_kind="direct_user_instruction", evidence=[{"session_id": "s1", "message_ids": [ids["good"]]}])
+    op = insert_op(ids, evidence_kind="direct_user_instruction", evidence=[{"session_id": "s1", "message_ids": [ids["good"]]}],
+                   attempt_ids=[], correction_ids=[], verification_ids=[])
     out = run_one(env, op, ids=ids)
     assert env.store.get(out["operations"][0]["procedure_id"])["state"] == "candidate"
 
@@ -495,10 +502,12 @@ def test_repeated_tool_failures_fire_an_event_trigger_before_the_periodic_one(li
 
 def test_end_to_end_learn_retrieve_and_unrelated_task_gets_nothing(live):
     turn(live, "Add a migration renaming users.email to users.contact_email", "Done, ran the rename.")
-    turn(live, "That broke the staging schema: check migration history and backward compatibility first.",
-         "Checked history, added a compatible migration, integration tests pass.")
+    live.db.append_message("s1", "user", "That broke the staging schema: check migration history and backward compatibility first.")
+    live.db.append_message("s1", "assistant", "", tool_calls=[{"id": "c9", "type": "function", "function": {"name": "terminal", "arguments": "{}"}}])
+    live.db.append_message("s1", "tool", json.dumps({"output": "12 passed in 1.2s", "exit_code": 0}), tool_name="terminal", tool_call_id="c9")
+    live.db.append_message("s1", "assistant", "Checked history, added a compatible migration, integration tests pass.")
     live.ti.capture(CFG, CFG["trajectory"], session_id="s1")
-    ids = {"fix": 3, "good": 4}
+    ids = {"bad": 2, "fix": 3, "verify": 5, "good": 6}
 
     def complete(instructions, payload, schema):
         assert "[3] user:" in payload["trajectory"] and payload["existing_procedures"] == []

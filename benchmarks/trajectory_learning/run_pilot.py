@@ -64,7 +64,7 @@ def main(out_path):
             db = LearningDB(d / "learning.db")
             jobs, store = LearningJobs(db), ProcedureStore(db)
             for seed in sc.get("existing", []):
-                store.insert(scope="global", state="active", validation_level=2, confidence=0.9, **seed)
+                store.insert(scope="global", state="active", validation_level=2, confidence=0.9, source="seed", **seed)
             jobs.record_experience("s1", "global", 1, last)
             jobs.note_turn("s1", "global", last)
             jobs.enqueue("s1", "session_end")
@@ -76,12 +76,20 @@ def main(out_path):
             tokens = jobs.ledger_totals()
             results = out[0].get("operations", []) if out else []
             kinds = classify(results, store, bool(sc.get("existing")))
-            ok = kinds <= (sc["accept"] | {"none"}) and bool(kinds & sc["accept"] or kinds == {"none"} and "none" in sc["accept"])
+            if "expect" in sc:
+                active = [p for p in store.list() if p["state"] == "active" and p["source"] == "trajectory" or p["state"] == "active" and p["source"].startswith(("proposal", "supersedes"))]
+                cand = [p for p in store.list() if p["state"] == "candidate"]
+                got_state = "active" if active else ("candidate" if cand else "none")
+                ok = (bool(active) if sc["expect"] == "active" else (not active) if sc["expect"] == "inactive" else bool(active or cand))
+                kinds = {got_state}
+                sc = {**sc, "accept": {sc["expect"]}}
+            else:
+                ok = kinds <= (sc["accept"] | {"none"}) and bool(kinds & sc["accept"] or kinds == {"none"} and "none" in sc["accept"])
             total_calls += tokens["calls"]
             rows.append({"id": sc["id"], "accept": sorted(sc["accept"]), "got": sorted(kinds), "ok": ok,
                          "status": out[0]["status"] if out else None, "reason": out[0].get("reason") if out else None,
                          "assessment": out[0].get("assessment") if out else None, "rejected": out[0].get("rejected") if out else None,
-                         "operations": [{k: r.get(k) for k in ("action", "title", "result", "level", "status")} for r in results],
+                         "operations": [{k: r.get(k) for k in ("action", "title", "result", "level", "status", "reasons")} for r in results],
                          "procedures": [{k: p[k] for k in ("title", "guidance", "conditions", "exceptions", "state", "validation_level")}
                                         for p in store.list() if p["source"] == "trajectory" or p["source"].startswith(("proposal", "supersedes"))],
                          "tokens": tokens, "seconds": round(time.time() - started, 1)})

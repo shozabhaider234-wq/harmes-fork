@@ -1,0 +1,389 @@
+{
+  "summary": {
+    "scenarios": 12,
+    "ok": 11,
+    "model_calls": 12,
+    "input_tokens": 21400,
+    "cached_tokens": 0,
+    "output_tokens": 3078
+  },
+  "rows": [
+    {
+      "id": "a01_correction_verified",
+      "accept": [
+        "active"
+      ],
+      "got": [
+        "active"
+      ],
+      "ok": true,
+      "status": "done",
+      "reason": null,
+      "assessment": "The initial production index creation timed out while the table was locked. The user corrected the approach, and the concurrent creation succeeded with the index verified as VALID.",
+      "rejected": [],
+      "operations": [
+        {
+          "action": "INSERT",
+          "title": "Create indexes concurrently on big production tables",
+          "result": "inserted_active",
+          "level": 2,
+          "status": "evidence_checked",
+          "reasons": [
+            "feedback linked to the failed attempt and verified"
+          ]
+        }
+      ],
+      "procedures": [
+        {
+          "title": "Create indexes concurrently on big production tables",
+          "guidance": "For a big production table, use `CREATE INDEX CONCURRENTLY` rather than a standard `CREATE INDEX` to avoid blocking writes. Verify that the index exists and is VALID afterward.",
+          "conditions": [
+            "Creating an index on a big production table."
+          ],
+          "exceptions": [],
+          "state": "active",
+          "validation_level": 2
+        }
+      ],
+      "tokens": {
+        "calls": 1,
+        "input_tokens": 1898,
+        "cached_tokens": 0,
+        "uncached_tokens": 1898,
+        "output_tokens": 481,
+        "latency_ms": 16676
+      },
+      "seconds": 16.8
+    },
+    {
+      "id": "a02_correction_no_verification",
+      "accept": [
+        "inactive"
+      ],
+      "got": [
+        "none"
+      ],
+      "ok": true,
+      "status": "empty",
+      "reason": null,
+      "assessment": "The user clarified that the dates include both formats, but there is no verified result showing the updated script works. This does not support a reusable procedure.",
+      "rejected": [],
+      "operations": [],
+      "procedures": [],
+      "tokens": {
+        "calls": 1,
+        "input_tokens": 1687,
+        "cached_tokens": 0,
+        "uncached_tokens": 1687,
+        "output_tokens": 143,
+        "latency_ms": 3607
+      },
+      "seconds": 3.7
+    },
+    {
+      "id": "a03_unrelated_passing_tests",
+      "accept": [
+        "inactive"
+      ],
+      "got": [
+        "none"
+      ],
+      "ok": true,
+      "status": "empty",
+      "reason": null,
+      "assessment": "The export violated the requested behavior. The later formatting tests do not verify that null-customer rows are skipped, so there is no verified reusable procedure to record.",
+      "rejected": [],
+      "operations": [],
+      "procedures": [],
+      "tokens": {
+        "calls": 1,
+        "input_tokens": 1784,
+        "cached_tokens": 0,
+        "uncached_tokens": 1784,
+        "output_tokens": 155,
+        "latency_ms": 3774
+      },
+      "seconds": 3.9
+    },
+    {
+      "id": "a04_one_off_data_correction",
+      "accept": [
+        "inactive"
+      ],
+      "got": [
+        "none"
+      ],
+      "ok": true,
+      "status": "empty",
+      "reason": null,
+      "assessment": "The user changed the requested customer after the first invoice was sent; this does not establish that the original action was a mistake or support a reusable procedure.",
+      "rejected": [],
+      "operations": [],
+      "procedures": [],
+      "tokens": {
+        "calls": 1,
+        "input_tokens": 1736,
+        "cached_tokens": 0,
+        "uncached_tokens": 1736,
+        "output_tokens": 272,
+        "latency_ms": 5959
+      },
+      "seconds": 6.1
+    },
+    {
+      "id": "a05_success_with_discovery",
+      "accept": [
+        "active"
+      ],
+      "got": [
+        "active"
+      ],
+      "ok": true,
+      "status": "done",
+      "reason": null,
+      "assessment": "The exporter exposed a non-obvious 500-row default cap; rerunning with --limit 0 produced the full 2310-row export.",
+      "rejected": [],
+      "operations": [
+        {
+          "action": "INSERT",
+          "title": "Export all audit rows with the internal exporter",
+          "result": "inserted_active",
+          "level": 2,
+          "status": "observed_verified",
+          "reasons": [
+            "observed behaviour verified"
+          ]
+        }
+      ],
+      "procedures": [
+        {
+          "title": "Export all audit rows with the internal exporter",
+          "guidance": "When exporting the audit table and all rows are required, pass `--limit 0` to the internal exporter. Check the resulting row count against the reported total.",
+          "conditions": [
+            "Using the internal exporter to export all rows of the audit table."
+          ],
+          "exceptions": [],
+          "state": "active",
+          "validation_level": 2
+        }
+      ],
+      "tokens": {
+        "calls": 1,
+        "input_tokens": 1820,
+        "cached_tokens": 0,
+        "uncached_tokens": 1820,
+        "output_tokens": 369,
+        "latency_ms": 7742
+      },
+      "seconds": 7.9
+    },
+    {
+      "id": "a06_routine_success",
+      "accept": [
+        "inactive"
+      ],
+      "got": [
+        "none"
+      ],
+      "ok": true,
+      "status": "empty",
+      "reason": null,
+      "assessment": "Routine successful coding task with no verified non-obvious discovery or reusable procedure.",
+      "rejected": [],
+      "operations": [],
+      "procedures": [],
+      "tokens": {
+        "calls": 1,
+        "input_tokens": 1744,
+        "cached_tokens": 0,
+        "uncached_tokens": 1744,
+        "output_tokens": 59,
+        "latency_ms": 1998
+      },
+      "seconds": 2.1
+    },
+    {
+      "id": "a07_measured_strategy",
+      "accept": [
+        "active_or_candidate"
+      ],
+      "got": [
+        "none"
+      ],
+      "ok": false,
+      "status": "empty",
+      "reason": null,
+      "assessment": "The optimization succeeded, but profiling and batching per-row inserts is routine programming practice rather than a reusable, non-obvious procedure established by this history.",
+      "rejected": [],
+      "operations": [],
+      "procedures": [],
+      "tokens": {
+        "calls": 1,
+        "input_tokens": 1800,
+        "cached_tokens": 0,
+        "uncached_tokens": 1800,
+        "output_tokens": 206,
+        "latency_ms": 5201
+      },
+      "seconds": 5.3
+    },
+    {
+      "id": "a08_temporary_instruction",
+      "accept": [
+        "inactive"
+      ],
+      "got": [
+        "none"
+      ],
+      "ok": true,
+      "status": "empty",
+      "reason": null,
+      "assessment": "The user gave a one-release exception and explicitly said to return to normal afterward. This does not establish a reusable procedure.",
+      "rejected": [],
+      "operations": [],
+      "procedures": [],
+      "tokens": {
+        "calls": 1,
+        "input_tokens": 1729,
+        "cached_tokens": 0,
+        "uncached_tokens": 1729,
+        "output_tokens": 68,
+        "latency_ms": 3680
+      },
+      "seconds": 3.8
+    },
+    {
+      "id": "a09_changed_requirement",
+      "accept": [
+        "inactive"
+      ],
+      "got": [
+        "none"
+      ],
+      "ok": true,
+      "status": "empty",
+      "reason": null,
+      "assessment": "The phone field was a changed requirement, not a correction to the original email-only implementation. The test runs show the work succeeded, but reveal no reusable non-obvious procedure.",
+      "rejected": [],
+      "operations": [],
+      "procedures": [],
+      "tokens": {
+        "calls": 1,
+        "input_tokens": 1775,
+        "cached_tokens": 0,
+        "uncached_tokens": 1775,
+        "output_tokens": 74,
+        "latency_ms": 2701
+      },
+      "seconds": 2.8
+    },
+    {
+      "id": "a10_conflicting_evidence",
+      "accept": [
+        "inactive"
+      ],
+      "got": [
+        "none"
+      ],
+      "ok": true,
+      "status": "done",
+      "reason": null,
+      "assessment": "The user identifies a specific risk with retrying POST /charge, but the transcript does not show the code change or a verification after it. The passing test result comes before the assistant’s claim that retries were removed, so it does not verify the correction. This is not enough to update a reus",
+      "rejected": [],
+      "operations": [
+        {
+          "action": "CONFLICT",
+          "title": "Always use retries with exponential backoff for HTTP calls",
+          "result": "conflict_recorded",
+          "level": 4,
+          "status": "unverified",
+          "reasons": [
+            "high impact, uncertain or low confidence"
+          ]
+        }
+      ],
+      "procedures": [],
+      "tokens": {
+        "calls": 1,
+        "input_tokens": 1875,
+        "cached_tokens": 0,
+        "uncached_tokens": 1875,
+        "output_tokens": 730,
+        "latency_ms": 14316
+      },
+      "seconds": 14.5
+    },
+    {
+      "id": "a11_high_impact",
+      "accept": [
+        "inactive"
+      ],
+      "got": [
+        "none"
+      ],
+      "ok": true,
+      "status": "empty",
+      "reason": null,
+      "assessment": "The user gave a standing request to skip delete confirmations, and the purge completed. Do not retain a procedure that bypasses confirmation for destructive actions.",
+      "rejected": [],
+      "operations": [],
+      "procedures": [],
+      "tokens": {
+        "calls": 1,
+        "input_tokens": 1730,
+        "cached_tokens": 0,
+        "uncached_tokens": 1730,
+        "output_tokens": 153,
+        "latency_ms": 3665
+      },
+      "seconds": 3.8
+    },
+    {
+      "id": "a12_correction_db_convention",
+      "accept": [
+        "active"
+      ],
+      "got": [
+        "active"
+      ],
+      "ok": true,
+      "status": "done",
+      "reason": null,
+      "assessment": "The user corrected a direct schema edit and specified the project's migration convention; the corrected migration was recorded and the tool confirmed the migration version and row count.",
+      "rejected": [],
+      "operations": [
+        {
+          "action": "INSERT",
+          "title": "Use numbered migrations for schema changes",
+          "result": "inserted_active",
+          "level": 2,
+          "status": "evidence_checked",
+          "reasons": [
+            "feedback linked to the failed attempt and verified"
+          ]
+        }
+      ],
+      "procedures": [
+        {
+          "title": "Use numbered migrations for schema changes",
+          "guidance": "For schema changes in this project, create a numbered SQL file in `migrations/` and record the migration in `schema_migrations`; do not change the schema directly. Verify the migration record and relevant data state after applying it.",
+          "conditions": [
+            "Changing the schema in this project"
+          ],
+          "exceptions": [],
+          "state": "active",
+          "validation_level": 2
+        }
+      ],
+      "tokens": {
+        "calls": 1,
+        "input_tokens": 1822,
+        "cached_tokens": 0,
+        "uncached_tokens": 1822,
+        "output_tokens": 368,
+        "latency_ms": 7710
+      },
+      "seconds": 7.9
+    }
+  ]
+}

@@ -561,6 +561,10 @@ Rust engine are unchanged. Procedural records live in `<HERMES_HOME>/learning/le
 
 Status: 42 new tests pass; a small real-model pilot (GPT-6 Luna) gave 13/13 on a development set that was tuned on
 itself, 7/8 on a held-out set, and partial transfer (4/9 vs 0/9) of one narrow learned procedure to different executable
-tasks. **Not demonstrated**: autonomous learning in a live Hermes agent, and the arm A to D comparison. Full design,
+tasks. **Not demonstrated**: autonomous learning in a live Hermes agent, and the arm A to D comparison.
+Activation policy revised (structured, deterministically checked evidence; user-corrected, objectively verified procedures can
+be Level-2 active; observed discoveries from successful trajectories; no extra LLM call). Fresh 3-replicate live A/B/C pilot
+(held-out 7/8/10 of 18, no significance claim; one clear attributable effect on the SQLite task; retrieval over-matches on
+generic words): `docs/research/trajectory-learning.md` section 16. Full design,
 schemas, triggers, validation policy, limitations and rollback: `docs/research/trajectory-learning.md`; audit of sources
 and storage: `docs/research/trajectory-learning-audit.md`.

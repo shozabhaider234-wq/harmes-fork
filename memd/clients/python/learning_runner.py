@@ -31,6 +31,8 @@ DEFAULTS = {
     "max_review_input_tokens": 6000,   # per review, trajectory part
     "session_token_budget": 60000,     # all learning calls of one session
     "related_procedures": 6,
+    "context_messages": 14,           # earlier messages of the same session shown for linking feedback to its attempt
+    "context_tokens": 1500,
     "related_memories": 4,
     "max_attempts": 3,
     "base_backoff_seconds": 30.0,
@@ -94,10 +96,20 @@ def run_job(deps: Deps, job: dict) -> dict:
             return {"status": "empty", "reason": "no_signal", "model_calls": 0}
 
         text, included = render_trajectory(messages, token_budget=int(opts["max_review_input_tokens"]))
-        query = _query(messages)
+        earlier, earlier_ids = [], []
+        if int(opts["context_messages"]) > 0 and job["start_id"] > 1:
+            conn = deps.session_conn()
+            try:
+                lo = max(1, job["start_id"] - int(opts["context_messages"]))
+                earlier = read_messages(conn, session_id, lo, job["start_id"] - 1)
+            finally:
+                getattr(conn, "close", lambda: None)()
+            if earlier:
+                earlier_text, earlier_ids = render_trajectory(earlier, token_budget=int(opts["context_tokens"]))
+        query = _query([*earlier, *messages])  # the original task usually sits in the earlier context
         related = store.search(query, [job["scope"]], states=("active", "candidate"), k=int(opts["related_procedures"]))
-        # Only active records can be modified; candidates are shown so the model does not re-propose them.
-        known = {r["procedure_id"]: r["revision"] for r in related if r["state"] == "active"}
+        # Active records and inactive candidates can be revised (a candidate is completed by later evidence).
+        known = {r["procedure_id"]: r["revision"] for r in related if r["state"] in ("active", "candidate")}
         memories = []
         if deps.memory_lookup is not None:
             try:
@@ -107,6 +119,7 @@ def run_job(deps: Deps, job: dict) -> dict:
         payload = {
             "session_id": session_id,
             "triggers": job["triggers"],
+            "earlier_context": earlier_text if earlier else "",
             "trajectory": text,
             "outcome_notes": [{"experience_id": e["experience_id"], "outcome": e["outcome"],
                                "source": e["outcome_source"], "confidence": e["outcome_confidence"]}
@@ -124,16 +137,18 @@ def run_job(deps: Deps, job: dict) -> dict:
         parsed, usage = deps.complete(ev.INSTRUCTIONS, payload, ev.SCHEMA)
         jobs.add_ledger("evaluator", usage, job_id=job_id, session_id=session_id,
                         latency_ms=int((time.monotonic() - started) * 1000))
-        ops, rejected, outcomes = ev.parse(parsed, session_id=session_id, valid_message_ids=set(included), known=known,
+        ops, rejected, outcomes = ev.parse(parsed, session_id=session_id, valid_message_ids=set(included) | set(earlier_ids), known=known,
                                            known_experiences={e["experience_id"] for e in experiences})
         for eid, item in outcomes.items():
             if item["confidence"] >= 0.6:
                 jobs.set_outcome(eid, item["outcome"], "evaluator", float(item["confidence"]))
         results, failed_validation = [], []
+        harness = payload["verifier_results"]
+        decide_messages = [*earlier, *messages]
         for op in ops:
             existing = store.get(op.procedure_id) if op.procedure_id else None
-            decision = policy.decide(op, messages, deps.policy_options, deps.validator, existing)
-            outcome = policy.apply(store, op, decision, scope=job["scope"], messages=messages,
+            decision = policy.decide(op, decide_messages, deps.policy_options, deps.validator, existing, harness)
+            outcome = policy.apply(store, op, decision, scope=job["scope"], messages=decide_messages,
                                    session_id=session_id, job_id=job_id)
             if decision.report is not None:
                 outcome["validation"] = decision.report

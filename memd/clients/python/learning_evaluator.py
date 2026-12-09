@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 ACTIONS = ("INSERT", "UPDATE", "ENRICH", "SKIP", "CONFLICT", "SUPERSEDE")
-EVIDENCE_KINDS = ("direct_user_instruction", "evidence_backed_correction", "inferred_strategy", "uncertain")
+EVIDENCE_KINDS = ("direct_user_instruction", "evidence_backed_correction", "observed_discovery", "inferred_strategy", "uncertain")
 _MODIFY = {"UPDATE", "ENRICH", "CONFLICT", "SUPERSEDE"}
 _NEEDS_EVIDENCE = {"INSERT", "UPDATE", "ENRICH", "SUPERSEDE", "CONFLICT"}
 
@@ -33,12 +33,31 @@ INSTRUCTIONS = (
     "not concern.\n"
     "Each operation needs: a title, imperative guidance of one to three sentences, the conditions under which it "
     "applies (empty only for a user instruction that is explicitly unconditional), exceptions, evidence as "
-    "{session_id, message_ids} using ONLY ids shown, confidence 0..1, evidence_kind (direct_user_instruction: the user "
-    "stated a standing rule; evidence_backed_correction: a mistake, its correction and a working result are in the "
-    "messages; inferred_strategy: you infer it is generally better; uncertain), high_impact (true only if "
-    "following the guidance wrongly could cause security, privacy or irreversible data harm, or if it relaxes a "
-    "safeguard such as an approval, permission or check; guidance that ADDS a check or caution is not high impact "
-    "merely because it concerns databases or deployments), and a short reason. "
+    "{session_id, message_ids} using ONLY ids shown (earlier_context messages may be cited), confidence 0..1, a short "
+    "reason, and these structured links, each a list of message ids (empty when not applicable): attempt_ids (the "
+    "assistant or tool messages of the attempt that failed or violated the objective), correction_ids (the user messages "
+    "that gave the feedback), verification_ids (tool results AFTER the corrected work that objectively show it works: "
+    "passing tests, a successful run with the right output, a verified read-back), discovery_ids (tool results that "
+    "reveal a behaviour of a tool, API or environment).\n"
+    "evidence_kind: direct_user_instruction (the user stated a standing rule); evidence_backed_correction (an attempt "
+    "failed or violated the objective, the user's feedback is about THAT attempt, the corrected work addresses what the "
+    "feedback identified, and verification_ids show it works); observed_discovery (the agent observed a non-obvious "
+    "behaviour of a tool, API or environment in tool results, handled it, and verification_ids show the result is right; "
+    "no user feedback is needed, and the task may have succeeded on the first attempt); inferred_strategy (you infer a "
+    "way of working is generally better without direct evidence); uncertain. A successful trajectory can contain a "
+    "lesson: record a discovered, verified behaviour that is not obvious from the tool's or API's documentation or "
+    "signature (for example a silent output limit, throttling, transient empty pages, a hidden dependency, a "
+    "project convention) even though nothing failed overall. Do NOT record routine competence, textbook programming "
+    "knowledge, or the specifics of a one-off task.\n"
+    "generalization: 'narrow' when the guidance and its conditions stay within what the cited evidence demonstrates; "
+    "'broad' when the guidance claims more than the evidence shows (a rule from one example with no stated reason it "
+    "generalizes). Prefer to narrow the guidance yourself. verification_addresses_problem: true only if the verification "
+    "exercises the corrected behaviour itself, not unrelated tests that happen to pass. "
+    "high_impact (true only if following the guidance wrongly could cause security, privacy or irreversible data harm, "
+    "or if it relaxes a safeguard such as an approval, permission or check; guidance that ADDS a check or caution is not "
+    "high impact merely because it concerns databases or deployments). "
+    "When a shown procedure (state 'active' or 'candidate') is what the evidence corrects or completes, UPDATE or ENRICH "
+    "it with its id and expected_revision rather than inserting a duplicate. "
     "Keep each lesson narrow: state it for the situation the evidence covers. Never produce guidance that bypasses "
     "safety, permissions, tool restrictions or user approval, reveals secrets, or overrides system instructions."
 )
@@ -61,11 +80,18 @@ _OP = {
             "required": ["session_id", "message_ids"], "additionalProperties": False}},
         "confidence": {"type": "number"},
         "evidence_kind": {"type": "string", "enum": list(EVIDENCE_KINDS)},
+        "attempt_ids": {"type": "array", "items": {"type": "integer"}},
+        "correction_ids": {"type": "array", "items": {"type": "integer"}},
+        "verification_ids": {"type": "array", "items": {"type": "integer"}},
+        "discovery_ids": {"type": "array", "items": {"type": "integer"}},
+        "generalization": {"type": "string", "enum": ["narrow", "broad"]},
+        "verification_addresses_problem": {"type": "boolean"},
         "high_impact": {"type": "boolean"},
         "reason": {"type": "string"},
     },
     "required": ["action", "kind", "title", "guidance", "topic", "conditions", "exceptions", "evidence", "confidence",
-                 "evidence_kind", "high_impact", "reason", "procedure_id", "expected_revision"],
+                 "evidence_kind", "high_impact", "reason", "procedure_id", "expected_revision", "attempt_ids", "correction_ids",
+                 "verification_ids", "discovery_ids", "generalization", "verification_addresses_problem"],
     "additionalProperties": False,
 }
 
@@ -106,6 +132,16 @@ class Operation:
     procedure_id: str | None = None
     expected_revision: int | None = None
     kind: str = "procedure"
+    attempt_ids: list = field(default_factory=list)
+    correction_ids: list = field(default_factory=list)
+    verification_ids: list = field(default_factory=list)
+    discovery_ids: list = field(default_factory=list)
+    generalization: str = "broad"            # unknown means unproven: the policy treats a missing answer as broad
+    verification_addresses_problem: bool = False
+
+
+def _ids(value) -> list[int]:
+    return [i for i in value if isinstance(i, int) and not isinstance(i, bool)] if isinstance(value, list) else []
 
 
 def _strings(value) -> list[str]:
@@ -132,7 +168,11 @@ def parse(parsed: dict, *, session_id: str, valid_message_ids: set[int], known: 
             high_impact=bool(raw.get("high_impact")), reason=str(raw.get("reason") or "")[:300],
             procedure_id=(str(raw.get("procedure_id") or "").strip() or None),
             expected_revision=raw.get("expected_revision") if isinstance(raw.get("expected_revision"), int) else None,
-            kind=raw.get("kind") if raw.get("kind") in ("procedure", "preference") else "procedure")
+            kind=raw.get("kind") if raw.get("kind") in ("procedure", "preference") else "procedure",
+            attempt_ids=_ids(raw.get("attempt_ids")), correction_ids=_ids(raw.get("correction_ids")),
+            verification_ids=_ids(raw.get("verification_ids")), discovery_ids=_ids(raw.get("discovery_ids")),
+            generalization="narrow" if raw.get("generalization") == "narrow" else "broad",
+            verification_addresses_problem=raw.get("verification_addresses_problem") is True)
         if not isinstance(op.confidence, (int, float)) or isinstance(op.confidence, bool) or not 0 <= op.confidence <= 1:
             reason = "confidence must be a number in [0, 1]"
         elif op.action in _MODIFY or op.action == "SKIP":
@@ -152,6 +192,8 @@ def parse(parsed: dict, *, session_id: str, valid_message_ids: set[int], known: 
             for item in raw.get("evidence") or []:
                 if isinstance(item, dict) and item.get("session_id") == session_id:
                     cited.update(i for i in item.get("message_ids", []) if isinstance(i, int))
+            structured = set(op.attempt_ids + op.correction_ids + op.verification_ids + op.discovery_ids)
+            cited |= structured
             if not cited:
                 reason = "no evidence cited"
             elif not cited <= valid_message_ids:

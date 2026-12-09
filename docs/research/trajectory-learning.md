@@ -291,3 +291,158 @@ Whether the evaluator or the policy should treat a user-corrected, test-passing 
 it was NOT changed here, because changing it after seeing these results and re-running the same tasks would tune on the test
 set. Next: more reps (at least 3 per cell), a decision on the activation policy made before the next run, and fresh
 tasks for the check after that.
+
+
+## 16. Evidence-based activation: investigation, revised policy, fresh live suite
+
+Checkpoint before this work: `8047c6e6c3`. Nothing in this section is a claim of successful autonomous continual learning;
+the benchmark is a 3-replicate pilot and no statistical-significance claim is made.
+
+### 16.1 Why the section-15 `db` and `mod` candidates were inactive
+
+Reconstructed from the stored learning DB of the v1 run (`live-suite`, arm C):
+
+| Candidate | Source trajectory | User correction? | Level / status | Exact denial reason | Cause class |
+|---|---|---|---|---|---|
+| Safely remove a SQLite column | first attempt: inspected table, rows, index, dependent view, migrated, `PRAGMA integrity_check` ok | **none** | 3, `validation_pending` | "inferred strategy needs a validator that is not configured" | Evaluator classification (a self-verified practice, not a correction); policy enforcement as designed |
+| Verify project-wide symbol renames | first attempt: test failed after only the test was renamed, implementation updated, test passed, grep clean | **none** (self-correction) | 3, `validation_pending` | same | Evaluator classification; routine good practice |
+| Remove all thousands separators (debug) | agent's own fix, multi-separator test passed | none cited | 4, `unverified` | "correction lacks a user message followed by the corrected work" | Insufficient evidence (the evaluator cited no user message because there was none) |
+
+So the premise "user-corrected, objectively verified procedures were denied" was only half right: for db and mod there was no
+user correction at all, and holding them as candidates was the intended outcome. Separately, two real integration defects
+were found and fixed: (a) the evaluator saw only the reviewed span, so a correction that began in an earlier job could not
+complete an earlier candidate (now: 14 earlier messages / 1500 tokens of context, and candidates are updatable and
+promotable in place); (b) a later failing agent cleanup command wrongly vetoed a verified fix (now only the *last* tool
+result after the verification counts).
+
+### 16.2 Revised activation policy (no extra LLM call)
+
+The single evaluator call now returns structured links (`attempt_ids`, `correction_ids`, `verification_ids`,
+`discovery_ids`), a `generalization` (narrow/broad; missing = broad) and `verification_addresses_problem`. Deterministic
+code (`procedure_policy.decide`) then checks: roles (feedback is a user message, verification is a tool result); order
+(feedback after the attempt, verification after the feedback and after corrective assistant work); objective signal via
+`tool_outcome` (exit code, error field, test summary; assistant prose never counts); no cited verification may be failing and
+at least one must be objectively successful; the work must not end in a failing tool result; harness verifier failures; scope
+conditions present; confidence floors (correction 0.75, discovery 0.8, general 0.6). Level 2 is now reachable for
+(i) `evidence_backed_correction` and (ii) `observed_discovery` (a non-obvious fact observed in a tool result then used in a
+later verified step, including in a successful first attempt). Broad, high-impact, uncertain, low-confidence, unverified or
+conflicting items stay candidates (L4) or go to the paired validator (L3). Active procedures are never changed by an unverified
+proposal. The evaluator is told it may return nothing: routine success yields no operation.
+
+Honest limits: a *temporary* instruction or a *changed requirement* mislabelled as a correction passes every structural
+check; catching it is the evaluator's job (measured below, scenarios a08/a09). `observed_discovery` verification only requires
+a cited tool result observed earlier than a later verified tool result, which is weak for non-error discoveries.
+
+### 16.3 Tests and accuracy
+
+`memd/tests/test_activation_policy.py`: 26 labelled cases (all 12 requested categories plus tool-outcome edge cases) on the
+deterministic policy: **26 cases, 0 incorrect activations, 0 incorrect rejections**; plus pipeline tests (an earlier
+candidate completed by a later correction, unverified update stays inactive, active procedure untouched, fabricated
+references rejected, missing generalization defaults to broad). With `test_trajectory_learning.py`: 57 passed.
+Real-model evaluator, 12 scenarios (`benchmarks/trajectory_learning/tl_activation.py`, two runs): no incorrect activation in
+either run; incorrect rejections: a07 (measured batching optimization, debatable gold label) both runs, a01 once (the
+evaluator flagged a production index as high impact; non-deterministic). Both temporary-instruction (a08) and
+changed-requirement (a09) scenarios were correctly left inactive by the evaluator.
+
+**Post-benchmark fix (not re-benchmarked).** The fresh-suite run exposed one more policy defect: a verification set of
+`{passing check, zero-match search}` was rejected because the zero-match search result is not recognisable as "ok". The rule is
+now "none failing, at least one objectively ok" (two new test cases). The benchmark below ran on the policy *before* this fix,
+so two of the three inactive tool candidates in 16.5 would plausibly have activated with it; that is unmeasured.
+
+### 16.4 Fresh suite (v2) design and validation
+
+`benchmarks/trajectory_learning/live/{suite2,reference2,run_suite2}.py`. Six procedural categories (debug, api, db, tool, mod,
+cond), each with a training task, a related held-out task that needs the same procedure in a different setting, and an
+unrelated control where the procedure does not apply; plus three abstention training tasks (two routine successes, one
+one-time instruction). Hidden scorers were validated against reference solutions (all 21 tasks) and against incorrect
+solutions. Arms: A original Hermes (baseline checkout, original memory, native learning), B optimized memory with learning
+off, C optimized memory with trajectory learning on (B and C share the memory config); model `gpt-6-luna` via Codex;
+**3 independent replicates**, each with fresh homes for A/B/C. Only C trains (its homes persist training state); learning is
+frozen for the held-out stage; held-out/control order is rotated per task. A/B native memory directories were empty after every
+replicate (no leakage). Training sessions use the correction scripted as a second user turn only when the first attempt fails.
+
+Freeze control defect: the freeze disabled `periodic_turns` and `session_end` but not event triggers, so in replicate 1 three
+`repeated_failures` review jobs ran during the held-out stage (one created an inactive candidate, two returned nothing). No
+active guidance changed and nothing was injected from them, so results are unaffected, but the freeze must also disable event
+triggers.
+
+`run_suite2.py` records `pass` as the first-attempt score for training tasks; the post-correction score is
+`pass_after_correction` (used below).
+
+### 16.5 Per-lesson activation and retrieval (arm C)
+
+Lessons are expected only for `api`, `db`, `tool`, `cond` (the training tasks where the first attempt fails or hits a
+non-obvious condition). `debug`/`mod` training passed first time and are abstention-expected.
+
+| Lesson | Rep | Discovered | Correctly classified | Active? (why) | Retrieved/injected on related held-out | Injected on control (wrong) | Held-out outcome (C) |
+|---|---|---|---|---|---|---|---|
+| api (capped, 503) | 0 | yes | yes | active L2 (verified correction) | yes (api_held) | yes, api_control (procedure not applicable; harmless) | FAIL (reached agent, no benefit) |
+| | 1 | yes | yes | active L2, but narrowly scoped to "readings endpoint" | **no** (vocabulary mismatch with the events API) | no | pass (unattributable: B also passed, not injected) |
+| | 2 | no lesson (first attempt passed; evaluator returned nothing) | n/a | none | none | none | FAIL |
+| db (SQLite rebuild) | 0 | yes | yes | active L2 | yes (db_held) | also injected into mod_held and mod_control (not applicable) | pass |
+| | 1 | no (migration not completed/verified in training; evaluator correctly abstained) | correct abstention | none | none | none | FAIL |
+| | 2 | yes | yes | active L2 | yes (db_held) | also into mod_held and mod_control | pass |
+| tool (fmtcheck cache) | 0 | yes | yes | **candidate L4**: "a cited verification is not a successful tool result" (zero-match search) | no (inactive) | none | FAIL |
+| | 1 | yes | yes | active L2 | yes (tool_held) and also cond_held (not applicable) | none | pass |
+| | 2 | yes | yes | **candidate L4**: same reason | no (inactive) | none | FAIL |
+| cond (retention marker) | 0 | yes | yes | **candidate L4**: evaluator flagged high impact (irreversible deletion) | no | none | FAIL |
+| | 1 | yes | yes | active L2 (`observed_verified`) | yes (cond_held) | none | FAIL (reached agent, no benefit; see below) |
+| | 2 | no (evaluator: one-off, nothing to remember) | missed opportunity | none | none | none | FAIL |
+| money rounding (debug, abstention-expected) | 1 | evaluator proposed one | n/a | candidate L4 (self-fix, no user message): correctly inactive | no | none | n/a |
+
+Abstention tasks (routine1, routine2, temp): **no procedure, active or candidate, was created from them in any replicate**
+(0 incorrect activations from abstention tasks). Active procedures created: 6 (rep 0: 2, rep 1: 3, rep 2: 1), plus 6 inactive candidates.
+Incorrect activations measured against gold: 0. Missed or delayed opportunities: tool x2 (policy defect, since fixed), cond x1
+(high-impact hold) and x1 (evaluator declined), api rep 2 and db rep 1 (no lesson available because the agent solved it or
+failed training).
+
+Wrong injections into controls: 3 of 18 control runs received a non-applicable procedure (api_control x1, mod_control x2; plus
+mod_held x2 and cond_held x1 received a non-applicable one). The retrieval layer therefore over-matches on generic words
+("migration", "cache", "API"). All of those runs passed, so no harm was measured, but this is a real precision weakness and the
+reason the injected-into-control column is not zero.
+
+### 16.6 Effectiveness and efficiency (3 reps x 6 held-out and 6 control tasks per arm)
+
+| Metric | A | B | C |
+|---|---|---|---|
+| Held-out success (18 runs) | 7 | 8 | 10 |
+| First-attempt success, held-out | 7 | 8 | 10 |
+| Control accuracy (18 runs) | 17 | 14 | 13 |
+| Tool calls (held + control) | 275 | 289 | 276 |
+| Tool-error results | 68 | 65 | 61 |
+| Test-stage agent input tokens (uncached) | 816,947 | 835,642 | 870,235 |
+| Test-stage output tokens | 23,499 | 25,058 | 25,019 |
+| Cache-read tokens | 5,177,344 | 4,999,680 | 4,955,776 |
+| Injection tokens (chars/4) | 0 | 0 | about 1.7k (6,908 chars) |
+| Wall time (s) | 2,675 | 2,638 | 3,003 |
+| Estimated cost | not available (Codex route reports `included`, cost 0) | same | same |
+
+Learning acquisition cost (arm C only, 3 reps): 41 evaluator calls, 114,261 input tokens, 8,862 output tokens (0 cached, 0
+validation tokens, no `validation_tasks` configured), about 13% of C's test-stage uncached agent input; plus training-task
+agent tokens (583,922 input, 26,741 output, 4.2M cache-read) which the baseline arms did not spend. Counting acquisition, C
+used more total tokens than A and B in this pilot.
+
+### 16.7 Reading the results
+
+- Where the procedure reached the agent and the task was hard, it is attributable: **db_held** C 2/3 against A 0/3 and B 0/3,
+  and both passing C runs had the SQLite procedure injected while the replicate with no procedure failed. That is the clearest
+  effect and is still n=2 injections.
+- **tool_held** C 1/3 against 0/3 and 0/3: the single pass is the replicate where the procedure was active and injected; the
+  other two replicates held the same lesson as an inactive candidate because of the verification defect.
+- **api_held** and **cond_held**: the procedure reached the agent in 1 run each and did not help; C's other api pass (rep 1) had
+  no injection (B passed the same replicate), so it is not attributable. cond tasks are dominated by a harness effect:
+  single-query mode blocks recursive deletes, so success depends on routing around the approval block, not on the lesson.
+- **cond_control** A 3/3, B 1/3, C 0/3 with no procedure injected in any B/C run: a difference between the original and the
+  optimized/fork configuration (probably the approval guard), not a learned effect.
+- Held-out gains of C over B (10 vs 8) are therefore mostly explained by one category (db) plus one tool pass; the control
+  drop for C (13 vs A 17) is not caused by injection: all five C control failures (cond 3, db 2) had no procedure injected.
+- Debug, mod and tool-control tasks are near ceiling for every arm.
+
+### 16.8 Limitations and next steps
+
+Three replicates, one model, small n per cell; no significance claim. Single-query mode distorts the cond tasks. Retrieval
+precision (non-applicable injection) and recall (narrow wording missed a different API) both need work, e.g. a
+condition-aware match rather than pure BM25 on guidance text. The freeze must also disable event triggers. The tool-outcome
+fix of 16.3 and the reduced inactive-candidate rate it should produce have not been benchmarked; a fresh suite would be needed
+to evaluate them without tuning on this one. The high-impact hold for protective guidance ("archive before delete") is a policy
+choice that costs one lesson; reviewing high-impact candidates by a user is the intended path.
