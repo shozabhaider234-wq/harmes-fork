@@ -5,6 +5,7 @@ Both arms run the real `hermes chat -q` CLI of their own checkout. The only benc
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -60,14 +61,17 @@ def make_home(arm: str, home: Path) -> None:
         (runtime / "lib").mkdir(parents=True)
         shutil.copy2(MEMD_EXE, runtime / "memd.exe")
         shutil.copy2(ORT, runtime / "lib" / "onnxruntime.dll")
-        shutil.copytree(INT8_DIR, runtime / "models" / "int8")
-        memd = {"endpoint": f"pipe:hermes-cx-{uuid.uuid4().hex[:10]}", "namespace": "hermes", "top_k": 10,
-                "token_budget": 1200, "safe_available_tokens": 1200,
-                "detail_budgets": {"brief": 300, "normal": 700, "deep": 1000, "exhaustive": 1200},
-                "minimum_utility_per_token": 0.0, "daemon_path": str(runtime / "memd.exe"),
-                "model_dir": str(runtime / "models" / "int8"), "store_path": str(runtime / "memories.db"),
-                "ort_dylib": str(runtime / "lib" / "onnxruntime.dll"), "task_prefetch": True}
-        (home / "memd.json").write_text(json.dumps(memd, indent=2), encoding="utf-8")
+        # INT8 embedding model installed the way `hermes memd reembed --apply` leaves a profile (memd/model.json pointer, revision = sha256 prefix)
+        if hashlib.sha256((INT8_DIR / "model.onnx").read_bytes()).hexdigest() != INT8_SHA256:
+            raise RuntimeError("INT8 model checksum mismatch")
+        rev = "sha256-" + INT8_SHA256[:16]
+        dest = runtime / "models" / rev
+        dest.mkdir(parents=True)
+        for name in ("model.onnx", "tokenizer.json", "config.json", "special_tokens_map.json", "tokenizer_config.json"):
+            shutil.copy2(INT8_DIR / name, dest / name)
+        (runtime / "model.json").write_text(json.dumps({"model_dir": f"models/{rev}", "revision": rev, "store": f"memories-{rev}-fresh.db"}), encoding="utf-8")
+        # memd/optimized/memd.json: deterministic task prefetch on. Endpoint, store and runtime paths are the profile defaults.
+        (home / "memd.json").write_text(json.dumps({"task_prefetch": True}, indent=2), encoding="utf-8")
     shutil.copy2(REAL_HOME / "auth.json", home / "auth.json")
 
 
@@ -93,7 +97,7 @@ def clean_env(home: Path, usage_log: Path) -> dict:
     for k in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY", "HERMES_PROFILE", "PYTHONPATH"):
         env.pop(k, None)
     env.update(HERMES_HOME=str(home), HERMES_RUNTIME_DIR=str(home / "runtime"), PYTHONPATH=str(TAP),
-               CX_USAGE_LOG=str(usage_log), CX_DRAIN_TIMEOUT="300", PYTHONUTF8="1", NO_COLOR="1", RUSTUP_TOOLCHAIN="1.92.0-i686-pc-windows-gnu")
+               CX_USAGE_LOG=str(usage_log), CX_DRAIN_TIMEOUT="300", HERMES_EXIT_WATCHDOG_S="420", PYTHONUTF8="1", NO_COLOR="1", RUSTUP_TOOLCHAIN="1.92.0-i686-pc-windows-gnu")
     return env
 
 
@@ -153,11 +157,33 @@ def run_hermes(arm: str, home: Path, ws: Path, args: list[str], timeout: float, 
         except Exception:
             out = ""
     sampler.stop_evt.set()
+    orphan_wait = wait_orphans(home)
     m = re.search(r"--resume (\S+)", out or "")
     return {"rc": proc.returncode, "timed_out": timed_out, "elapsed_s": round(time.time() - t0, 1),
-            "session": m.group(1) if m else None, "output_tail": (out or "")[-3000:],
+            "orphan_wait_s": orphan_wait, "session": m.group(1) if m else None, "output_tail": (out or "")[-3000:],
             "ram_peak_agent_mb": round(sampler.peak_agent / 2**20, 1), "ram_peak_daemon_mb": round(sampler.peak_daemon / 2**20, 1),
             "ram_peak_total_mb": round(sampler.peak_total / 2**20, 1)}
+
+
+def wait_orphans(home: Path, timeout: float = 120.0) -> float:
+    """Detached helper processes of this profile (e.g. title generation) may outlive the CLI parent; wait for them so their
+    model usage is complete before the tap log is read. memd.exe is the intentionally persistent daemon and is excluded."""
+    t0, me = time.time(), os.getpid()
+    key = str(home).lower()
+    while time.time() - t0 < timeout:
+        live = []
+        for p in psutil.process_iter(["pid", "name"]):
+            try:
+                if p.pid == me or (p.info["name"] or "").lower() in ("memd.exe", "taskkill.exe", "conhost.exe"):
+                    continue
+                if str(p.environ().get("HERMES_HOME", "")).lower() == key:
+                    live.append(p.pid)
+            except (psutil.Error, OSError):
+                pass
+        if not live:
+            break
+        time.sleep(0.5)
+    return round(time.time() - t0, 1)
 
 
 # ---------------------------------------------------------------- usage aggregation
@@ -176,25 +202,22 @@ def read_tap(path: Path, since_line: int = 0) -> list[dict]:
 
 
 def classify(rec: dict) -> str:
-    """Attribute an LLM call to main / memory / learning / other. Uses request markers, thread and call site."""
-    site = " ".join(rec.get("callsite") or []).lower()
+    """Attribute an LLM call to main / memory / learning / other from stable prompt markers (set by the tap), with thread/head fallbacks.
+    memory   = memory extraction/reconciliation/review (incl. the memory half of a combined review)
+    learning = trajectory/procedural-learning evaluation, native skill review (original Hermes' self-learning)
+    other    = title generation, context compression and anything else"""
     head = (rec.get("req_head") or "").lower()
     tname = (rec.get("tname") or "").lower()
-    tools = rec.get("req_tools") or []
-    if "trajectory" in tname or "learning" in tname or "prime" in site or "trajectory" in site or "learning" in site or "procedure" in site:
-        return "learning"
-    if "bg-review" in tname or "review" in site or "reconcil" in site or "memd" in site or "memory" in site and "relay_llm" not in site:
+    if rec.get("rv_reconcile") or rec.get("rv_memory") or rec.get("rv_combined"):
         return "memory"
-    if tools and ("codex_runtime" in site or "relay_llm" in site or "conversation_loop" in site or "turn_" in site or not site):
-        return "main"
-    if "title" in site or "title" in head:
+    if rec.get("rv_skill"):
+        return "learning"
+    if rec.get("title_gen") or head.startswith("you name chat sessions"):
         return "other"
-    if not tools:
-        # tool-less structured calls: memory/learning plugin calls or housekeeping; decided by head text
-        if any(w in head for w in ("memory", "memd", "fact", "reconcil", "extract")):
-            return "memory"
-        if any(w in head for w in ("learn", "procedur", "trajector", "outcome", "experience", "evaluat")):
-            return "learning"
+    if "trajectory" in tname or "learning" in tname or head.startswith("respond with a single json object"):
+        return "learning"
+    if rec.get("req_tools"):
+        return "main"
     return "other"
 
 
@@ -238,6 +261,7 @@ def aggregate(rows: list[dict]) -> dict:
             "models": sorted({r.get("model") for r in calls if r.get("model")}),
             "req_models": sorted({r.get("req_model") for r in calls if r.get("req_model")}),
             "procedures_injected_calls": sum(bool(r.get("procedures_injected")) for r in calls),
+            "review_calls": {k: sum(bool(r.get(k)) for r in calls) for k in ("rv_reconcile", "rv_memory", "rv_skill", "rv_combined")},
             "prefetch_injected_calls": sum(bool(r.get("prefetch_injected")) for r in calls),
             "memd_tool_present_calls": sum("memd_memory" in (r.get("req_tools") or []) for r in calls),
             "native_memory_tool_present_calls": sum("memory" in (r.get("req_tools") or []) for r in calls)}
@@ -295,3 +319,34 @@ def dir_size(path: Path) -> int:
         except OSError:
             pass
     return total
+
+
+def feature_audit(arm: str, home: Path, usage: dict) -> dict:
+    """Runtime evidence that the architecture's features were really active (not merely configured)."""
+    out = {"arm": arm}
+    if arm != "B":
+        out["native_memory_tool_calls"] = usage["native_memory_tool_present_calls"]
+        return out
+    try:
+        db = sqlite3.connect(f"file:{(home / 'state.db').as_posix()}?mode=ro", uri=True, timeout=10)
+        rows = db.execute("SELECT generation_method, token_count FROM initial_context_snapshots").fetchall()
+        db.close()
+    except Exception:
+        rows = []
+    out["compact_snapshots"] = len(rows)
+    out["snapshot_methods"] = sorted({r[0] for r in rows})
+    out["snapshot_tokens"] = [r[1] for r in rows]
+    out["single_tool_surface"] = bool(rows) and all("memd-only" in r[0] for r in rows)
+    out["memd_tool_calls_present"] = usage["memd_tool_present_calls"]
+    out["native_memory_tool_calls_present"] = usage["native_memory_tool_present_calls"]
+    out["prefetch_injected_calls"] = usage["prefetch_injected_calls"]
+    out["procedures_injected_calls"] = usage["procedures_injected_calls"]
+    degraded = 0
+    p = home / "logs" / "agent.log"
+    if p.exists():
+        txt = p.read_text(encoding="utf-8", errors="replace")
+        degraded = len(re.findall(r"agent\.degraded|memd did not become ready|Memory provider .* (failed|unavailable)", txt))
+        out["learning_jobs_logged"] = len(re.findall(r"trajectory|prime", txt, re.I))
+    out["degraded_events"] = degraded
+    out["daemon_log_bytes"] = (home / "logs" / "memd.log").stat().st_size if (home / "logs" / "memd.log").exists() else 0
+    return out

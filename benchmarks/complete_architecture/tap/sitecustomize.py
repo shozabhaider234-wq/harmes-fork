@@ -51,7 +51,10 @@ def _find_usage(obj):
 
 
 _MARKERS = {"procedures_injected": "Learned procedures that may apply", "prefetch_injected": "Memory matching this message",
-            "memd_startup_list": "memd_memory", "native_memory_block": "MEMORY (your personal notes"}
+            "compact_snapshot": "COMPACT MEMORY SNAPSHOT", "native_memory_block": "MEMORY (your personal notes",
+            "rv_reconcile": "Memory review. Do not call any tool", "rv_memory": "consider saving to memory if appropriate",
+            "rv_skill": "update the skill library", "rv_combined": "Review the conversation above and update two things",
+            "summarizer": "SUMMARY_PREFIX_MARKER_NONE", "title_gen": "You name chat sessions"}
 
 
 def _req_meta(request):
@@ -219,7 +222,62 @@ _DRAIN_TIMEOUT = float(os.environ.get("CX_DRAIN_TIMEOUT", "300"))
 _drained = {"v": False}
 
 
+def _drain_review_jobs(deadline):
+    """Execute durable memory-review jobs that were queued during CLI cleanup (single-query exit): the scheduler's thread pool is
+    already closed at that point, so the job would otherwise stay queued and its cost would never be incurred. Uses the
+    architecture's own claim/_execute path, synchronously on this thread. No-op for the original-Hermes arm (module absent)."""
+    ran = []
+    mod = sys.modules.get("agent.review_scheduler")
+    if mod is None or not hasattr(mod, "SCHEDULER"):
+        return [{"diag": "scheduler module absent"}]
+    S = mod.SCHEDULER
+    try:
+        from agent.background_review import _BackgroundReviewRun
+    except Exception:
+        return ran
+    # jobs this process already claimed whose pool submission failed during shutdown (future is still None)
+    with S._lock:
+        stuck = [(k, v) for k, v in S._active.items() if v[0] is None]
+        by_key = {p.jobs.key: p for p in S._profiles.values()}
+    ran.append({"diag": {"profiles": len(by_key), "active": len(S._active), "stuck": len(stuck), "thread": getattr(S._thread, "is_alive", lambda: None)()}})
+    for (key, job_id), (_, run, _scope, _mode) in stuck:
+        profile = by_key.get(key)
+        if profile is None:
+            continue
+        try:
+            job = profile.jobs.get(job_id, snapshot=True)
+            if job is None:
+                continue
+            t0 = time.time()
+            profile.context.copy().run(S._execute, profile, job, run)
+            ran.append({"job": job_id, "seconds": round(time.time() - t0, 1), "claimed_by_shutdown": True})
+        except Exception as exc:
+            ran.append({"error": type(exc).__name__, "job": job_id})
+    while time.time() < deadline:
+        did = False
+        with S._lock:
+            profiles = list(S._profiles.values())
+        for profile in profiles:
+            try:
+                job_id = profile.jobs.claim(S.owner)
+                if job_id is None:
+                    continue
+                job = profile.jobs.get(job_id, snapshot=True)
+                if job is None:
+                    continue
+                t0 = time.time()
+                profile.context.copy().run(S._execute, profile, job, _BackgroundReviewRun())
+                ran.append({"job": job_id, "seconds": round(time.time() - t0, 1)})
+                did = True
+            except Exception as exc:
+                ran.append({"error": type(exc).__name__})
+        if not did:
+            break
+    return ran
+
+
 def _drain():
+    _write({"ts": time.time(), "pid": os.getpid(), "event": "drain_enter"})
     """Join background memory/learning/review threads before exit so their model usage is
     captured and their work completes (identical for both arms). Bounded; logs what it waited for."""
     if _drained["v"]:
@@ -232,29 +290,33 @@ def _drain():
         me = threading.current_thread()
         while time.time() < deadline:
             live = [t for t in threading.enumerate()
-                    if t is not me and t.is_alive() and t.name.startswith(_DRAIN_PREFIXES) and not t.name.endswith("-cancel")]
+                    if t is not me and t.is_alive() and t.name.startswith(_DRAIN_PREFIXES) and not t.name.endswith("-cancel") and t.name != "memory-review-scheduler"]
             if not live:
                 break
             for t in live:
                 if t.name not in waited:
                     waited.append(t.name)
                 t.join(timeout=1.0)
+        jobs = _drain_review_jobs(deadline)
         still = [t.name for t in threading.enumerate()
-                 if t is not me and t.is_alive() and t.name.startswith(_DRAIN_PREFIXES) and not t.name.endswith("-cancel")]
+                 if t is not me and t.is_alive() and t.name.startswith(_DRAIN_PREFIXES) and not t.name.endswith("-cancel") and t.name != "memory-review-scheduler"]
         _write({"ts": time.time(), "pid": os.getpid(), "event": "drain", "waited_threads": waited,
-                "waited_s": round(time.time() - t0, 2), "timed_out_threads": still})
-    except Exception:
-        pass
+                "waited_s": round(time.time() - t0, 2), "timed_out_threads": still, "review_jobs_run": jobs})
+    except BaseException as exc:
+        import traceback
+        _write({"ts": time.time(), "pid": os.getpid(), "event": "drain_error", "error": repr(exc)[:300], "tb": traceback.format_exc()[-600:]})
 
 
 if _LOG:
     try:
         _install()
+        _write({"ts": time.time(), "pid": os.getpid(), "event": "start", "ppid": os.getppid(), "argv": [os.path.basename(a) for a in sys.argv[:3]], "exe": os.path.basename(sys.executable)})
         import atexit
         atexit.register(_drain)
         _orig_exit = os._exit
 
         def _exit(code):
+            _write({"ts": time.time(), "pid": os.getpid(), "event": "os_exit_called", "code": code})
             _drain()
             _orig_exit(code)
 

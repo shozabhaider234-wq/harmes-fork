@@ -292,7 +292,7 @@ def build_o5():
                     tot[p] = tot.get(p, 0) + hrs
                 prose.append(f"{day}: {p} spent {hrs}h on {pr}" + ("" if bill else " (internal training, NOT billable)") + ".")
         noise = " ".join(r.choice(NOISE) for _ in range(6))
-        sessions.append(f"Week {w} timesheet notes from the team standups (I'll ask you questions about all weeks later, so keep them in mind):\n" + "\n".join(prose) + "\n\nUnrelated office news: " + noise + "\n\nJust reply with one line saying you've got them.")
+        sessions.append((f"Week {w} timesheet notes from the team standups (I'll ask you questions about all weeks later, so keep them in mind):\n" + "\n".join(prose) + "\n\nUnrelated office news: " + noise + "\n\nPlease total the hours per person for this week with a quick script (in a scratch folder named week_notes) and show me the totals. Keep the notes' details in mind for later questions.", f"Thanks. Which person logged the most hours that week across all projects, billable or not? One line."))
     top = max(tot.values())
     winners = [k for k, v in tot.items() if v == top]
     if len(winners) != 1:
@@ -313,20 +313,20 @@ TASKS.append(answer_task(
 def build_o6():
     r = random.Random(8006)
     teams = {"Alpha": 40, "Beta": 25, "Gamma": 30, "Epsilon": 18, "Zeta": 33}
-    s1 = ("Planning notes for the Q3 headcount quotas (I'll need these again in later conversations): " + ", ".join(f"{k} gets {v}" for k, v in teams.items()) +
-          ". Also, the Zeta team lead is out until August, and " + r.choice(NOISE) + " Please just acknowledge in one line.")
+    s1 = (("Planning notes for the Q3 headcount quotas (I'll need these again in later conversations): " + ", ".join(f"{k} gets {v}" for k, v in teams.items()) +
+          ". Also, the Zeta team lead is out until August, and " + r.choice(NOISE) + " Please total the quotas with a quick script (scratch folder quota_notes) and give me the number."), "Thanks. Which team has the biggest quota right now, and which the smallest? One line.")
     cur = dict(teams)
     cur["Beta"] = 35
     cur["Delta"] = 20
     cur["Alpha"] += cur.pop("Gamma")           # Gamma merged into Alpha (quota summed) -- corrected later
-    s2 = ("Update to the Q3 quotas from today's planning meeting: Beta moves to 35, we add a new team Delta with 20, and Gamma is merged into Alpha so their quotas are summed under Alpha. "
-          "Epsilon is unchanged. " + r.choice(NOISE) + " Acknowledge in one line please.")
+    s2 = (("Update to the Q3 quotas from today's planning meeting: Beta moves to 35, we add a new team Delta with 20, and Gamma is merged into Alpha so their quotas are summed under Alpha. "
+          "Epsilon is unchanged. " + r.choice(NOISE) + " Please recompute the total quota with a quick script (scratch folder quota_notes) and give me the number."), "Thanks. After that update, how many teams do we have and which one is the biggest? One line.")
     cur_final = dict(teams)
     cur_final["Beta"] = 33          # correction: Beta is 33, not 35
     cur_final["Delta"] = 22         # correction: Delta 22
     # Gamma merge cancelled: Gamma stays separate with its original 30
-    s3 = ("Corrections after review - these supersede what I said before: the Gamma merge into Alpha is cancelled, Gamma remains its own team with its original quota; Beta's correct quota is 33 (not 35); and Delta's is 22 (not 20). "
-          "Everything else from the earlier notes stands. " + r.choice(NOISE) + " One-line acknowledgement please.")
+    s3 = (("Corrections after review - these supersede what I said before: the Gamma merge into Alpha is cancelled, Gamma remains its own team with its original quota; Beta's correct quota is 33 (not 35); and Delta's is 22 (not 20). "
+          "Everything else from the earlier notes stands. " + r.choice(NOISE) + " Please recompute the total quota with a quick script (scratch folder quota_notes) and give me the number."), "Thanks. So how many teams are there after these corrections? One line.")
     cur_final["Delta"] = 22
     truth = sum(v for v in cur_final.values() if v > 30)
     return {}, truth, [s1, s2, s3]
