@@ -19,11 +19,15 @@ REAL_HOME = Path(os.environ["LOCALAPPDATA"]) / "hermes"
 
 
 def config(mode):
+    if mode == "baseline":
+        return "model:\n  provider: openai-codex\n  default: gpt-6-luna\nagent:\n  max_turns: 30\n"
     traj = ("    trajectory:\n      enabled: true\n      triggers:\n        periodic_turns: 2\n        session_end: true\n"
             if mode == "learn" else "")
-    return ("model:\n  provider: openai-codex\n  default: gpt-6-luna\nagent:\n  max_turns: 30\n"
-            "memory:\n  provider: hermes-memd\n  memory_char_limit: 200000\n"
-            "learning:\n  provider: prime\n  prime:\n    enabled: true\n    scope: global\n" + traj)
+    head = ("model:\n  provider: openai-codex\n  default: gpt-6-luna\nagent:\n  max_turns: 30\n"
+            "memory:\n  provider: hermes-memd\n  memory_char_limit: 200000\n")
+    if mode == "learn":
+        return head + "learning:\n  provider: prime\n  prime:\n    enabled: true\n    scope: global\n" + traj
+    return head + "learning:\n  provider: none\n"
 
 
 def main(home, mode):
@@ -32,6 +36,10 @@ def main(home, mode):
     for sub in ("runtime", "logs"):
         (home / sub).mkdir()
     (home / "config.yaml").write_text(config(mode), encoding="utf-8")
+    if mode == "baseline":
+        shutil.copy2(REAL_HOME / "auth.json", home / "auth.json")
+        print("ready", home)
+        return
     shutil.copytree(PLUGIN, home / "plugins" / "hermes-memd", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     runtime = home / "memd"
     (runtime / "lib").mkdir(parents=True)

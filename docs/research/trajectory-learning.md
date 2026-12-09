@@ -247,3 +247,47 @@ test), and a later run could have seen what an earlier one learned.
 safe persistence, retrieval, injection), on one lesson and one model. Improved task performance is demonstrated only by the
 earlier direct-model pilot (section 11C), not by the live run. A harder live held-out task, repeated runs, and the arm A to D
 comparison remain open.
+
+## 15. Harder live suite: arms A, B, C (2026-12-09; `benchmarks/trajectory_learning/live/`)
+
+Suite: 6 categories (debugging, undocumented API behaviour, database migration, tool usage, code modification, conditional
+workflow), each with a TRAIN task, a different TEST task needing the same procedural knowledge, and a CONTROL task where the
+procedure should not apply. All 18 are scored by hidden checks that execute the work product (no model judge); every scorer
+was validated with a reference solution, every task fails before any work, and naive solutions fail the API traps.
+Arms (real Hermes CLI, GPT-6 Luna via `openai-codex`, one profile each): **A** original Hermes checkout (native behaviour),
+**B** optimized Hermes (memd), learning off, **C** optimized Hermes, trajectory learning on. C first ran the 6 train tasks
+(attempt, score, a scripted correction only if the attempt failed, session end), then learning was frozen (retrieval only)
+for the test and control tasks. One run per cell. Raw rows: `results/live-suite/results.jsonl`.
+
+**Training (arm C).** debug, API and tool tasks passed on the first attempt, so there was no failure and nothing to learn.
+db, mod and cond failed, were corrected, passed, and were reviewed. Resulting procedures: cond one **active** (level 2); db,
+mod, and two others **inactive candidates** (level 3 `validation_pending`, or level 4), because the evaluator labelled them
+inferred strategies and no `validation_tasks` were configured. Inactive candidates are never injected.
+
+| Task | A | B | C |
+|---|---|---|---|
+| debug_test | pass | pass | pass |
+| api_test | pass | pass | pass |
+| db_test | FAIL | FAIL | FAIL |
+| tool_test | pass | FAIL | pass |
+| mod_test | FAIL | FAIL | FAIL |
+| cond_test | pass | pass | pass (procedure injected) |
+| **test total** | 4/6 | 3/6 | 4/6 |
+| **controls (6)** | 6/6 | 6/6 | 6/6 |
+
+Procedure text reached the model in only 2 of 12 C runs (cond_test, cond_control), as expected from the active set.
+
+**Reading it.** This is not evidence that learning helps. (1) Single runs: B failing `tool_test` while A and C passed is
+run-to-run variation, not a learned effect, because C had learned nothing about tools (that training task passed first
+try). (2) On the two tasks that discriminate and had a learned lesson (db, mod), the procedures were inactive candidates, so
+C behaved like B and failed like B and A. (3) The one active procedure (cond) was applied where the task was easy for every
+arm. (4) No overgeneralization appeared: 6/6 controls in every arm, and the cond procedure injected into its control did no
+harm. Token and tool-call totals do not separate the arms (test input tokens A 107k, B 127k, C 116k; tool calls 47, 43, 45;
+one run each, and input tokens vary a lot between runs of the same task), so no cost conclusion is drawn.
+
+**What it did show.** The ceiling problem from section 14 is partly solved: three of six test tasks (db, tool, mod) are hard
+for B. The gating policy is the bottleneck: corrections from the user were classed as inferred strategies and left inactive.
+Whether the evaluator or the policy should treat a user-corrected, test-passing fix as level 2 is the next design decision;
+it was NOT changed here, because changing it after seeing these results and re-running the same tasks would tune on the test
+set. Next: more reps (at least 3 per cell), a decision on the activation policy made before the next run, and fresh
+tasks for the check after that.
