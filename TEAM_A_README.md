@@ -549,3 +549,18 @@ synthetic/real-model evaluation tooling, secure Windows named pipes, an opt-in
 Hermes provider and evidence-based documentation. A complete Prime algorithm,
 Team B changes, transcript migration and representative
 production semantic-quality certification remain outside this delivery.
+
+## Trajectory-based procedural learning (redesign of the Prime-inspired learning)
+
+Opt-in (`learning.prime.trajectory.enabled`, default false). Experiences are references into the session database
+(no copied transcripts); a durable job scheduler (periodic N=10 experimental, session end, structural events, manual)
+runs a single-call background evaluator that may return nothing; structured operations (INSERT, UPDATE, ENRICH, SKIP,
+CONFLICT, SUPERSEDE) are applied to individually versioned procedures with selective validation levels 1 to 4; relevant
+procedures are retrieved deterministically per message under a token budget. Frozen memory checkpoint `f12d56f745` and the
+Rust engine are unchanged. Procedural records live in `<HERMES_HOME>/learning/learning.db` (SQLite), not in memd.
+
+Status: 42 new tests pass; a small real-model pilot (GPT-6 Luna) gave 13/13 on a development set that was tuned on
+itself, 7/8 on a held-out set, and partial transfer (4/9 vs 0/9) of one narrow learned procedure to different executable
+tasks. **Not demonstrated**: autonomous learning in a live Hermes agent, and the arm A to D comparison. Full design,
+schemas, triggers, validation policy, limitations and rollback: `docs/research/trajectory-learning.md`; audit of sources
+and storage: `docs/research/trajectory-learning-audit.md`.
