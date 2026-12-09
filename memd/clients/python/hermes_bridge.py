@@ -397,8 +397,9 @@ class MemdMemoryProvider(MemoryProvider):
             return ""
         from . import task_prefetch
         snapshot, options = self._plain_snapshot(session_id), task_prefetch.settings(config)
+        procedures = self._procedure_text(query, state, session_id)
         if snapshot is None and options is None:
-            return ""
+            return procedures
         delivered = state.setdefault("delivered_updates", {}).setdefault(session_id, set())
         parts = []
         conversation = self._conversation(session_id)
@@ -416,7 +417,36 @@ class MemdMemoryProvider(MemoryProvider):
                                                          conversation=conversation)
                 delivered.update(keys)
                 parts.append(text)
+        parts.append(procedures)
         return "\n\n".join(part for part in parts if part)
+
+    def _procedure_text(self, query, state, session_id):
+        """Learned procedures selected for this message (trajectory learning); '' when it is off or nothing fits."""
+        try:
+            from . import prime_integration
+            config = prime_integration._active_learning_config()
+            if config is None or config.get("enabled", True) is not True:
+                return ""
+            sent = state.setdefault("delivered_procedures", {}).setdefault(session_id, set())
+            text, ids = prime_integration.traj.procedure_prefetch(config, query, sent)
+            sent.update(ids)
+            return text
+        except Exception:
+            logging.getLogger(__name__).warning("procedure retrieval failed", exc_info=True)
+            return ""
+
+    def search_memories(self, query, k=4):
+        """One-line memories related to ``query`` for the learning evaluator (read-only retrieval)."""
+        home, state, config, scope, _ = self._binding()
+        from .initial_context import _namespaces, _one_line
+        found = []
+        with MemdClient(**endpoint_options(config["endpoint"])) as client:
+            for namespace in _namespaces(scope):
+                for hit in client.retrieve(query[:2000], k=k, scope={**scope, "namespace": namespace}, mode="hybrid"):
+                    line = _one_line(hit.get("entry") or {})
+                    if line:
+                        found.append(line)
+        return found[:k]
 
     def _conversation(self, session_id):
         """Everything still in this session's context as stored: what was attached, recalled or said.

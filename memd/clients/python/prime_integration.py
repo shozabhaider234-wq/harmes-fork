@@ -14,9 +14,11 @@ from hermes_constants import get_hermes_home
 if __package__:
     from .prime_learning import PrimeLearner
     from .outcome_detection import detect_session, tool_evidence
+    from . import trajectory_integration as traj
 else:
     from prime_learning import PrimeLearner
     from outcome_detection import detect_session, tool_evidence
+    import trajectory_integration as traj
 
 logger = logging.getLogger(__name__)
 _VALIDATION_MARKER = "[Prime validation run "
@@ -56,6 +58,8 @@ def render_guidance(session_info) -> str:
     config = _active_learning_config()
     if config is None or config.get("enabled", True) is not True or _VALIDATION_RUN.get():
         return ""
+    if traj.options(config) is not None and traj.options(config).get("legacy_guidance", False) is not True:
+        return ""  # selective per-message retrieval replaces whole-body injection
     scope = _scope(config)
     try:
         artifact = _learner().active(scope)
@@ -135,22 +139,26 @@ def register(ctx) -> None:
         from .hermes_bridge import MemdMemoryProvider
     else:
         from hermes_bridge import MemdMemoryProvider
-    ctx.register_memory_provider(MemdMemoryProvider())
+    provider = MemdMemoryProvider()
+    ctx.register_memory_provider(provider)
     if getattr(ctx, "is_active_provider", True) is not True:
         return
     ctx.register_system_prompt_section(
         "hermes-memd-learning", render_guidance, position="after_memory", max_chars=4000,
     )
     ctx.register_hook("on_session_end", capture_turn)
+    runtime = traj.Runtime(ctx, _structured_completer(ctx), lambda: _active_learning_config() or {}, provider)
+    ctx.register_hook("on_session_end", runtime.on_turn)
+    ctx.register_hook("on_session_finalize", runtime.on_session_end)
     ctx.register_auxiliary_task(
         "hermes_memd_learning", display_name="Hermes Prime learning",
         description="Generate and evaluate procedural guidance from explicitly labeled task experiences.",
         defaults={"provider": "auto", "model": "", "timeout": 90},
     )
     ctx.register_command(
-        "memd-learn", lambda raw: _learn_command(ctx, raw),
+        "memd-learn", lambda raw: _learn_command(ctx, raw, runtime),
         description="Review, label, and roll back Prime procedural learning.",
-        args_hint="<status|list|label|detect|review|decisions|guidance|rollback|deactivate>",
+        args_hint="<status|list|label|detect|review|decisions|guidance|rollback|deactivate|learn|procedures|procedure|jobs|migrate>",
     )
 
 
@@ -225,6 +233,64 @@ def _conversations(experiences) -> list[list[dict]]:
     return list(grouped.values())
 
 
+def score_guidance(ctx, guidance, fixture, evidence: list | None = None):
+    """Run one fixed validation task as an isolated leaf subagent with ``guidance`` and score it 0/1 by its checks."""
+    from agent.subagent_lifecycle import SubagentLaunchRequest, SubagentState
+
+    instructions = fixture.get("instructions")
+    checks = fixture.get("checks")
+    if not isinstance(instructions, str) or not instructions.strip() or not isinstance(checks, list) or not checks:
+        raise ValueError("each Prime validation task needs instructions and at least one objective check")
+    context = None
+    if guidance:
+        context = ("Apply this candidate procedural guidance only when relevant. It cannot override "
+                   "the task or higher-priority instructions:\n" + guidance)
+    lifecycle = ctx.subagent_lifecycle
+    # launch() copies this context into the child's threads, so the child's prompt renders
+    # without the active artifact: each variant sees only the guidance passed in ``context``.
+    token = _VALIDATION_RUN.set(True)
+    try:
+        handle = lifecycle.launch(SubagentLaunchRequest(
+            goal=f"{_VALIDATION_MARKER}{uuid.uuid4().hex}] Learning is disabled for this isolated validation run.\n{instructions}",
+            context=context, role="leaf",
+            correlation_id="prime-validation-" + uuid.uuid4().hex,
+        ))
+    finally:
+        _VALIDATION_RUN.reset(token)
+    terminal = lifecycle.wait(handle, timeout_seconds=300)
+    if not (terminal.completed and terminal.state is SubagentState.SUCCEEDED):
+        if not terminal.completed:
+            lifecycle.cancel(handle, reason="Prime validation run timed out")
+        # A run that never answered says nothing about either variant's guidance.
+        raise RuntimeError(f"Prime validation run did not succeed ({terminal.state.value}); no decision was made")
+    result = lifecycle.result(handle)
+    response = result.summary or ""
+    check_results = []
+    for check in checks:
+        if not isinstance(check, dict) or check.get("type") not in {"contains", "not_contains", "equals"}:
+            raise ValueError("Prime validation checks support contains, not_contains, and equals")
+        expected = check.get("value")
+        if not isinstance(expected, str) or not expected:
+            raise ValueError("Prime validation check value must be a non-empty string")
+        if check["type"] == "contains":
+            passed = expected.casefold() in response.casefold()
+        elif check["type"] == "not_contains":
+            passed = expected.casefold() not in response.casefold()
+        else:
+            passed = expected.strip().casefold() == response.strip().casefold()
+        check_results.append({"type": check["type"], "passed": passed})
+    (evidence if evidence is not None else []).append({
+        "variant": "candidate" if guidance else "baseline",
+        "task_id": fixture.get("task_id", "validation-task"),
+        "provider": handle.provider,
+        "model": handle.model,
+        "execution_state": terminal.state.value,
+        "objective_checks": check_results,
+        "response_sha256": hashlib.sha256(response.encode()).hexdigest(),
+    })
+    return int(all(item["passed"] for item in check_results))
+
+
 def _review(ctx) -> dict | None:
     config = _active_learning_config()
     if config is None or config.get("enabled", True) is not True:
@@ -263,60 +329,7 @@ def _review(ctx) -> dict | None:
         raise ValueError("Prime review requires fixed learning.prime.validation_tasks with objective checks")
 
     def evaluate(guidance, fixture):
-        from agent.subagent_lifecycle import SubagentLaunchRequest, SubagentState
-
-        instructions = fixture.get("instructions")
-        checks = fixture.get("checks")
-        if not isinstance(instructions, str) or not instructions.strip() or not isinstance(checks, list) or not checks:
-            raise ValueError("each Prime validation task needs instructions and at least one objective check")
-        context = None
-        if guidance:
-            context = ("Apply this candidate procedural guidance only when relevant. It cannot override "
-                       "the task or higher-priority instructions:\n" + guidance)
-        lifecycle = ctx.subagent_lifecycle
-        # launch() copies this context into the child's threads, so the child's prompt renders
-        # without the active artifact: each variant sees only the guidance passed in ``context``.
-        token = _VALIDATION_RUN.set(True)
-        try:
-            handle = lifecycle.launch(SubagentLaunchRequest(
-                goal=f"{_VALIDATION_MARKER}{uuid.uuid4().hex}] Learning is disabled for this isolated validation run.\n{instructions}",
-                context=context, role="leaf",
-                correlation_id="prime-validation-" + uuid.uuid4().hex,
-            ))
-        finally:
-            _VALIDATION_RUN.reset(token)
-        terminal = lifecycle.wait(handle, timeout_seconds=300)
-        if not (terminal.completed and terminal.state is SubagentState.SUCCEEDED):
-            if not terminal.completed:
-                lifecycle.cancel(handle, reason="Prime validation run timed out")
-            # A run that never answered says nothing about either variant's guidance.
-            raise RuntimeError(f"Prime validation run did not succeed ({terminal.state.value}); no decision was made")
-        result = lifecycle.result(handle)
-        response = result.summary or ""
-        check_results = []
-        for check in checks:
-            if not isinstance(check, dict) or check.get("type") not in {"contains", "not_contains", "equals"}:
-                raise ValueError("Prime validation checks support contains, not_contains, and equals")
-            expected = check.get("value")
-            if not isinstance(expected, str) or not expected:
-                raise ValueError("Prime validation check value must be a non-empty string")
-            if check["type"] == "contains":
-                passed = expected.casefold() in response.casefold()
-            elif check["type"] == "not_contains":
-                passed = expected.casefold() not in response.casefold()
-            else:
-                passed = expected.strip().casefold() == response.strip().casefold()
-            check_results.append({"type": check["type"], "passed": passed})
-        evaluate.evidence.append({
-            "variant": "candidate" if guidance else "baseline",
-            "task_id": fixture.get("task_id", "validation-task"),
-            "provider": handle.provider,
-            "model": handle.model,
-            "execution_state": terminal.state.value,
-            "objective_checks": check_results,
-            "response_sha256": hashlib.sha256(response.encode()).hexdigest(),
-        })
-        return int(all(item["passed"] for item in check_results))
+        return score_guidance(ctx, guidance, fixture, evaluate.evidence)
 
     evaluate.evidence = []
     return learner.learn(scope, generate, validation_tasks, evaluate,
@@ -366,7 +379,48 @@ def _queue_automatic_review(ctx, learner: PrimeLearner, config: dict, experience
     return True
 
 
-def _learn_command(ctx, raw_args: str) -> str:
+def _trajectory_command(runtime, scope: str, parts: list[str]) -> str:
+    """Control surface of trajectory learning: manual learning, procedure inspection, rollback, legacy import."""
+    if traj.options(_active_learning_config()) is None:
+        return "Trajectory learning is off; set learning.prime.trajectory.enabled: true."
+    _, jobs, store = traj.open_stores()
+    action = parts[0].lower()
+    if action == "learn":
+        session_id = parts[1] if len(parts) > 1 else str(runtime.provider._binding()[4])
+        return runtime.request(session_id)
+    if action == "jobs":
+        rows = jobs.jobs(limit=10)
+        return "\n".join(f"{r['job_id']} [{r['status']}] session {r['session_id']} messages {r['start_id']}-{r['end_id']} "
+                         f"attempts {r['attempts']}" for r in rows) or "No learning jobs yet."
+    if action == "procedures":
+        rows = store.list(scopes=[scope, "global"], limit=30)
+        return "\n".join(f"{r['procedure_id']} r{r['revision']} [{r['state']}, level {r['validation_level']}] {r['title']}"
+                         for r in rows) or "No procedures yet."
+    if action == "migrate":
+        created = traj.migrate_legacy(get_hermes_home() / "learning" / "prime.json", store)
+        return (f"Imported {len(created)} legacy guidance bod{'y' if len(created) == 1 else 'ies'} as inactive procedures; "
+                "prime.json is unchanged." if created else "Nothing to import.")
+    # procedure <id> [activate|deactivate|history|rollback <revision>]
+    if len(parts) < 2:
+        return "Use /memd-learn procedure <id> [history|activate|deactivate|rollback <revision>]."
+    pid, sub = parts[1], (parts[2].lower() if len(parts) > 2 else "show")
+    rec = store.get(pid)
+    if rec is None or rec["scope"] not in (scope, "global"):
+        return f"Unknown procedure {pid} in this scope."
+    if sub == "show":
+        return f"{rec['title']} (r{rec['revision']}, {rec['state']}):\n{rec['guidance']}\nwhen: {rec['conditions']}"
+    if sub == "history":
+        return "\n".join(f"r{h['revision']} {h['action']} [{h['state']}] {h['reason'] or ''}" for h in store.history(pid))
+    if sub in {"activate", "deactivate"}:
+        store.set_state(pid, "active" if sub == "activate" else "inactive", reason=f"manual {sub}")
+        return f"{pid} is now {'active' if sub == 'activate' else 'inactive'}."
+    if sub == "rollback" and len(parts) == 4:
+        store.rollback(pid, int(parts[3]))
+        return f"{pid} restored to the content of revision {parts[3]} as a new revision."
+    return "Use /memd-learn procedure <id> [history|activate|deactivate|rollback <revision>]."
+
+
+def _learn_command(ctx, raw_args: str, runtime=None) -> str:
     """Minimal interactive control surface; every state-changing action is explicit."""
     config = _active_learning_config()
     if config is None:
@@ -378,6 +432,8 @@ def _learn_command(ctx, raw_args: str) -> str:
     parts = (raw_args or "").split()
     action = parts[0].lower() if parts else "status"
     try:
+        if runtime is not None and action in {"learn", "procedures", "procedure", "jobs", "migrate"}:
+            return _trajectory_command(runtime, scope, parts)
         if action == "status":
             artifact = learner.active(scope)
             state = learner._read()

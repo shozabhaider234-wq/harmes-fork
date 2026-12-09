@@ -1353,6 +1353,21 @@ DEFAULT_CONFIG = {
               "experience_threshold": 5,
             "scope": "global",
               "validation_tasks": [],
+            # Trajectory-based learning: references into session history, a background single-call evaluator,
+            # individually versioned procedures, selective per-message injection. Off by default.
+            "trajectory": {
+                "enabled": False,
+                "triggers": {"periodic_turns": 10, "session_end": True,   # periodic_turns: experimental start, 0 = off
+                             "events": ["verified_failure", "repeated_failures", "user_request", "agent_request",
+                                        "after_failed_turn"],
+                             "repeated_failure_tools": 3},
+                "max_review_input_tokens": 6000,
+                "session_token_budget": 60000,
+                "validation": {"min_confidence": 0.6, "correction_confidence": 0.75, "max_refinements": 1,
+                               "level3": "paired"},  # level3: "paired" uses validation_tasks; "off" keeps inferred strategies as candidates
+                "context": {"top_k": 3, "token_budget": 350},
+                "legacy_guidance": False,  # true keeps injecting the whole prime.json body into the system prompt
+            },
         },
     },
     # Subagent delegation — override the provider:model used by delegate_task so children run on a
