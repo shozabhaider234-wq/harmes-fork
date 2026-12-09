@@ -13,8 +13,10 @@ from hermes_constants import get_hermes_home
 
 if __package__:
     from .prime_learning import PrimeLearner
+    from .outcome_detection import detect_session, tool_evidence
 else:
     from prime_learning import PrimeLearner
+    from outcome_detection import detect_session, tool_evidence
 
 logger = logging.getLogger(__name__)
 _VALIDATION_MARKER = "[Prime validation run "
@@ -116,7 +118,10 @@ def capture_turn(**event) -> None:
                                if guidance.get("artifact") else []),
         "model_config": {key: event[key] for key in ("model", "provider") if event.get(key)},
         "api_call_count": int(event.get("api_call_count") or 0),
+        "evidence": {"tools": tool_evidence(event.get("turn_messages", ()))},
     }
+    if isinstance(event.get("verification"), list):
+        experience["verification"] = event["verification"]
     try:
         _learner().observe(experience)
     except Exception:
@@ -145,10 +150,11 @@ def register(ctx) -> None:
     ctx.register_command(
         "memd-learn", lambda raw: _learn_command(ctx, raw),
         description="Review, label, and roll back Prime procedural learning.",
-        args_hint="<status|list|label|review|decisions|guidance|rollback|deactivate>",
+        args_hint="<status|list|label|detect|review|decisions|guidance|rollback|deactivate>",
     )
 
 
+_ELIGIBLE_STATUS = {"human_labeled", "evaluated", "auto_detected"}
 _CANDIDATE_SCHEMA = {
     "type": "object", "properties": {
         "should_refine": {"type": "boolean"},
@@ -164,6 +170,48 @@ def _llm_json(ctx, instructions: str, payload: dict, schema: dict) -> dict:
     if getattr(result, "content_type", None) != "json" or not isinstance(result.parsed, dict):
         raise ValueError("learning model did not return the requested structured response")
     return result.parsed
+
+
+def _structured_completer(ctx):
+    """Adapter from the host LLM route to the detector's ``complete`` callable, returning token usage."""
+    def complete(instructions: str, payload: dict, schema: dict):
+        result = ctx.llm.complete_structured(
+            instructions=instructions, input=[{"type": "text", "text": json.dumps(payload, ensure_ascii=False)}],
+            json_schema=schema, temperature=0, task="hermes_memd_learning", purpose="prime_outcome_detection")
+        if getattr(result, "content_type", None) != "json" or not isinstance(result.parsed, dict):
+            raise ValueError("outcome evaluator did not return the requested structured response")
+        usage = getattr(result, "usage", None)
+        cached = int(getattr(usage, "cache_read_tokens", 0) or 0)
+        total_in = int(getattr(usage, "input_tokens", 0) or 0)
+        return result.parsed, {"input_tokens": total_in, "cached_tokens": cached,
+                               "uncached_tokens": max(0, total_in - cached),
+                               "output_tokens": int(getattr(usage, "output_tokens", 0) or 0),
+                               "provider": getattr(result, "provider", ""), "model": getattr(result, "model", "")}
+    return complete
+
+
+def detect_outcomes(ctx, learner: PrimeLearner, config: dict, *, session_id: str | None = None,
+                    complete=None) -> list[dict]:
+    """Judge pending experiences, one session at a time (at most one model call each), in the active scope.
+
+    Disabled unless ``learning.prime.outcome_detection.enabled`` is true; human labels are never overwritten.
+    """
+    options = config.get("outcome_detection", {})
+    if not isinstance(options, dict) or options.get("enabled", False) is not True:
+        return []
+    scope = _scope(config)
+    complete = complete or _structured_completer(ctx)
+    sessions = ([session_id] if session_id else list(dict.fromkeys(
+        str(item.get("session_id") or "") for item in learner._read()["experiences"].values()
+        if item.get("scope", "global") == scope and item.get("session_id"))))
+    reports = []
+    for current in sessions:
+        try:
+            reports.append(detect_session(learner, current, complete,
+                                          min_confidence=float(options.get("min_confidence", 0.6))))
+        except Exception:
+            logger.warning("Outcome detection failed for a session", exc_info=True)
+    return reports
 
 
 def _conversations(experiences) -> list[list[dict]]:
@@ -202,8 +250,9 @@ def _review(ctx) -> dict | None:
         return {"body": response["body"], "evidence_refs": response["evidence_refs"],
                 "artifact_type": "procedural"}
 
+    detect_outcomes(ctx, learner, config)
     eligible = [item for item in learner._read()["experiences"].values()
-                if item.get("evaluation_status") in {"human_labeled", "evaluated"}
+                if item.get("evaluation_status") in _ELIGIBLE_STATUS
                 and item.get("objective_outcome") is not None
                 and item.get("scope", "global") == scope]
     if len(eligible) < minimum:
@@ -284,7 +333,7 @@ def _queue_automatic_review(ctx, learner: PrimeLearner, config: dict, experience
         item["experience_id"] for item in state["experiences"].values()
         if item.get("scope", "global") == _scope(config)
         and item.get("objective_outcome") is not None
-        and item.get("evaluation_status") in {"human_labeled", "evaluated"}
+        and item.get("evaluation_status") in _ELIGIBLE_STATUS
     )
     if trigger == "after_objective":
         if experience_id not in eligible:
@@ -360,19 +409,21 @@ def _learn_command(ctx, raw_args: str) -> str:
             lines = []
             for item in experiences:
                 outcome = item.get("objective_outcome")
-                label = "unknown" if outcome is None else ("success" if outcome is True else "failure")
+                label = item.get("outcome") or ("unknown" if outcome is None else ("success" if outcome is True else "failure"))
+                if item.get("outcome_source") in ("llm", "deterministic"):
+                    label += "*"
                 instruction = " ".join(str(item.get("task_instructions") or "").split())[:120]
                 lines.append(f"{item['experience_id']} [{label}] {instruction}")
             return "Recent experiences (up to 20):\n" + "\n".join(lines)
         if action == "label" and len(parts) == 3:
-            outcome = {"success": True, "failure": False, "unknown": None}.get(parts[2].lower(), "invalid")
+            outcome = {"success": True, "failure": False, "partial": "partial", "unknown": None}.get(parts[2].lower(), "invalid")
             if outcome == "invalid":
-                return "Use /memd-learn label <experience-id> success|failure|unknown."
+                return "Use /memd-learn label <experience-id> success|failure|partial|unknown."
             existing = learner.experience(parts[1])
             if existing is not None and existing.get("scope", "global") != scope:
                 return f"Experience {parts[1]} is outside the active learning scope."
             learner.label(parts[1], outcome)
-            if outcome is not None and _queue_automatic_review(ctx, learner, config, parts[1]):
+            if isinstance(outcome, bool) and _queue_automatic_review(ctx, learner, config, parts[1]):
                 return f"Recorded {parts[2]} outcome for {parts[1]}; automatic Prime review queued."
             return f"Recorded {parts[2]} outcome for {parts[1]}."
         if action == "review" and len(parts) == 1:
@@ -381,6 +432,16 @@ def _learn_command(ctx, raw_args: str) -> str:
                 return "No refinement was generated from the labeled experiences."
             return (f"Candidate {report['proposal_id']} was "
                     f"{'accepted as version ' + str(report['version']) if report['accepted'] else 'rejected'}.")
+        if action == "detect" and len(parts) <= 2:
+            reports = detect_outcomes(ctx, learner, config, session_id=parts[1] if len(parts) == 2 else None)
+            if not reports:
+                return "Outcome detection is off (set learning.prime.outcome_detection.enabled) or found nothing."
+            counts: dict[str, int] = {}
+            for report in reports:
+                for outcome in report.get("outcomes", {}).values():
+                    counts[outcome] = counts.get(outcome, 0) + 1
+            return (f"Outcome detection judged {sum(counts.values())} experiences with "
+                    f"{sum(r['llm_calls'] for r in reports)} model calls: {counts or 'nothing new'}.")
         if action == "rollback" and len(parts) == 2:
             version = None if parts[1].lower() in {"off", "none"} else int(parts[1])
             learner.rollback(scope, version)
@@ -392,6 +453,6 @@ def _learn_command(ctx, raw_args: str) -> str:
         logger.warning("Prime learning command failed (%s)", type(exc).__name__, exc_info=True)
         return f"Prime learning action failed: {type(exc).__name__}: {exc}"
     return ("Use /memd-learn status|list|guidance|decisions, /memd-learn label <experience-id> "
-            "success|failure|unknown, /memd-learn review, /memd-learn rollback <version|off>, "
+            "success|failure|partial|unknown, /memd-learn detect [session], /memd-learn review, /memd-learn rollback <version|off>, "
             "or /memd-learn deactivate.")
 
