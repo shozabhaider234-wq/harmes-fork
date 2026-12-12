@@ -9,7 +9,7 @@ CAT = {"B1": "retrieval (exact/paraphrased)", "B4": "knowledge update", "B2": "m
 tok = lambda r: r["usage"]["buckets"]["total"]["total_tokens"]
 unc = lambda r: r["usage"]["buckets"]["total"]["input_tokens"] - r["usage"]["buckets"]["total"].get("cached_tokens", 0)
 ev = [r for r in rows if r["phase"] == "eval"]
-ing = [r for r in rows if r["phase"] in ("ingest-session", "ingest-final")]
+ing = [r for r in rows if r["phase"] == "ingest-final"]   # cumulative per history (sessions + drain); summing the per-session rows too double counts
 ok = lambda r: r["success"] in (True, "True") and not r.get("private_path_access")
 
 

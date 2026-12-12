@@ -126,6 +126,8 @@ Not a benchmark: one history, one run per cell, used to develop the fixes. Every
 * Offline evidence from the root-cause report still stands: ranking (hybrid/keyword/vector, INT8) was never the problem, so thresholds, embedding precision and hybrid ranking were left unchanged.
 
 
+> **Correction (added with the ingestion diagnosis).** The first version of this report summed both the per-session ingestion rows and the cumulative `ingest-final` row, so every ingestion figure was doubled (8.05 M / 14.32 M instead of 4.09 M / 7.23 M) and "total tokens" and "tokens per success" were overstated for both arms. The relative ingestion overhead is essentially unchanged (+77% instead of +78%); the all-in tokens per success advantage is **−26%**, not −17%. `rca/heldout_summary.py` is fixed. Details: `docs/research/memory-ingestion-token-diagnosis.md`.
+
 ## 10. Fresh held-out validation (real Hermes, `gpt-6-luna` via `openai-codex`, same ingestion histories for both arms)
 
 Design: new histories never used for development (`world.HELDOUT_SPECS` X1–X4, `HELDOUT2_SPECS` Y1–Y4; new seeds, entities and noise; 2 small ≈8k-token and 2 medium ≈24k-token histories each), 5 questions per history = 20 per set: 4 retrieval (B1), 4 knowledge-update (B4), 4 multi-session (B2), 4 exhaustive aggregation (A3), 4 abstention/conflict (2×B5, 2×A4). Semantically similar distractors come from the generator's disjoint noise pools. Arm A = pinned original Hermes (native memory, session search, compression unchanged); arm B = the complete optimized architecture at the checkpoint named below. Ingestion, background reviews and procedural learning are counted in the totals. Scorers frozen (v2), gold answers inaccessible to agents; profile-file reads score as failures. Stage ids and checkpoint tags below are new; the original rep-1 rows are untouched.
@@ -133,9 +135,9 @@ Design: new histories never used for development (`world.HELDOUT_SPECS` X1–X4,
 ### 10.1 Checkpoint 1 on X1–X4 (rep 1 only) — used to find the remaining defect
 
 ```
-stages ['fx-heldout']: 40 evaluated questions, 114 ingestion rows
+stages ['fx-heldout']: 40 evaluated questions, 8 ingestion rows
 
-ARM A: success 11/20  eval tokens 2,908,911  ingestion+background 3,863,836  total 6,772,747  tokens/success 615,704  eval tokens/success 264,446  uncached eval input 673,345
+ARM A: success 11/20  eval tokens 2,908,911  ingestion+background 1,965,479  total 4,874,390  tokens/success 443,126  eval tokens/success 264,446  uncached eval input 673,345
    retrieval (exact/paraphrased)      3/4
    knowledge update                   3/4
    multi-session reasoning            1/4
@@ -143,7 +145,7 @@ ARM A: success 11/20  eval tokens 2,908,911  ingestion+background 3,863,836  tot
    abstention / conflict              3/4
    gold reached model: mean 0.67, complete in 10/19; incorrect abstentions 6; memory calls 0, history calls 66
 
-ARM B: success 10/20  eval tokens 2,008,137  ingestion+background 6,461,425  total 8,469,562  tokens/success 846,956  eval tokens/success 200,813  uncached eval input 491,593
+ARM B: success 10/20  eval tokens 2,008,137  ingestion+background 3,265,556  total 5,273,693  tokens/success 527,369  eval tokens/success 200,813  uncached eval input 491,593
    retrieval (exact/paraphrased)      4/4
    knowledge update                   2/4
    multi-session reasoning            1/4
@@ -161,9 +163,9 @@ With checkpoint 1 (`memory-retrieval-fixes-checkpoint-1`) the architecture reach
 Checkpoint 2 = checkpoint 1 + the search note for messages that depend on earlier conversations (`task_prefetch.earlier_conversation_note`; ~40 tokens, only on such messages; unrelated prompts are unchanged).
 
 ```
-stages ['fx2-heldout']: 80 evaluated questions, 224 ingestion rows
+stages ['fx2-heldout']: 80 evaluated questions, 16 ingestion rows
 
-ARM A: success 15/40  eval tokens 4,941,215  ingestion+background 8,048,150  total 12,989,365  tokens/success 865,957  eval tokens/success 329,414  uncached eval input 1,051,507
+ARM A: success 15/40  eval tokens 4,941,215  ingestion+background 4,091,258  total 9,032,473  tokens/success 602,164  eval tokens/success 329,414  uncached eval input 1,051,507
    retrieval (exact/paraphrased)      6/8
    knowledge update                   6/8
    multi-session reasoning            0/8
@@ -171,7 +173,7 @@ ARM A: success 15/40  eval tokens 4,941,215  ingestion+background 8,048,150  tot
    abstention / conflict              3/8
    gold reached model: mean 0.54, complete in 15/38; incorrect abstentions 17; memory calls 0, history calls 101
 
-ARM B: success 26/40  eval tokens 4,305,186  ingestion+background 14,317,031  total 18,622,217  tokens/success 716,239  eval tokens/success 165,584  uncached eval input 970,256
+ARM B: success 26/40  eval tokens 4,305,186  ingestion+background 7,228,138  total 11,533,324  tokens/success 443,589  eval tokens/success 165,584  uncached eval input 970,256
    retrieval (exact/paraphrased)      8/8
    knowledge update                   6/8
    multi-session reasoning            4/8
@@ -192,21 +194,21 @@ paired (40 pairs): only A 0, only B 11, both 15, neither 14; exact McNemar p=0.0
 | Abstention & conflict 4+4 | 3/8 | 8/8 |
 | Incorrect abstentions | 17 | 2 |
 | Evaluation tokens (all 40 questions) | 4.94 M | 4.31 M (−13%) |
-| Ingestion + background + learning tokens | 8.05 M | 14.32 M (+78%) |
-| **Total tokens** | 12.99 M | 18.62 M (+43%) |
-| **Tokens per successful task (all costs)** | 865,957 | **716,239 (−17%)** |
+| Ingestion + background + learning tokens | 4.09 M | 7.23 M (+77%) |
+| **Total tokens** | 9.03 M | 11.53 M (+28%) |
+| **Tokens per successful task (all costs)** | 602,164 | **443,589 (−26%)** |
 | Evaluation tokens per success | 329,414 | 165,584 (−50%) |
 | Uncached evaluation input | 1.05 M | 0.97 M |
 
 Cluster caveat: the 40 questions come from 4 histories × 2 repetitions; pairs are matched per question and repetition, but histories are a source of correlation, so p = 0.001 is indicative rather than a precise confidence level. Both repetitions point the same way (+7 and +4 questions).
 
-Honest reading: (i) the fixes turn a broken memory pipeline (rep-1 static suites: 5/48 = 10%) into one that beats original Hermes on fresh conversational-memory tasks at lower total cost per success; (ii) B's advantage is largest on abstention/conflict and multi-session questions and on evaluation cost; (iii) **ingestion/background memory writing costs 78% more tokens than original Hermes**, and with few questions per history that cost only amortizes because B also succeeds more often; (iv) neither arm solves exhaustive aggregation (0/8 each).
+Honest reading: (i) the fixes turn a broken memory pipeline (rep-1 static suites: 5/48 = 10%) into one that beats original Hermes on fresh conversational-memory tasks at lower total cost per success; (ii) B's advantage is largest on abstention/conflict and multi-session questions and on evaluation cost; (iii) **ingestion/background memory writing costs 77% more tokens than original Hermes** (see `memory-ingestion-token-diagnosis.md`), and with few questions per history that cost only amortizes because B also succeeds more often; (iv) neither arm solves exhaustive aggregation (0/8 each).
 
 
 ## 11. Remaining failures and known limitations
 
 1. **Exhaustive aggregation is unsolved by both arms** (A3 0/8 for each on fresh tasks; 0/1 on H3). `list` gives exact counts over stored records and `history` pages transcripts, but the model stops after reading one or two long dump messages instead of walking every page and recomputing. A deterministic aggregation helper over parsed transcript lines is the next candidate; it was not built because no held-out evidence yet shows what shape the data takes in real use.
-2. **Ingestion/background cost**: +78% tokens vs original Hermes on identical histories (14.3 M vs 8.0 M over 8 ingestions). The per-success total still wins here only because of the higher success rate.
+2. **Ingestion/background cost**: +77% tokens vs original Hermes on identical histories (7.2 M vs 4.1 M over 8 ingestions). The per-success total still wins here only because of the higher success rate.
 3. **Search note is a heuristic**: it fires on phrases such as "earlier conversations", "I told you", "what did we decide" (tested on 7 positive and 8 negative phrasings); a question that depends on history without such wording relies on the tool description. In checkpoint 2, 3 of 14 B failures still made no memory call (Y3-B4 once, Y4-A3 twice).
 4. **Template reuse**: held-out histories use the same question templates and noise pools as the development histories (new seeds, entities and layouts). They test generalization to unseen data, not to unseen task types.
 5. **Single model, single provider run** (`gpt-6-luna`); results vary run to run (H3 development: 5/8–7/8 for near-identical code).
