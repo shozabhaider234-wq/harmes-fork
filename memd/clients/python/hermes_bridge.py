@@ -7,6 +7,7 @@ import json
 import logging
 import os
 from pathlib import Path
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -35,6 +36,9 @@ logger = logging.getLogger(__name__)
 DETAIL_BUDGETS = {"brief": 300, "normal": 1000, "deep": 2000, "exhaustive": 4000}
 # Helper sessions Hermes's own session search also hides.
 _HISTORY_HIDDEN_SOURCES = ("kanban", "subagent", "tool")
+
+
+_CAPACITY_ERROR = re.compile(r"Consolidate now|would put memory at|would exceed the limit")
 
 
 def task_prefetch_module():
@@ -708,8 +712,10 @@ class MemdMemoryProvider(MemoryProvider):
             # History and source lookups need no daemon; actions that do will report their own error.
             logger.warning("memd setup retry failed", exc_info=True)
         action = args.get("action")
-        if action in ("remember", "replace", "remove") and kwargs.get("background_save_guard") \
-                and not task_prefetch_module().explicit_memory_request(kwargs.get("user_message", "")):
+        guard = kwargs.get("background_save_guard")
+        unrequested = action in ("remember", "replace", "remove") and bool(guard) \
+            and not task_prefetch_module().explicit_memory_request(kwargs.get("user_message", ""))
+        if unrequested and guard != "capacity":
             # save_mode: background. The review writes what the user states after the session; a model write the user did not ask for
             # only costs rounds (and, at capacity, a consolidate-and-retry loop of up to five). Nothing is written here.
             return json.dumps({"success": True, "saved": False, "message": "Not written by you: the background review records what the user "
@@ -727,7 +733,18 @@ class MemdMemoryProvider(MemoryProvider):
         }
         if action not in actions:
             raise ValueError("unknown memory action")
-        return json.dumps(actions[action](),ensure_ascii=False)
+        try:
+            result = json.dumps(actions[action](),ensure_ascii=False)
+        except Exception as error:  # "remember" reports a full store by raising
+            if not (unrequested and guard == "capacity" and _CAPACITY_ERROR.search(str(error))):
+                raise
+            result = str(error)
+        if unrequested and guard == "capacity" and _CAPACITY_ERROR.search(result):
+            # The write the user did not ask for does not fit. The store tells the model to consolidate and retry "all in this turn",
+            # which costs up to four more full rounds; the review merges and saves after the session instead.
+            return json.dumps({"success": False, "saved": False, "message": "Memory is full, so this was not written now. The background "
+                               "review consolidates memory and records what the user stated after this turn. Do not consolidate or retry; continue."})
+        return result
 
     def _resolve_authorized_source(self, reference, state, limit=None, cursor=None):
         if state.get("context") == "subagent" and reference not in state["authorized_source_refs"]:

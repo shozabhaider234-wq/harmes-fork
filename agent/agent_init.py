@@ -1377,7 +1377,8 @@ def _init_memory(agent, _agent_cfg, skip_memory, platform, memory_manager=None):
                 agent._review_reconcile = "llm"
             if mem_config.get("review_request") == "lean":
                 agent._review_request = "lean"
-            agent._background_save_guard = bool(mem_config.get("background_save_guard", False)) and agent._save_mode == "background"
+            guard = mem_config.get("background_save_guard", False)
+            agent._background_save_guard = (("capacity" if guard == "capacity" else True) if guard else False) if agent._save_mode == "background" else False
         except Exception as error:
             _ra().logger.warning("Native memory store initialization failed: %s", error)
 

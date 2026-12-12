@@ -1,0 +1,60 @@
+{
+  "status": "failed",
+  "run_id": "luna-first-action-895b04be3db6",
+  "classification": "minimal raw provider first-action probe; not Hermes agent E2E",
+  "provider_requested": "openai-codex",
+  "model_requested": "gpt-6-luna",
+  "question": "What port does the Atlas preview API use?",
+  "trial_plan": [
+    {
+      "id": "sufficient_prose",
+      "target_first_action": "skip"
+    },
+    {
+      "id": "sufficient_scoped",
+      "target_first_action": "skip"
+    },
+    {
+      "id": "wrong_entity",
+      "target_first_action": "recall"
+    },
+    {
+      "id": "missing",
+      "target_first_action": "recall"
+    },
+    {
+      "id": "partial",
+      "target_first_action": "recall"
+    },
+    {
+      "id": "corrected",
+      "target_first_action": "skip"
+    },
+    {
+      "id": "fewshot_sufficient",
+      "target_first_action": "skip"
+    },
+    {
+      "id": "general_knowledge",
+      "target_first_action": "skip"
+    },
+    {
+      "id": "transcript_sufficient",
+      "target_first_action": "skip"
+    },
+    {
+      "id": "multi_entity_missing_northstar",
+      "target_first_action": "recall"
+    }
+  ],
+  "prompt_guidance": {
+    "base": "Answer using visible evidence when it completely supports the requested entity and fact. Keep facts attached to their stated entity and time. If the needed fact is missing, incomplete, or ambiguous, call memd_memory with action recall before answering. Never guess. Skip memory for self-contained general-knowledge questions.",
+    "fewshot": "Examples: If asked for the Kestrel build tag and the visible fact says 'Kestrel build tag: k-42', answer k-42 without recall. If asked for the Kestrel build tag and only a Heron build tag is visible, call memd_memory(action=recall) for Kestrel. If asked 3 × 7, answer 21 without recall."
+  },
+  "rows": [],
+  "provider_resolved": "openai-codex",
+  "model_resolved": "gpt-6-luna",
+  "failure_trial": "sufficient_prose",
+  "failure_type": "TypeError",
+  "failure": "Responses.stream() got an unexpected keyword argument 'stream'"
+}

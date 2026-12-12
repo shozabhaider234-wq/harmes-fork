@@ -54,3 +54,26 @@ def test_the_agent_passes_the_turn_message_only_when_the_guard_is_on():
     on = memory_provider_call_kwargs(SimpleNamespace(_background_save_guard=True), messages)
     assert on["background_save_guard"] is True and on["user_message"] == "new one"
     assert "background_save_guard" not in memory_provider_call_kwargs(SimpleNamespace(_background_save_guard=False), messages)
+
+
+def test_capacity_mode_attempts_the_write_but_ends_the_consolidate_and_retry_loop(provider, monkeypatch):
+    full = {"error": "Memory at 2,190/2,200 chars. Adding this entry (140 chars) would exceed the limit. Consolidate now: use 'replace' ... all in this turn."}
+    monkeypatch.setattr(provider, "ingest_memory", lambda record, **kw: provider.written.append(record) or full)
+    out = call(provider, "remember", background_save_guard="capacity", user_message="From now on, EU customers get 14 days of retention.")
+    assert len(provider.written) == 1 and out["saved"] is False and "Do not consolidate or retry" in out["message"]
+    # a request the user made keeps the full capacity guidance, and a write that fits is untouched
+    explicit = call(provider, "remember", background_save_guard="capacity", user_message="Please remember the new rule.")
+    assert "Consolidate now" in json.dumps(explicit)
+    monkeypatch.setattr(provider, "ingest_memory", lambda record, **kw: {"id": "m1", "success": True})
+    assert call(provider, "remember", background_save_guard="capacity", user_message="x")["success"] is True
+
+
+def test_capacity_mode_also_catches_the_error_a_full_store_raises(provider, monkeypatch):
+    def full(record, **kw):
+        raise ValueError("Memory at 2,190/2,200 chars. Adding this entry (140 chars) would exceed the limit. Consolidate now: use 'replace' ...")
+    monkeypatch.setattr(provider, "ingest_memory", full)
+    out = call(provider, "remember", background_save_guard="capacity", user_message="From now on, EU customers get 14 days of retention.")
+    assert out["saved"] is False and "Do not consolidate or retry" in out["message"]
+    with pytest.raises(ValueError):          # an unrelated failure is not swallowed
+        monkeypatch.setattr(provider, "ingest_memory", lambda record, **kw: (_ for _ in ()).throw(ValueError("daemon down")))
+        call(provider, "remember", background_save_guard="capacity", user_message="x")

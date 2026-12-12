@@ -1345,7 +1345,8 @@ DEFAULT_CONFIG = {
         "review_request": "full",
         # With save_mode "background": a model-initiated remember/replace/remove that the user did not ask for is answered with a short note
         # instead of being written (the review records it), which ends the write and capacity consolidate-and-retry rounds. Explicit
-        # requests ("remember", "forget", "keep in mind"...) are written as before.
+        # requests ("remember", "forget", "keep in mind"...) are written as before. "capacity": such a write is still attempted, but when it does not
+        # fit the consolidate-and-retry loop is replaced by a note (the review consolidates).
         "background_save_guard": False,
         # External memory provider plugin (empty = built-in only); only ONE at a time: "openviking",
         # "mem0", "holographic", "retaindb", "byterover", or a catalog-installed one ("hindsight").
