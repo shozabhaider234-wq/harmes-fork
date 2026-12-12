@@ -13,6 +13,9 @@ memory:
   # The llm review is one plain completion (review prompt, new messages, candidate memories) instead of a fork of the whole agent
   # with its system prompt, tool schemas and replayed conversation. Same operations; ~85-90% fewer review tokens.
   review_request: lean         # rollback: full
+  # A model write the user did not ask for is still attempted, but when the store is full the consolidate-and-retry loop (up to 5 full
+  # rounds) is replaced by a note; the review consolidates. Explicit requests (remember/forget/keep in mind) are untouched.
+  background_save_guard: capacity   # rollback: false; true = skip unrequested writes entirely (not recommended: lower store coverage)
   # Frozen startup list of durable facts; when it lists them all, memd_memory is the only memory tool.
   compact_initial_context:
     enabled: true

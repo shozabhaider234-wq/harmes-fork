@@ -90,3 +90,9 @@ def test_the_optimized_configuration_selects_the_lean_review_and_full_is_the_rol
     assert shipped["memory"]["review_request"] == "lean" and shipped["memory"]["review_reconcile"] == "llm"
     agent = _agent(home, config, review_request=request_mode)
     assert agent._review_request == request_mode and review_lean.enabled(agent) is (request_mode == "lean")
+
+
+def test_the_optimized_configuration_carries_the_main_agent_overhead_flags():
+    shipped = YAML(typ="safe").load((OPTIMIZED / "config.yaml").read_text(encoding="utf-8"))
+    assert shipped["memory"]["background_save_guard"] == "capacity"
+    assert json.loads((OPTIMIZED / "memd.json").read_text(encoding="utf-8"))["search_note_asks_only"] is True
