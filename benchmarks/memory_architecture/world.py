@@ -712,15 +712,26 @@ HELDOUT_QUESTIONS = {"X1": ["B1", "B4", "B2", "A3", "B5"], "X2": ["B1", "B4", "B
                      "X3": ["B1", "B4", "B2", "A3", "B5"], "X4": ["B1", "B4", "B2", "A3", "A4"]}
 
 
+# A second fresh set (new seeds, same design) for the architecture checkpoint that followed the first held-out results.
+HELDOUT2_SPECS = [("Y1", "small", 2201, 0), ("Y2", "small", 2202, 1), ("Y3", "medium", 2203, 4), ("Y4", "medium", 2204, 5)]
+HELDOUT2_QUESTIONS = {"Y1": ["B1", "B4", "B2", "A3", "B5"], "Y2": ["B1", "B4", "B2", "A3", "A4"],
+                      "Y3": ["B1", "B4", "B2", "A3", "B5"], "Y4": ["B1", "B4", "B2", "A3", "A4"]}
+
+
+def build_heldout2():
+    return build_heldout(2)
+
+
 @lru_cache(None)
-def build_heldout():
+def build_heldout(which=1):
+    specs, wanted = (HELDOUT_SPECS, HELDOUT_QUESTIONS) if which == 1 else (HELDOUT2_SPECS, HELDOUT2_QUESTIONS)
     hs = []
-    for hid, scale, seed, idx in HELDOUT_SPECS:
+    for hid, scale, seed, idx in specs:
         h = History(hid, scale, seed)
         for comp, g in GENS:
             g(h, idx)
         layout(h)
-        keep = {f"{hid}-{c}" for c in HELDOUT_QUESTIONS[hid]}
+        keep = {f"{hid}-{c}" for c in wanted[hid]}
         h.questions = [q for q in h.questions if q.id in keep]
         for q in h.questions:
             assert q.truth is not None

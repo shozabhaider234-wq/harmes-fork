@@ -380,7 +380,7 @@ def main():
     ap.add_argument("--histories", nargs="*", default=[])
     ap.add_argument("--questions", nargs="*", default=[])
     ap.add_argument("--concurrency", type=int, default=2)
-    ap.add_argument("--set", choices=["dev", "heldout"], default="dev", help="static suite only: the original 6 histories or the fresh held-out ones")
+    ap.add_argument("--set", choices=["dev", "heldout", "heldout2"], default="dev", help="static suite only: the original 6 histories or the fresh held-out ones")
     a = ap.parse_args()
     stage_dir = HERE / "results" / a.stage
     stage_dir.mkdir(parents=True, exist_ok=True)
@@ -390,7 +390,7 @@ def main():
     (stage_dir / f"meta-{a.suite}.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     jobs = []
     if a.suite == "static":
-        hs = [h for h in (world.build_heldout() if a.set == "heldout" else world.build_histories()) if not a.histories or h.id in a.histories]
+        hs = [h for h in ({"heldout": world.build_heldout, "heldout2": world.build_heldout2}.get(a.set, world.build_histories))() if not a.histories or h.id in a.histories]
         for rep in a.reps:
             for i, h in enumerate(hs):
                 for arm in (a.arms if (i + rep) % 2 == 0 else list(reversed(a.arms))):
