@@ -54,7 +54,11 @@ def make_home(arm: str, home: Path) -> None:
     home.mkdir(parents=True, exist_ok=False)
     for sub in ("runtime", "logs"):
         (home / sub).mkdir()
-    (home / "config.yaml").write_text(CONFIG_A if arm == "A" else CONFIG_B, encoding="utf-8")
+    config_b = CONFIG_B
+    if os.environ.get("MA_REVIEW_REQUEST") == "lean":      # arm B with the lean memory reviewer (memory.review_request); everything else identical
+        config_b = CONFIG_B.replace("  review_stop: single\n", "  review_stop: single\n  review_request: lean\n", 1)
+        assert "review_request: lean" in config_b
+    (home / "config.yaml").write_text(CONFIG_A if arm == "A" else config_b, encoding="utf-8")
     if arm == "B":
         shutil.copytree(PLUGIN, home / "plugins" / "hermes-memd", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         runtime = home / "memd"

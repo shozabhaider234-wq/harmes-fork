@@ -1339,6 +1339,10 @@ DEFAULT_CONFIG = {
         # word and distance checks. "llm": the review is shown related stored memories and answers once with the
         # operations (insert, update, enrich, skip, conflict); updates keep the earlier text in the record.
         "review_reconcile": "heuristic",
+        # What the "llm" review sends. "full": a fork of the agent that shares its prompt-cache prefix (system prompt, every tool schema
+        # and the replayed conversation). "lean": one plain completion with only the review instructions, the new messages, the
+        # candidate memories and the reply format; same operations, far fewer tokens, no shared prefix.
+        "review_request": "full",
         # External memory provider plugin (empty = built-in only); only ONE at a time: "openviking",
         # "mem0", "holographic", "retaindb", "byterover", or a catalog-installed one ("hindsight").
         "provider": "",

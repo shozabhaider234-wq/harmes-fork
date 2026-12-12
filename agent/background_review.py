@@ -1221,6 +1221,21 @@ def _run_review_fork(
     st.review_agent = None
 
 
+def _run_lean_review(agent: Any, batch: Any, messages_snapshot: List[Dict], review_run: Optional[_BackgroundReviewRun],
+                     st: _ReviewForkState) -> None:
+    """``memory.review_request: lean``: one completion without the agent prompt, tools or replayed conversation.
+    Its usage is attributed to the parent session exactly as a fork's is."""
+    from agent import review_lean
+    if review_run is not None and review_run.cancel_requested.is_set():
+        review_run.error, review_run.transient = "preempted", True
+        return
+    try:
+        st.result = review_lean.run(agent, batch, messages_snapshot, st.review_usage)
+    finally:
+        if st.review_usage:
+            _record_review_usage_to_parent(agent, st.review_usage)
+
+
 def _publish_review_summary(agent: Any, actions: List[str]) -> None:
     summary = " · ".join(dict.fromkeys(actions))
     agent._safe_print(t("display.review.summary_cli", summary=summary))
@@ -1301,7 +1316,10 @@ def _run_review_in_thread(
         # their console output (#55769 / #55925). ``thread_scoped_silence`` routes only this thread's writes
         # to devnull and leaves all other threads on the real streams.
         with thread_scoped_silence():
-            _run_review_fork(agent, messages_snapshot, prompt, task_cfg, review_run, st, review_memory, explicit)
+            if reconcile is not None and (task_cfg or {}).get("lean"):
+                _run_lean_review(agent, reconcile, messages_snapshot, review_run, st)
+            else:
+                _run_review_fork(agent, messages_snapshot, prompt, task_cfg, review_run, st, review_memory, explicit)
         # A buggy/legacy tool response shape must NOT take down the whole review (the outer
         # except would discard every action the fork DID complete), so coerce to an empty list.
         try:
@@ -1397,7 +1415,8 @@ def spawn_background_review_thread(
         batch = review_reconcile.prepare(agent._memory_store, messages_snapshot,
                                          job[0].processed(agent.session_id) if job else ())
         prompt = review_reconcile.prompt(batch)
-        task_cfg = {**task_cfg, "review_stop": "single", "reconcile": batch}
+        from agent import review_lean
+        task_cfg = {**task_cfg, "review_stop": "single", "reconcile": batch, "lean": review_lean.enabled(agent)}
     elif review_memory and getattr(agent, "_selective_review", False) and not focus:
         from agent.review_context import addendum, reviewed_through
         covered = reviewed_through(messages_snapshot, (task_cfg or {}).get("covered_upto", 0))

@@ -718,13 +718,23 @@ HELDOUT2_QUESTIONS = {"Y1": ["B1", "B4", "B2", "A3", "B5"], "Y2": ["B1", "B4", "
                       "Y3": ["B1", "B4", "B2", "A3", "B5"], "Y4": ["B1", "B4", "B2", "A3", "A4"]}
 
 
+# A third fresh set for the lean-review comparison (new seeds; never used for development).
+HELDOUT3_SPECS = [("Z1", "small", 2301, 0), ("Z2", "small", 2302, 1), ("Z3", "medium", 2303, 4), ("Z4", "medium", 2304, 5)]
+HELDOUT3_QUESTIONS = {"Z1": ["B1", "B4", "B2", "A3", "B5"], "Z2": ["B1", "B4", "B2", "A3", "A4"],
+                      "Z3": ["B1", "B4", "B2", "A3", "B5"], "Z4": ["B1", "B4", "B2", "A3", "A4"]}
+
+
 def build_heldout2():
     return build_heldout(2)
 
 
+def build_heldout3():
+    return build_heldout(3)
+
+
 @lru_cache(None)
 def build_heldout(which=1):
-    specs, wanted = (HELDOUT_SPECS, HELDOUT_QUESTIONS) if which == 1 else (HELDOUT2_SPECS, HELDOUT2_QUESTIONS)
+    specs, wanted = {1: (HELDOUT_SPECS, HELDOUT_QUESTIONS), 2: (HELDOUT2_SPECS, HELDOUT2_QUESTIONS), 3: (HELDOUT3_SPECS, HELDOUT3_QUESTIONS)}[which]
     hs = []
     for hid, scale, seed, idx in specs:
         h = History(hid, scale, seed)

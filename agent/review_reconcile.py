@@ -176,6 +176,58 @@ def prompt(batch: Batch) -> str:
     return _PROMPT.format(messages=messages, memories=memories)
 
 
+# Everything from the reply format on is shared by the full-prefix and the lean request, so both ask for the same operations.
+_TAIL = _PROMPT.split("Reply format (one element per fact):", 1)[1].format()
+LEAN_MESSAGE_CHARS = 8000  # the lean request carries each new message itself, not a replay of the conversation
+_LEAN_REPLY_CHARS = 500
+_LEAN_EARLIER_CHARS = 300
+
+_LEAN_HEAD = """Memory review. Do not call any tool. Reply with one JSON object and nothing else.
+
+Record what is worth remembering from the NEW user messages listed below. The context lines only help you \
+understand them (what "it", "that" or "yes" refers to, and whether something was accepted); never record from them.
+Now: {now}. Session: {session}.
+{context}
+New user messages:
+{messages}
+
+Stored memories that may be related, as "ID | store | kind | text". This is not the whole memory.
+{memories}
+
+Reply format (one element per fact):"""
+
+
+def prompt_lean(batch: Batch, messages, *, now: str, session: str) -> str:
+    """The same task as :func:`prompt` for a request that carries no agent prompt, tools or replayed conversation:
+    each new message in full with the assistant reply it answered, the last already-reviewed messages as context,
+    the candidate memories and the same reply format and rules."""
+    said, answered = "", {}
+    for message in messages:
+        role = message.get("role")
+        if role == "assistant":
+            said = _text(message) or said
+        elif role == "user" and (text := _text(message)):
+            answered.setdefault(text, said)
+            said = ""
+    earlier = []
+    for ident, _, text in user_messages(messages):
+        if ident in batch.messages:
+            break
+        if ident in batch.earlier:
+            earlier.append(_line(text, _LEAN_EARLIER_CHARS))
+    rendered = []
+    for ident, (_, text) in batch.messages.items():
+        before = answered.get(text, "")
+        context = f' (the assistant had just said: "{_line(before, _LEAN_REPLY_CHARS)}")' if before else ""
+        rendered.append(f"[{ident}]{context} {_line(text, LEAN_MESSAGE_CHARS)}")
+    context_block = ("\nEarlier messages from the user, already reviewed (context only):\n"
+                     + "\n".join(f"- {line}" for line in earlier[-2:]) + "\n") if earlier else ""
+    memories = "\n".join(f"{ident} | {r['target']} | {r['kind']} | {_line(r['content'], _CONTENT_CHARS)}"
+                         for ident, r in batch.memories.items()) or "(none)"
+    return _LEAN_HEAD.format(now=now, session=session, context=context_block, messages="\n".join(rendered),
+                             memories=memories) + _TAIL
+
+
 def parse(reply) -> list:
     text = str(reply or "")
     start, end = text.find("{"), text.rfind("}")

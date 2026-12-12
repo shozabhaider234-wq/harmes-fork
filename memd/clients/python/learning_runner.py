@@ -36,6 +36,11 @@ DEFAULTS = {
     "related_memories": 4,
     "max_attempts": 3,
     "base_backoff_seconds": 30.0,
+    # A session-end or periodic review of ONE user turn that used a tool is called only when the turn's structural record shows
+    # something to learn from (tool failure, verification failure, an earlier failed turn, a user follow-up, or a multi-step
+    # workflow). False restores the earlier rule (any tool work). Event triggers and sessions of two or more user turns are unaffected.
+    "single_turn_signal_gate": True,
+    "workflow_tool_calls": 3,
 }
 
 
@@ -58,14 +63,38 @@ def is_transient(exc: BaseException) -> bool:
     return isinstance(status, int) and (status in (408, 409, 429) or status >= 500)
 
 
-def worth_evaluating(messages: list[dict], triggers: list[str], experiences: list[dict]) -> bool:
+def _signals(experiences: list[dict]) -> list[dict]:
+    found = []
+    for e in experiences:
+        raw = e.get("signals")
+        try:
+            found.append(json.loads(raw) if isinstance(raw, str) else dict(raw or {}))
+        except (TypeError, ValueError):
+            found.append({})
+    return found
+
+
+def worth_evaluating(messages: list[dict], triggers: list[str], experiences: list[dict], *,
+                     single_turn_signal_gate: bool = False, workflow_tool_calls: int = 3) -> bool:
     """Free pre-gate: an event trigger always passes; a periodic or session-end review needs either tool work
-    or at least two user turns (a correction needs something to correct). Single casual exchanges cost nothing."""
+    or at least two user turns (a correction needs something to correct). Single casual exchanges cost nothing.
+
+    With ``single_turn_signal_gate`` a single user turn that merely used a tool also needs a structural signal from its
+    recorded experience: a tool or verification failure, a failed previous turn, a user follow-up or at least
+    ``workflow_tool_calls`` tool calls. Experiences without a record keep the earlier rule."""
     if any(t not in ("periodic", "session_end") for t in triggers):
         return True
     user_turns = sum(1 for m in messages if m.get("role") == "user")
     tool_work = any(m.get("role") == "tool" for m in messages)
-    return tool_work or user_turns >= 2
+    if user_turns >= 2:
+        return True
+    if not tool_work:
+        return False
+    if not single_turn_signal_gate or not experiences:
+        return True
+    return any(sig.get("tool_failures", 0) or sig.get("verification_failed") or sig.get("previous_turn_failed")
+               or sig.get("user_followup") or sig.get("tool_calls", 0) >= workflow_tool_calls or not sig
+               for sig in _signals(experiences))
 
 
 def _query(messages: list[dict]) -> str:
@@ -91,7 +120,8 @@ def run_job(deps: Deps, job: dict) -> dict:
         if not messages:
             jobs.finish(job_id, "empty", {"reason": "evidence_unavailable"})
             return {"status": "empty", "reason": "evidence_unavailable"}
-        if not worth_evaluating(messages, job["triggers"], experiences):
+        if not worth_evaluating(messages, job["triggers"], experiences, single_turn_signal_gate=bool(opts["single_turn_signal_gate"]),
+                                workflow_tool_calls=int(opts["workflow_tool_calls"])):
             jobs.finish(job_id, "empty", {"reason": "no_signal"})
             return {"status": "empty", "reason": "no_signal", "model_calls": 0}
 
