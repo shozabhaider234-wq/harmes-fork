@@ -1343,6 +1343,7 @@ def _init_memory(agent, _agent_cfg, skip_memory, platform, memory_manager=None):
     agent._save_mode = "model"
     agent._review_stop = "reply"
     agent._review_reconcile = "heuristic"
+    agent._background_save_guard = False  # memory.background_save_guard (background save mode only)
     agent._review_request = "full"  # "lean": the reconciling review is one plain completion (agent/review_lean.py)
     agent._review_watermark = 0  # messages already looked at by the selective review
     agent._iters_since_skill = 0
@@ -1376,6 +1377,7 @@ def _init_memory(agent, _agent_cfg, skip_memory, platform, memory_manager=None):
                 agent._review_reconcile = "llm"
             if mem_config.get("review_request") == "lean":
                 agent._review_request = "lean"
+            agent._background_save_guard = bool(mem_config.get("background_save_guard", False)) and agent._save_mode == "background"
         except Exception as error:
             _ra().logger.warning("Native memory store initialization failed: %s", error)
 

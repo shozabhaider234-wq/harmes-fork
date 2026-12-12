@@ -69,5 +69,23 @@ EARLIER_NOTE = ("Memory note: this message depends on earlier conversations. The
                 "search with memd_memory (recall, then history) before answering or saying it is unknown.")
 
 
-def earlier_conversation_note(query: str) -> str:
-    return EARLIER_NOTE if isinstance(query, str) and _EARLIER.search(query) else ""
+# A message that only states or changes something ("That's all for now") needs no lookup: the review records it. A question or a request does.
+_ASKS = re.compile(
+    r"\?|\b(?:give|tell|list|write|create|compute|calculate|count|find|put|answer|show|summari[sz]e|check|compare|point out|draft|fill|report|state|name|"
+    r"determine|identify|explain|remind|what|which|who|how|when|where|why|same rule|use the)\b", re.IGNORECASE)
+_EXPLICIT = re.compile(
+    r"\b(?:remember|memori[sz]e|forget|don'?t forget|keep (?:that|this|it|these|those)? ?in mind|note (?:that|this|it|down)|make a note|"
+    r"write (?:that|this|it) down|save (?:that|this|it)|store (?:that|this|it)|add (?:that|this|it) to (?:your )?memory|update (?:your )?memory)\b",
+    re.IGNORECASE)
+
+
+def explicit_memory_request(text: str) -> bool:
+    """True when the user's message itself asks the agent to remember, note, keep in mind or forget something."""
+    return isinstance(text, str) and bool(_EXPLICIT.search(text))
+
+
+def earlier_conversation_note(query: str, *, asks_only: bool = False) -> str:
+    """The search note for a message that depends on earlier conversations. ``asks_only``: not for a plain statement."""
+    if not (isinstance(query, str) and _EARLIER.search(query)):
+        return ""
+    return EARLIER_NOTE if not asks_only or _ASKS.search(query) else ""

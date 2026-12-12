@@ -80,3 +80,13 @@ def test_a_correction_reaches_the_running_session_once(runtime):  # noqa: F811
     provider = agent._memory_manager.get_provider("hermes-memd")
     assert "leaves on Fridays" in provider.prefetch("When does it leave?", session_id="s")
     assert "leaves on Fridays" not in provider.prefetch("When does it leave?", session_id="s")
+
+
+@pytest.mark.parametrize("request_mode", ["lean", "full"])
+def test_the_optimized_configuration_selects_the_lean_review_and_full_is_the_rollback(runtime, request_mode):  # noqa: F811
+    from agent import review_lean
+    home, _, config = runtime
+    shipped = YAML(typ="safe").load((OPTIMIZED / "config.yaml").read_text(encoding="utf-8"))
+    assert shipped["memory"]["review_request"] == "lean" and shipped["memory"]["review_reconcile"] == "llm"
+    agent = _agent(home, config, review_request=request_mode)
+    assert agent._review_request == request_mode and review_lean.enabled(agent) is (request_mode == "lean")

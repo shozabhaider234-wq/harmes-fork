@@ -42,7 +42,7 @@ CONFIG_B = (
     f"model:\n  provider: {PROVIDER}\n  default: {MODEL}\n{COMMON_AGENT}"
     # memd/optimized/config.yaml (consolidated optimized memory architecture)
     "memory:\n  provider: hermes-memd\n  save_mode: background\n  selective_review: true\n  nudge_interval: 5\n"
-    "  review_reconcile: llm\n  review_stop: single\n"
+    "  review_reconcile: llm\n  review_stop: single\n  review_request: lean\n"
     "  compact_initial_context:\n    enabled: true\n    single_tool_when_complete: true\n    single_tool: memd_memory\n"
     # trajectory-based procedural learning, defaults of the checkpoint (periodic_turns 10, session_end true)
     "learning:\n  provider: prime\n  prime:\n    enabled: true\n    scope: global\n    trajectory:\n      enabled: true\n"
@@ -54,10 +54,14 @@ def make_home(arm: str, home: Path) -> None:
     home.mkdir(parents=True, exist_ok=False)
     for sub in ("runtime", "logs"):
         (home / sub).mkdir()
-    config_b = CONFIG_B
-    if os.environ.get("MA_REVIEW_REQUEST") == "lean":      # arm B with the lean memory reviewer (memory.review_request); everything else identical
-        config_b = CONFIG_B.replace("  review_stop: single\n", "  review_stop: single\n  review_request: lean\n", 1)
-        assert "review_request: lean" in config_b
+    config_b = CONFIG_B   # memd/optimized/config.yaml: lean review; MA_REVIEW_REQUEST=full selects the fork-based review (rollback arm)
+    if os.environ.get("MA_REVIEW_REQUEST") == "full":
+        config_b = CONFIG_B.replace("  review_request: lean\n", "", 1)
+        assert "review_request" not in config_b
+    guard = os.environ.get("MA_MAIN_GUARD") == "1"   # independent flags of the main-agent overhead work: memory.background_save_guard + memd search_note_asks_only
+    if guard:
+        config_b = config_b.replace("  review_stop: single\n", "  review_stop: single\n  background_save_guard: true\n", 1)
+        assert "background_save_guard: true" in config_b
     (home / "config.yaml").write_text(CONFIG_A if arm == "A" else config_b, encoding="utf-8")
     if arm == "B":
         shutil.copytree(PLUGIN, home / "plugins" / "hermes-memd", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
@@ -75,7 +79,7 @@ def make_home(arm: str, home: Path) -> None:
             shutil.copy2(INT8_DIR / name, dest / name)
         (runtime / "model.json").write_text(json.dumps({"model_dir": f"models/{rev}", "revision": rev, "store": f"memories-{rev}-fresh.db"}), encoding="utf-8")
         # memd/optimized/memd.json: deterministic task prefetch on. Endpoint, store and runtime paths are the profile defaults.
-        (home / "memd.json").write_text(json.dumps({"task_prefetch": True}, indent=2), encoding="utf-8")
+        (home / "memd.json").write_text(json.dumps({"task_prefetch": True, **({"search_note_asks_only": True} if os.environ.get("MA_MAIN_GUARD") == "1" else {})}, indent=2), encoding="utf-8")
     shutil.copy2(REAL_HOME / "auth.json", home / "auth.json")
 
 

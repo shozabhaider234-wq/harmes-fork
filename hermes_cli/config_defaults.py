@@ -1343,6 +1343,10 @@ DEFAULT_CONFIG = {
         # and the replayed conversation). "lean": one plain completion with only the review instructions, the new messages, the
         # candidate memories and the reply format; same operations, far fewer tokens, no shared prefix.
         "review_request": "full",
+        # With save_mode "background": a model-initiated remember/replace/remove that the user did not ask for is answered with a short note
+        # instead of being written (the review records it), which ends the write and capacity consolidate-and-retry rounds. Explicit
+        # requests ("remember", "forget", "keep in mind"...) are written as before.
+        "background_save_guard": False,
         # External memory provider plugin (empty = built-in only); only ONE at a time: "openviking",
         # "mem0", "holographic", "retaindb", "byterover", or a catalog-installed one ("hindsight").
         "provider": "",

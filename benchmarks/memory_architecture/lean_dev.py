@@ -25,10 +25,10 @@ PY = str(Path(C.ROOT) / "benchmarks" / "hermes_vs_memd" / "envs" / "fork-py3140"
 
 
 def config(arm, learning):
-    text = C.CONFIG_B
-    if arm == "lean":
-        text = text.replace("  review_stop: single\n", "  review_stop: single\n  review_request: lean\n", 1)
-        assert "review_request: lean" in text
+    text = C.CONFIG_B   # the optimized configuration (lean review); the "full" arm is its documented rollback
+    if arm == "full":
+        text = text.replace("  review_request: lean\n", "", 1)
+        assert "review_request" not in text
     if learning == "off":
         text = text[:text.index("learning:")] + "learning:\n  provider: none\n"
     return text

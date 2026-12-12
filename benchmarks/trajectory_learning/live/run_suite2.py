@@ -26,7 +26,8 @@ import suite2  # noqa: E402
 ENVS = ROOT / "benchmarks" / "hermes_vs_memd" / "envs"
 HX = {"A": ENVS / "upstream-py3140" / "Scripts" / "hermes.exe", "B": ENVS / "fork-py3140" / "Scripts" / "hermes.exe"}
 HX["C"] = HX["B"]
-MODE = {"A": "baseline", "B": "control", "C": "learn"}
+HX["G"] = HX["B"]
+MODE = {"A": "baseline", "B": "control", "C": "learn", "G": "learn_nogate"}   # G: C with the single-turn signal gate off
 INJECT = "Learned procedures that may apply"
 
 
@@ -121,8 +122,8 @@ def run_task(rep_dir, arm, t, rep, stage, always_correct=False):
             service.close()
 
 
-def dump_learning(rep_dir):
-    path = home(rep_dir, "C") / "learning" / "learning.db"
+def dump_learning(rep_dir, arm="C"):
+    path = home(rep_dir, arm) / "learning" / "learning.db"
     if not path.exists():
         return {}
     db = sqlite3.connect(path)
@@ -142,6 +143,7 @@ def main():
     ap.add_argument("--only-train", action="store_true")
     ap.add_argument("--skip-train", action="store_true")
     ap.add_argument("--cleanup", action="store_true")
+    ap.add_argument("--arms", default="ABC", help="e.g. CG: learning arm with the gate (C) and without (G)")
     a = ap.parse_args()
     root = Path(a.root)
     if a.cleanup:
@@ -159,25 +161,29 @@ def main():
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
         print(a.rep, rec["stage"], rec["arm"], rec["task"], "pass" if rec["pass"] else "FAIL", rec["turn1"]["seconds"], flush=True)
 
-    for arm in "ABC":
+    for arm in a.arms:
         ensure_home(rep_dir, arm)
+    learn = [x for x in a.arms if MODE[x].startswith("learn")]
     if not a.skip_train:
-        for t in suite2.TASKS:
-            if t["kind"] in ("train", "train_abstain") and ("train", "C", t["id"]) not in done:
-                log(run_task(rep_dir, "C", t, a.rep, "train", always_correct=(t["kind"] == "train_abstain")))
-        (rep_dir / "learning_after_training.json").write_text(json.dumps(dump_learning(rep_dir), indent=1, default=str), encoding="utf-8")
-        cfg = home(rep_dir, "C") / "config.yaml"
-        text = re.sub(r"periodic_turns: \d+", "periodic_turns: 0", cfg.read_text(encoding="utf-8")).replace("session_end: true", "session_end: false")
-        cfg.write_text(text, encoding="utf-8")
+        for arm in learn:
+            for t in suite2.TASKS:
+                if t["kind"] in ("train", "train_abstain") and ("train", arm, t["id"]) not in done:
+                    log(run_task(rep_dir, arm, t, a.rep, "train", always_correct=(t["kind"] == "train_abstain")))
+            (rep_dir / (f"learning_after_training.json" if arm == "C" else f"learning_after_training_{arm}.json")).write_text(
+                json.dumps(dump_learning(rep_dir, arm), indent=1, default=str), encoding="utf-8")
+            cfg = home(rep_dir, arm) / "config.yaml"
+            text = re.sub(r"periodic_turns: \d+", "periodic_turns: 0", cfg.read_text(encoding="utf-8")).replace("session_end: true", "session_end: false")
+            cfg.write_text(text, encoding="utf-8")
     if a.only_train:
         return
-    order = "ABC"
+    order = a.arms
     tests = [t for t in suite2.TASKS if t["kind"] in ("held", "control")]
     for i, t in enumerate(tests):
-        for arm in (order[i % 3:] + order[:i % 3]):   # rotate arm order across tasks
+        for arm in (order[i % len(order):] + order[:i % len(order)]):   # rotate arm order across tasks
             if ("test", arm, t["id"]) not in done:
                 log(run_task(rep_dir, arm, t, a.rep, "test"))
-    (rep_dir / "learning_after_test.json").write_text(json.dumps(dump_learning(rep_dir), indent=1, default=str), encoding="utf-8")
+    for arm in learn:
+        (rep_dir / ("learning_after_test.json" if arm == "C" else f"learning_after_test_{arm}.json")).write_text(json.dumps(dump_learning(rep_dir, arm), indent=1, default=str), encoding="utf-8")
     leak = {arm: sorted(p.name for p in (home(rep_dir, arm) / "memories").glob("*")) if (home(rep_dir, arm) / "memories").exists() else [] for arm in "AB"}
     (rep_dir / "native_memory_files.json").write_text(json.dumps(leak), encoding="utf-8")
 

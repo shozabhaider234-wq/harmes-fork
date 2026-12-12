@@ -22,10 +22,11 @@ def config(mode):
     if mode == "baseline":
         return "model:\n  provider: openai-codex\n  default: gpt-6-luna\nagent:\n  max_turns: 30\n"
     traj = ("    trajectory:\n      enabled: true\n      triggers:\n        periodic_turns: 2\n        session_end: true\n"
-            if mode == "learn" else "")
+            + ("      single_turn_signal_gate: false\n" if mode == "learn_nogate" else "")
+            if mode in ("learn", "learn_nogate") else "")
     head = ("model:\n  provider: openai-codex\n  default: gpt-6-luna\nagent:\n  max_turns: 30\n"
             "memory:\n  provider: hermes-memd\n  memory_char_limit: 200000\n")
-    if mode == "learn":
+    if mode in ("learn", "learn_nogate"):
         return head + "learning:\n  provider: prime\n  prime:\n    enabled: true\n    scope: global\n" + traj
     return head + "learning:\n  provider: none\n"
 

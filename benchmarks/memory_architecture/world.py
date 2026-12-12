@@ -732,9 +732,19 @@ def build_heldout3():
     return build_heldout(3)
 
 
+# A fourth fresh set for the main-agent overhead validation (new seeds; not used while developing the optimization).
+HELDOUT4_SPECS = [("W1", "small", 2401, 0), ("W2", "small", 2402, 1), ("W3", "medium", 2403, 4), ("W4", "medium", 2404, 5)]
+HELDOUT4_QUESTIONS = {"W1": ["B1", "B4", "B2", "A3", "B5"], "W2": ["B1", "B4", "B2", "A3", "A4"],
+                      "W3": ["B1", "B4", "B2", "A3", "B5"], "W4": ["B1", "B4", "B2", "A3", "A4"]}
+
+
+def build_heldout4():
+    return build_heldout(4)
+
+
 @lru_cache(None)
 def build_heldout(which=1):
-    specs, wanted = {1: (HELDOUT_SPECS, HELDOUT_QUESTIONS), 2: (HELDOUT2_SPECS, HELDOUT2_QUESTIONS), 3: (HELDOUT3_SPECS, HELDOUT3_QUESTIONS)}[which]
+    specs, wanted = {1: (HELDOUT_SPECS, HELDOUT_QUESTIONS), 2: (HELDOUT2_SPECS, HELDOUT2_QUESTIONS), 3: (HELDOUT3_SPECS, HELDOUT3_QUESTIONS), 4: (HELDOUT4_SPECS, HELDOUT4_QUESTIONS)}[which]
     hs = []
     for hid, scale, seed, idx in specs:
         h = History(hid, scale, seed)

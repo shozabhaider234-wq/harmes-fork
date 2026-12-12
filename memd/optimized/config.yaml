@@ -10,6 +10,9 @@ memory:
   # One model call per review, which states how new information relates to what is stored.
   review_reconcile: llm        # rollback: heuristic
   review_stop: single          # used by the heuristic mode; llm always makes one call
+  # The llm review is one plain completion (review prompt, new messages, candidate memories) instead of a fork of the whole agent
+  # with its system prompt, tool schemas and replayed conversation. Same operations; ~85-90% fewer review tokens.
+  review_request: lean         # rollback: full
   # Frozen startup list of durable facts; when it lists them all, memd_memory is the only memory tool.
   compact_initial_context:
     enabled: true

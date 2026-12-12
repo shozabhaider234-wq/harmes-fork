@@ -28,6 +28,12 @@ def memory_provider_call_kwargs(agent: Any, messages: list) -> dict:
     kwargs = {
         "token_counter_method": "hermes_rough_estimate_padded",
     }
+    if getattr(agent, "_background_save_guard", False):
+        # memory.background_save_guard: the provider must know what the user asked this turn (messages are the live list)
+        last = next((m for m in reversed(messages or []) if isinstance(m, dict) and m.get("role") == "user"), {})
+        content = last.get("content")
+        text = " ".join(part.get("text", "") for part in content if isinstance(part, dict)) if isinstance(content, list) else content
+        kwargs.update(background_save_guard=True, user_message=text if isinstance(text, str) else "")
     compressor = getattr(agent, "context_compressor", None)
     window = _positive_int(getattr(compressor, "_resolved_context_length", None))
     prompt = _positive_int(getattr(compressor, "last_real_prompt_tokens", None))

@@ -105,3 +105,24 @@ def test_messages_that_depend_on_earlier_conversations_get_the_search_note(messa
 def test_unrelated_messages_cost_nothing(message):
     from memd.clients.python.task_prefetch import earlier_conversation_note
     assert earlier_conversation_note(message) == ""
+
+
+def test_the_search_note_can_skip_plain_statements_and_keeps_questions_and_requests():
+    from memd.clients.python.task_prefetch import EARLIER_NOTE, earlier_conversation_note
+    statement = "Finance also signed off $500 for team training in Q3, on top of the other Q3 lines we've discussed. That's all for now."
+    assert earlier_conversation_note(statement) == EARLIER_NOTE                       # default: unchanged
+    assert earlier_conversation_note(statement, asks_only=True) == ""                 # statement: the review records it, no lookup
+    for asked in ("How much of the Q3 budget is left, from what I've told you?",
+                  "Same rule for the release code as we agreed earlier. Just give me the code.",
+                  "Use only what I've told you in our earlier conversations. Give a single integer."):
+        assert earlier_conversation_note(asked, asks_only=True) == EARLIER_NOTE
+
+
+@_pytest.mark.parametrize("text,expected", [
+    ("please remember that the orders client calls /v3/orders", True), ("For scripts connect as ingest; please keep that in mind.", True),
+    ("Forget the old rota.", True), ("make a note of the new port", True), ("Update your memory: standup is at 9.", True),
+    ("From now on, EU customers get 14 days of retention.", False), ("Dmitri has taken over audit-archive as of this week.", False),
+    ("We also paid $8,500 to the vendor, charge it to the migration budget.", False), ("", False)])
+def test_explicit_memory_requests_are_recognised(text, expected):
+    from memd.clients.python.task_prefetch import explicit_memory_request
+    assert explicit_memory_request(text) is expected

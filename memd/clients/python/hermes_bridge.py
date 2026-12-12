@@ -37,6 +37,11 @@ DETAIL_BUDGETS = {"brief": 300, "normal": 1000, "deep": 2000, "exhaustive": 4000
 _HISTORY_HIDDEN_SOURCES = ("kanban", "subagent", "tool")
 
 
+def task_prefetch_module():
+    from . import task_prefetch
+    return task_prefetch
+
+
 def _resolve_budget(detail, configured, token_budget=None, safe_available_tokens=None,
                     context_capacity=None):
     if detail not in DETAIL_BUDGETS:
@@ -441,7 +446,7 @@ class MemdMemoryProvider(MemoryProvider):
         snapshot, options = self._plain_snapshot(session_id), task_prefetch.settings(config)
         procedures = self._procedure_text(query, state, session_id)
         # Only a message that points at earlier conversations gets this line; it is what the startup list cannot answer.
-        note = task_prefetch.earlier_conversation_note(query)
+        note = task_prefetch.earlier_conversation_note(query, asks_only=bool(config.get("search_note_asks_only", False)))
         if snapshot is None and options is None:
             return "\n\n".join(part for part in (note, procedures) if part)
         delivered = state.setdefault("delivered_updates", {}).setdefault(session_id, set())
@@ -703,6 +708,12 @@ class MemdMemoryProvider(MemoryProvider):
             # History and source lookups need no daemon; actions that do will report their own error.
             logger.warning("memd setup retry failed", exc_info=True)
         action = args.get("action")
+        if action in ("remember", "replace", "remove") and kwargs.get("background_save_guard") \
+                and not task_prefetch_module().explicit_memory_request(kwargs.get("user_message", "")):
+            # save_mode: background. The review writes what the user states after the session; a model write the user did not ask for
+            # only costs rounds (and, at capacity, a consolidate-and-retry loop of up to five). Nothing is written here.
+            return json.dumps({"success": True, "saved": False, "message": "Not written by you: the background review records what the user "
+                               "states or changes after this conversation turn. Continue without saving; do not retry."})
         if state.get("context") == "subagent" and action not in {"recall", "source", "history", "list"}:
             raise ValueError("subagents have read-only memd access")
         actions = {
