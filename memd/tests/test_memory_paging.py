@@ -120,3 +120,25 @@ def test_an_empty_result_explains_which_terms_never_occur_instead_of_claiming_th
     assert page["total"] == 0 and page["term_hits"]["services"] == 0 and page["term_hits"]["garnet"] == 30
     assert "does not show the facts were never said" in page["note"]
     assert mp.list_page(_records(30), "Garnet tier 1 sa-east-1", count_only=True)["total"] == 30
+
+
+def test_a_long_message_is_read_in_slices_to_the_end_without_gaps_or_repeats(monkeypatch, home):
+    text = " ".join(f"line{i:04d}: service svc-{i} is owned by Garnet, tier {i % 3 + 1}." for i in range(400))
+    db = SessionDB(db_path=home / "state.db")
+    db.create_session(session_id="past", source="cli", model="m")
+    db.create_session(session_id="now", source="cli", model="m")
+    db.append_message("past", role="user", content="Platform notes dump: " + text)
+    db.close()
+    provider = MemdMemoryProvider({"endpoint": "tcp:127.0.0.1:9"})
+    monkeypatch.setattr(provider, "_ensure_daemon", lambda *_a: None)
+    provider.initialize("now", hermes_home=str(home))
+    ref = provider.history_page("svc Garnet tier", limit=5)["results"][0]["source_ref"]
+    assert len(provider.resolve_source(ref)["excerpt"]) <= 400                      # default stays a snippet
+    parts, cursor = [], None
+    while True:
+        page = json.loads(provider.handle_tool_call("memd_memory", {"action": "source", "source_ref": ref, "limit": 3000, **({"cursor": cursor} if cursor else {})}))
+        parts.append(page["content"])
+        cursor = page["next_cursor"]
+        if not cursor:
+            break
+    assert "".join(parts) == "Platform notes dump: " + text and len(parts) > 3 and page["has_more"] is False
