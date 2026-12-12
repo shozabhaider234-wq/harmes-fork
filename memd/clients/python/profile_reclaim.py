@@ -14,7 +14,7 @@ import uuid
 
 from utils import atomic_write_text
 
-from . import hermes_bridge, profile_storage
+from . import hermes_bridge, profile_ids, profile_storage
 
 
 class ReclaimError(RuntimeError):
@@ -45,7 +45,7 @@ def _owner_copies(home):
     own = profile_storage.runtime_paths(home)["store"]
     found = []
     for peer in [_get_default_hermes_home(), *_iter_named_profile_dirs(live_only=True)]:
-        if hermes_bridge.profile_identity(peer) == hermes_bridge.profile_identity(home):
+        if profile_ids.peek(peer) == hermes_bridge.profile_identity(home):
             continue
         try:
             if not (peer / "memd.json").is_file():

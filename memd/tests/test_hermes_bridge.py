@@ -143,7 +143,8 @@ class HermesBridgeTests(unittest.TestCase):
             source = json.loads(child.handle_tool_call("memd_memory", {"action": "source", "source_ref": ref}))
             self.assertIn("Original", source["excerpt"])
             history = json.loads(child.handle_tool_call("memd_memory", {"action": "history", "query": "Private other"}))
-            self.assertEqual(history, [])
+            self.assertEqual(history["results"], [])
+            self.assertFalse(history["has_more"])
             with self.assertRaises(ValueError):
                 child.handle_tool_call(
                     "memd_memory", {"action": "source", "source_ref": source_reference(home, "session-2", "uid-2")},

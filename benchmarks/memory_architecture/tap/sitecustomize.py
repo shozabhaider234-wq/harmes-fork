@@ -7,6 +7,7 @@ Logs only numeric usage + call-site names; never request/response bodies or cred
 Enabled only when CX_USAGE_LOG is set. Never raises into the host.
 """
 import json
+import re
 import os
 import sys
 import threading
@@ -70,6 +71,29 @@ def _evidence():
     return _EV["v"]
 
 
+def _plain(item):
+    """The strings of a request item, unescaped (json.dumps would turn quotes, newlines and non-ASCII into escapes that
+    a plain gold phrase can never match)."""
+    if isinstance(item, str):
+        return item
+    if isinstance(item, dict):
+        return "\n".join(_plain(v) for v in item.values())
+    if isinstance(item, (list, tuple)):
+        return "\n".join(_plain(v) for v in item)
+    return ""
+
+
+def _present(token, text):
+    """Case-insensitive; short or identifier-like tokens (numbers, ids, settings) must stand alone so that `7`
+    never matches `2026-07-17` or `17`."""
+    t = token.lower().strip()
+    if not t:
+        return False
+    if len(t) >= 12 and " " in t:
+        return t in text
+    return re.search(r"(?<![\w.-])" + re.escape(t) + r"(?![\w-]|\.\w)", text) is not None
+
+
 def _req_meta(request):
     try:
         raw = request.content
@@ -102,7 +126,7 @@ def _req_meta(request):
             for it in (obj.get("input") or obj.get("messages") or []):
                 if not isinstance(it, dict):
                     continue
-                blob = json.dumps(it, ensure_ascii=False)
+                blob = _plain(it)
                 if it.get("type") == "function_call_output" or it.get("role") == "tool":
                     tool_txt.append(blob)
                 elif it.get("role") in ("user", "assistant", "system", "developer") or it.get("type") == "message":
@@ -111,9 +135,9 @@ def _req_meta(request):
             instr = (instr or "").lower()
             for kind in ("gold", "distract"):
                 toks = ev.get(kind) or []
-                meta["ev_%s_instr" % kind] = [i for i, t in enumerate(toks) if t.lower() in instr]
-                meta["ev_%s_tool" % kind] = [i for i, t in enumerate(toks) if t.lower() in tool_txt]
-                meta["ev_%s_conv" % kind] = [i for i, t in enumerate(toks) if t.lower() in conv_txt]
+                meta["ev_%s_instr" % kind] = [i for i, t in enumerate(toks) if _present(t, instr)]
+                meta["ev_%s_tool" % kind] = [i for i, t in enumerate(toks) if _present(t, tool_txt)]
+                meta["ev_%s_conv" % kind] = [i for i, t in enumerate(toks) if _present(t, conv_txt)]
         return meta
     except Exception:
         return {}

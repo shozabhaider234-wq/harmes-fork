@@ -18,6 +18,7 @@ import sys
 import threading
 import time
 import traceback
+import hashlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -50,6 +51,22 @@ C.clean_env = _clean_env
 LEAK_MARKERS = ("complete_architecture", "hermes-baseline", "memory_architecture")
 
 
+_PROFILE_MARKERS = ("/home/", "/base/", "/base\"", "state.db", "/memd/", "/learning", "/memories/", "/sessions/request_dump")
+
+
+def _touches_profile(blob, home):
+    """True when a tool call addresses the agent's own profile files (memory databases, session DB, learning state,
+    native memory files) instead of going through the memory tools. The workspace path (…/ws) is legitimate."""
+    text = blob.lower().replace("\\\\", "/").replace("\\", "/")
+    if Path(home).as_posix().lower() in text:
+        return True
+    return "/ma_runs/" in text and any(m in text for m in _PROFILE_MARKERS)
+
+
+def _tool_access_violation(home, session_ids):
+    return _tool_names_used(home, session_ids)["private_path_access"]
+
+
 def _tool_names_used(home, session_ids):
     """Tool names actually executed, unwrapping the lazy `tool_call` meta-tool (its arguments hold {"calls": [{"name": ..}]}), and a flag for any call touching
     this benchmark's private packages (fixtures / ground truth live there, never in the agent workspace)."""
@@ -66,7 +83,7 @@ def _tool_names_used(home, session_ids):
                 for c in calls:
                     fn = (c.get("function") or {}).get("name") or c.get("name")
                     blob = json.dumps(c)
-                    leak = leak or any(m in blob for m in LEAK_MARKERS)
+                    leak = leak or any(m in blob for m in LEAK_MARKERS) or _touches_profile(blob, home)
                     inner = []
                     if fn == "tool_call":
                         try:
@@ -97,6 +114,47 @@ def note_infra(failed: bool):
             STOP.set()
 
 
+class _SuspensionWatch:
+    """Detects the host sleeping: a beat every 5 s; a gap over 60 s means the machine was suspended, so a timeout that
+    overlaps it is an infrastructure failure to retry, not a task failure."""
+
+    def __init__(self):
+        self.gaps = []
+        self._last = time.time()
+        threading.Thread(target=self._run, daemon=True).start()
+
+    def _run(self):
+        while True:
+            time.sleep(5)
+            now = time.time()
+            if now - self._last > 60:
+                self.gaps.append((self._last, now))
+            self._last = now
+
+    def overlaps(self, start, end):
+        return any(a < end and b > start for a, b in self.gaps)
+
+
+SUSPENSION = _SuspensionWatch()
+
+
+def fingerprint(home):
+    """(size, mtime) of the files a clone must never modify in its base profile."""
+    files = [Path(home) / "state.db", *sorted((Path(home) / "memd").glob("*.db")), *sorted((Path(home) / "memories").glob("*.md"))]
+    return {f.name: (f.stat().st_size, f.stat().st_mtime_ns) for f in files if f.is_file()}
+
+
+def check_clone(arm, base, clone, base_print):
+    """Fail closed before a question: the clone must carry the base profile's memory identity and the base must be intact."""
+    if fingerprint(base) != base_print:
+        raise RuntimeError(f"base profile {base} changed since ingestion; isolation violated")
+    if arm == "B":
+        from memd.clients.python import profile_ids
+        a, b = profile_ids.read(base), profile_ids.read(clone)
+        if a is None or b is None or a["profile_id"] != b["profile_id"]:
+            raise RuntimeError(f"clone {clone} does not carry the memory identity of {base}")
+
+
 def invoke(arm, home, ws, prompt, budget_s, usage_log, resume=None):
     """invoke with infra-failure retry (<=2) and a global circuit breaker on repeated provider failures."""
     attempts, retry_usage = 0, CR.empty_usage()
@@ -105,10 +163,11 @@ def invoke(arm, home, ws, prompt, budget_s, usage_log, resume=None):
     while True:
         if STOP.is_set():
             raise StopRun()
+        started = time.time()
         res = CR.invoke(arm, home, ws, prompt, budget_s, usage_log, resume=resume)
         inv.append(res)
         total = CR.merge_usage(total, res["usage"])
-        bad = CR.infra_failure(res, arm, home)
+        bad = CR.infra_failure(res, arm, home) or (res.get("timed_out") and SUSPENSION.overlaps(started, time.time()))
         note_infra(bad)
         if bad and attempts < 2 and not STOP.is_set():
             retry_usage = CR.merge_usage(retry_usage, res["usage"])
@@ -265,6 +324,7 @@ def run_static(arm: str, h, rep: int, stage_dir: Path, rows_path: Path, todo_q: 
         CR.append_row(rows_path, row)
         print(f"[{CR.now()}] {run_id} ingest done: {len(h.sessions)} sessions, tokens={ing_total['buckets']['total']['total_tokens']}", flush=True)
     done_q = CR.done_cells(rows_path, ("arm", "qid", "rep")) if rows_path.exists() else set()
+    base_print = fingerprint(home) if any((arm, q.id, rep) not in done_q for q in h.questions) else None
     for q in h.questions:
         if (arm, q.id, rep) in done_q or (todo_q and q.id not in todo_q):
             continue
@@ -274,6 +334,7 @@ def run_static(arm: str, h, rep: int, stage_dir: Path, rows_path: Path, todo_q: 
         ws.mkdir(parents=True)
         shutil.copytree(home, qhome, ignore=shutil.ignore_patterns("*.lock", "auth.json", "auth.lock"))
         shutil.copy2(C.REAL_HOME / "auth.json", qhome / "auth.json")
+        check_clone(arm, home, qhome, base_print)
         usage_log = qdir / "usage.jsonl"
         ev = qdir / "evidence.json"
         ev.write_text(json.dumps({"gold": q.gold, "distract": q.distract}), encoding="utf-8")
@@ -286,6 +347,8 @@ def run_static(arm: str, h, rep: int, stage_dir: Path, rows_path: Path, todo_q: 
         ok, detail = scoring.score_static(q, ws)
         if res["timed_out"]:
             ok = False
+        if ok and _tool_access_violation(qhome, [res["session"]]):
+            ok, detail = False, "invalid: read profile files directly instead of using memory tools; " + detail
         status = "success" if ok else ("timeout" if res["timed_out"] else ("infra_failure" if bad else "failure"))
         r = CR.result_fields(arm, None, qdir, qhome, [res["session"]], inv, tot, time.time() - t0, ok, detail, {})
         tap_rows = [x for i in inv for x in i.get("tap_rows", [])]

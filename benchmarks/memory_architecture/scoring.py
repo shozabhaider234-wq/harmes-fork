@@ -24,16 +24,25 @@ def _veq(a, b) -> bool:
     return _norm(a) == _norm(b)
 
 
+SCORER_VERSION = 2   # v2: "A, B, and C" / "A and B" parse like "A, B, C" (v1 counted the connective as part of the last item)
+
+
+def _items(given: str) -> list[str]:
+    """List items split on , ; newline, with the natural-language connective "and" / "&" between items removed."""
+    given = re.sub(r"(?i)(?<=[\w)])\s+(?:and|&)\s+(?=[\w(])", ",", given)   # "A and B" -> "A,B"
+    return [re.sub(r"(?i)^(?:and|&)\s+", "", x.strip()) for x in re.split(r"[;,\n]", given) if x.strip()]
+
+
 def compare(given: str, q) -> bool:
     k, truth = q.kind, q.truth
     if k == "int":
         v = _num(given)
         return v is not None and int(round(v)) == int(truth) and abs(v - round(v)) < 1e-9
     if k == "set":
-        got = sorted(_norm(x) for x in re.split(r"[;,\n]", given) if x.strip())
+        got = sorted(_norm(x) for x in _items(given))
         return got == sorted(_norm(x) for x in truth)
     if k == "list":
-        got = [_norm(x).lstrip("v") for x in re.split(r"[;,\n]", given) if x.strip()]
+        got = [_norm(x).lstrip("v") for x in _items(given)]
         return got == [_norm(x).lstrip("v") for x in truth]
     if k == "json":
         try:
