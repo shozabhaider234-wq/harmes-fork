@@ -113,3 +113,10 @@ def test_history_pages_across_sessions_without_repeats(monkeypatch, home):
     assert len(refs) == len(set(refs)) == 7 and len({r["session_id"] for r in seen}) == 7
     with pytest.raises(mp.CursorError):
         provider.history_page("another query", cursor=first["next_cursor"])
+
+
+def test_an_empty_result_explains_which_terms_never_occur_instead_of_claiming_there_is_nothing():
+    page = mp.list_page(_records(30), "services team Garnet tier 1 sa-east-1")
+    assert page["total"] == 0 and page["term_hits"]["services"] == 0 and page["term_hits"]["garnet"] == 30
+    assert "does not show the facts were never said" in page["note"]
+    assert mp.list_page(_records(30), "Garnet tier 1 sa-east-1", count_only=True)["total"] == 30

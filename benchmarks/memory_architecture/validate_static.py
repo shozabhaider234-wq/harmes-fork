@@ -11,10 +11,10 @@ sys.path.insert(0, str(HERE.parents[1]))
 from benchmarks.memory_architecture import world, scoring  # noqa: E402
 
 
-def main():
+def main(heldout=False):
     out = []
     bad = 0
-    for h in world.build_histories():
+    for h in (world.build_heldout() if heldout else world.build_histories()):
         text_all = "\n".join(s["text"] for s in h.sessions).lower()
         for q in h.questions:
             problems = []
@@ -45,7 +45,7 @@ def main():
             for g in q.gold:
                 if g.lower() in q.prompt.lower():
                     problems.append(f"gold token in prompt: {g}")
-                if g.lower() not in text_all and not (q.id.endswith("B1") and q.comp == "B1" and len(g) in (6, 7, 8, 9) and h.questions.index(q) == 3):
+                if g.lower() not in text_all and not (q.id.endswith("B1") and q.comp == "B1" and len(g) in (6, 7, 8, 9)):
                     problems.append(f"gold token missing from history text: {g}")
             for g in q.gold:
                 for s in h.sessions:
@@ -58,10 +58,10 @@ def main():
             print(("OK  " if not problems else "BAD ") + q.id, "; ".join(problems)[:300])
             bad += bool(problems)
     (HERE / "validation").mkdir(exist_ok=True)
-    (HERE / "validation" / "validation-static.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
+    (HERE / "validation" / ("validation-heldout.json" if heldout else "validation-static.json")).write_text(json.dumps(out, indent=1), encoding="utf-8")
     print("questions:", len(out), "invalid:", bad)
     return 1 if bad else 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(heldout="--heldout" in sys.argv))

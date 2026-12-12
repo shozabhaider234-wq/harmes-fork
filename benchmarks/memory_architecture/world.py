@@ -703,6 +703,31 @@ def build_histories():
     return hs
 
 
+# Fresh held-out histories for the post-fix validation: new seeds and entities, never used to tune or diagnose anything.
+# (hid, scale, seed, variant index) - the variant index picks the same question variants as the dev histories H1/H2/H5/H6.
+HELDOUT_SPECS = [("X1", "small", 2101, 0), ("X2", "small", 2102, 1), ("X3", "medium", 2103, 4), ("X4", "medium", 2104, 5)]
+# Question ids asked per held-out history: retrieval (B1), knowledge update (B4), multi-session (B2), exhaustive aggregation (A3)
+# and one abstention (B5) or conflict-resolution (A4) question.
+HELDOUT_QUESTIONS = {"X1": ["B1", "B4", "B2", "A3", "B5"], "X2": ["B1", "B4", "B2", "A3", "A4"],
+                     "X3": ["B1", "B4", "B2", "A3", "B5"], "X4": ["B1", "B4", "B2", "A3", "A4"]}
+
+
+@lru_cache(None)
+def build_heldout():
+    hs = []
+    for hid, scale, seed, idx in HELDOUT_SPECS:
+        h = History(hid, scale, seed)
+        for comp, g in GENS:
+            g(h, idx)
+        layout(h)
+        keep = {f"{hid}-{c}" for c in HELDOUT_QUESTIONS[hid]}
+        h.questions = [q for q in h.questions if q.id in keep]
+        for q in h.questions:
+            assert q.truth is not None
+        hs.append(h)
+    return hs
+
+
 def all_questions():
     return [q for h in build_histories() for q in h.questions]
 

@@ -102,6 +102,14 @@ def list_page(records, query, *, mode="all", kind=None, include_superseded=False
     changed = bool(previous) and previous != fingerprint
     result = {"query_terms": wanted, "match": mode, "total": len(pool), "scope": "structured memory records only; "
               "details never saved as records are in chat history (action history)"}
+    if not pool:
+        # An empty AND over generic words proves nothing: show how many records hold each term so the next query can drop
+        # the words that never occur (and never read this as "no such facts exist").
+        everything = [r for r in records if _alive(r, now) and (include_superseded or not r.get("superseded_by"))]
+        result["term_hits"] = {t: sum(matches(r, [t], "any") for r in everything) for t in wanted}
+        result["note"] = ("No stored record contains " + ("all of " if mode == "all" else "any of ") + "these terms. term_hits counts the "
+                          "records holding each term: retry with fewer or more specific terms, match=any, or search chat history. "
+                          "This does not show the facts were never said.")
     if count_only:
         return {**result, "returned": 0, "has_more": False}
     limit = clamp_limit(limit)
