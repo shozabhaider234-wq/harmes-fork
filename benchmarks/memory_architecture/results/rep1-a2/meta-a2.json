@@ -1,0 +1,28 @@
+{
+  "stage": "rep1-a2",
+  "started_at": "2026-12-11T05:03:37+00:00",
+  "args": {
+    "suite": "a2",
+    "stage": "rep1-a2",
+    "reps": [
+      1
+    ],
+    "arms": [
+      "A",
+      "B"
+    ],
+    "histories": [],
+    "questions": [],
+    "concurrency": 1
+  },
+  "fork_head": "e0a5179ddb5395f8d3d7307953c75517b4539ccf",
+  "baseline_head": "f42f579cf8bac4918ac9599bece71618afadd846",
+  "model": "gpt-6-luna",
+  "provider": "openai-codex",
+  "max_turns": 40,
+  "config_A": "model:\n  provider: openai-codex\n  default: gpt-6-luna\nagent:\n  max_turns: 40\n  reasoning_effort: medium\n",
+  "config_B": "model:\n  provider: openai-codex\n  default: gpt-6-luna\nagent:\n  max_turns: 40\n  reasoning_effort: medium\nmemory:\n  provider: hermes-memd\n  save_mode: background\n  selective_review: true\n  nudge_interval: 5\n  review_reconcile: llm\n  review_stop: single\n  compact_initial_context:\n    enabled: true\n    single_tool_when_complete: true\n    single_tool: memd_memory\nlearning:\n  provider: prime\n  prime:\n    enabled: true\n    scope: global\n    trajectory:\n      enabled: true\n",
+  "int8_sha256_expected": "afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1",
+  "finished_at": "2026-12-11T05:53:04+00:00",
+  "stopped_early": false
+}

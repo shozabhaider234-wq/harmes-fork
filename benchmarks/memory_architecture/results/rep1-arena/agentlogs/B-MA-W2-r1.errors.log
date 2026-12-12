@@ -1,0 +1,97 @@
+2026-12-11 14:02:44,756 WARNING hermes_cli.post_update: config migration skipped: This config predates version 12 (~2 years old) and can no longer be auto-migrated. Back up ~/AppData/Local/Temp/ma_runs/rep1-arena/B-MA-W2-r1/home/config.yaml and run `hermes setup` to regenerate, or manually set _config_version: 12 after reviewing the changelog.
+2026-12-11 14:02:50,129 WARNING hermes_cli.auth: Nous OAuth state quarantined (terminal auth death): {"agent_key_id": null, "auth_json_exists": true, "auth_json_mtime": 1796758079.046366, "auth_json_path": "C:\\Users\\bench\\AppData\\Local\\Temp\\ma_runs\\rep1-arena\\B-MA-W2-r1\\home\\auth.json", "auth_json_size": 13346, "client_id": "hermes-cli", "error_code": "invalid_grant", "reason": "runtime_access_refresh_failure", "refresh_token_fp": "7dc6309c0181", "token_already_expired": true}
+2026-12-11 14:02:57,976 WARNING hermes_state: state.db: linked SQLite 3.50.4 (interpreter E:\AI_Project_Sem3\harmes-fork\benchmarks\hermes_vs_memd\envs\fork-py3140\Scripts\python.exe) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.
+2026-12-11 14:03:01,420 WARNING agent.credential_pool: Codex OAuth refresh token is terminally invalid (Codex refresh token was already consumed by another client (e.g. Codex CLI or VS Code extension). Run `codex` in your terminal to generate fresh tokens, then run `hermes auth add openai-codex --type oauth` to re-authenticate.); clearing local token state. Re-run 'hermes auth add openai-codex' to sign in again.
+2026-12-11 14:03:06,028 WARNING cli: Background MCP discovery previously exited with no connected servers; retrying discovery thread
+2026-12-11 14:04:46,517 WARNING [20261211_140257_8a4efa] agent.tool_executor: Tool terminal returned error (0.10s): {"output": "", "exit_code": -1, "error": "BLOCKED: Command flagged as dangerous (script execution via -e/-c flag) but single-query mode (-q) runs without a user present to approve it. Find an alternat
+2026-12-11 14:05:01,277 ERROR agent.review_scheduler: Memory review dispatch failed
+Traceback (most recent call last):
+  File "E:\AI_Project_Sem3\harmes-fork\agent\review_scheduler.py", line 177, in _loop
+    timeout = self.tick()
+  File "E:\AI_Project_Sem3\harmes-fork\agent\review_scheduler.py", line 206, in tick
+    future = self._pool.submit(profile.context.copy().run, self._execute, profile, job, run)
+  File "C:\Users\bench\AppData\Local\Programs\Python\Python314\Lib\concurrent\futures\thread.py", line 207, in submit
+    raise RuntimeError('cannot schedule new futures after '
+                       'interpreter shutdown')
+RuntimeError: cannot schedule new futures after interpreter shutdown
+2026-12-11 15:19:37,581 WARNING hermes_state: state.db: linked SQLite 3.50.4 (interpreter E:\AI_Project_Sem3\harmes-fork\benchmarks\hermes_vs_memd\envs\fork-py3140\Scripts\python.exe) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.
+2026-12-11 15:19:39,628 WARNING cli: Background MCP discovery previously exited with no connected servers; retrying discovery thread
+2026-12-11 15:20:40,392 WARNING [20261211_151936_d5a225] agent.tool_executor: Tool terminal returned error (0.06s): {"output": "", "exit_code": -1, "error": "BLOCKED: Command flagged as dangerous (script execution via -e/-c flag) but single-query mode (-q) runs without a user present to approve it. Find an alternat
+2026-12-11 15:20:47,481 WARNING [20261211_151936_d5a225] agent.tool_executor: Tool execute_code returned error (0.02s): {"status": "error", "error": "BLOCKED: execute_code runs arbitrary local Python (including subprocess calls that bypass shell-string approval checks). Single-query mode (-q) runs without a user presen
+2026-12-11 15:21:01,504 ERROR agent.review_scheduler: Memory review dispatch failed
+Traceback (most recent call last):
+  File "E:\AI_Project_Sem3\harmes-fork\agent\review_scheduler.py", line 177, in _loop
+    timeout = self.tick()
+  File "E:\AI_Project_Sem3\harmes-fork\agent\review_scheduler.py", line 206, in tick
+    future = self._pool.submit(profile.context.copy().run, self._execute, profile, job, run)
+  File "C:\Users\bench\AppData\Local\Programs\Python\Python314\Lib\concurrent\futures\thread.py", line 207, in submit
+    raise RuntimeError('cannot schedule new futures after '
+                       'interpreter shutdown')
+RuntimeError: cannot schedule new futures after interpreter shutdown
+2026-12-11 15:21:35,932 WARNING hermes_state: state.db: linked SQLite 3.50.4 (interpreter E:\AI_Project_Sem3\harmes-fork\benchmarks\hermes_vs_memd\envs\fork-py3140\Scripts\python.exe) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.
+2026-12-11 15:21:40,568 WARNING cli: Background MCP discovery previously exited with no connected servers; retrying discovery thread
+2026-12-11 15:21:59,606 WARNING [20261211_152134_55c4aa] agent.tool_executor: Tool execute_code returned error (0.09s): {"status": "error", "error": "BLOCKED: execute_code runs arbitrary local Python (including subprocess calls that bypass shell-string approval checks). Single-query mode (-q) runs without a user presen
+2026-12-11 15:22:56,925 WARNING [20261211_152134_55c4aa] agent.tool_executor: Tool terminal returned error (0.03s): {"output": "", "exit_code": -1, "error": "BLOCKED: Command flagged as dangerous (script execution via -e/-c flag) but single-query mode (-q) runs without a user present to approve it. Find an alternat
+2026-12-11 15:23:06,820 ERROR agent.review_scheduler: Memory review dispatch failed
+Traceback (most recent call last):
+  File "E:\AI_Project_Sem3\harmes-fork\agent\review_scheduler.py", line 177, in _loop
+    timeout = self.tick()
+  File "E:\AI_Project_Sem3\harmes-fork\agent\review_scheduler.py", line 206, in tick
+    future = self._pool.submit(profile.context.copy().run, self._execute, profile, job, run)
+  File "C:\Users\bench\AppData\Local\Programs\Python\Python314\Lib\concurrent\futures\thread.py", line 207, in submit
+    raise RuntimeError('cannot schedule new futures after '
+                       'interpreter shutdown')
+RuntimeError: cannot schedule new futures after interpreter shutdown
+2026-12-11 15:23:43,472 WARNING hermes_state: state.db: linked SQLite 3.50.4 (interpreter E:\AI_Project_Sem3\harmes-fork\benchmarks\hermes_vs_memd\envs\fork-py3140\Scripts\python.exe) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.
+2026-12-11 15:23:48,252 WARNING cli: Background MCP discovery previously exited with no connected servers; retrying discovery thread
+2026-12-11 15:24:21,929 ERROR agent.review_scheduler: Memory review dispatch failed
+Traceback (most recent call last):
+  File "E:\AI_Project_Sem3\harmes-fork\agent\review_scheduler.py", line 177, in _loop
+    timeout = self.tick()
+  File "E:\AI_Project_Sem3\harmes-fork\agent\review_scheduler.py", line 206, in tick
+    future = self._pool.submit(profile.context.copy().run, self._execute, profile, job, run)
+  File "C:\Users\bench\AppData\Local\Programs\Python\Python314\Lib\concurrent\futures\thread.py", line 207, in submit
+    raise RuntimeError('cannot schedule new futures after '
+                       'interpreter shutdown')
+RuntimeError: cannot schedule new futures after interpreter shutdown
+2026-12-11 15:24:51,686 WARNING hermes_state: state.db: linked SQLite 3.50.4 (interpreter E:\AI_Project_Sem3\harmes-fork\benchmarks\hermes_vs_memd\envs\fork-py3140\Scripts\python.exe) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.
+2026-12-11 15:24:56,153 WARNING cli: Background MCP discovery previously exited with no connected servers; retrying discovery thread
+2026-12-11 15:25:42,683 WARNING [20261211_152341_71d78c] agent.tool_executor: Tool write_file returned error (0.05s): {"error": "Refusing to overwrite plan4.json: C:\\Users\\bench\\AppData\\Local\\Temp\\ma_runs\\rep1-arena\\B-MA-W2-r1\\ws\\plan4.json was last read with offset/limit pagination (partial view). Read the
+2026-12-11 15:26:06,412 ERROR agent.review_scheduler: Memory review dispatch failed
+Traceback (most recent call last):
+  File "E:\AI_Project_Sem3\harmes-fork\agent\review_scheduler.py", line 177, in _loop
+    timeout = self.tick()
+  File "E:\AI_Project_Sem3\harmes-fork\agent\review_scheduler.py", line 206, in tick
+    future = self._pool.submit(profile.context.copy().run, self._execute, profile, job, run)
+  File "C:\Users\bench\AppData\Local\Programs\Python\Python314\Lib\concurrent\futures\thread.py", line 207, in submit
+    raise RuntimeError('cannot schedule new futures after '
+                       'interpreter shutdown')
+RuntimeError: cannot schedule new futures after interpreter shutdown
+2026-12-11 15:26:47,720 WARNING hermes_state: state.db: linked SQLite 3.50.4 (interpreter E:\AI_Project_Sem3\harmes-fork\benchmarks\hermes_vs_memd\envs\fork-py3140\Scripts\python.exe) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.
+2026-12-11 15:26:52,386 WARNING cli: Background MCP discovery previously exited with no connected servers; retrying discovery thread
+2026-12-11 15:27:15,735 WARNING [20261211_152646_0d4222] agent.tool_executor: Tool terminal returned error (3.77s): {"output": "", "exit_code": -1, "error": "BLOCKED: Command flagged as dangerous (script execution via -e/-c flag) but single-query mode (-q) runs without a user present to approve it. Find an alternat
+2026-12-11 15:27:40,999 ERROR agent.review_scheduler: Memory review dispatch failed
+Traceback (most recent call last):
+  File "E:\AI_Project_Sem3\harmes-fork\agent\review_scheduler.py", line 177, in _loop
+    timeout = self.tick()
+  File "E:\AI_Project_Sem3\harmes-fork\agent\review_scheduler.py", line 206, in tick
+    future = self._pool.submit(profile.context.copy().run, self._execute, profile, job, run)
+  File "C:\Users\bench\AppData\Local\Programs\Python\Python314\Lib\concurrent\futures\thread.py", line 207, in submit
+    raise RuntimeError('cannot schedule new futures after '
+                       'interpreter shutdown')
+RuntimeError: cannot schedule new futures after interpreter shutdown
+2026-12-11 15:28:15,648 WARNING hermes_state: state.db: linked SQLite 3.50.4 (interpreter E:\AI_Project_Sem3\harmes-fork\benchmarks\hermes_vs_memd\envs\fork-py3140\Scripts\python.exe) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.
+2026-12-11 15:28:20,802 WARNING cli: Background MCP discovery previously exited with no connected servers; retrying discovery thread
+2026-12-11 15:28:46,576 WARNING [20261211_152814_b41c92] agent.tool_executor: Tool read_file returned error (8.75s): {"content": "", "total_lines": 0, "file_size": 0, "truncated": false, "is_binary": false, "is_image": false, "error": "File not found: C:\\Users\\bench\\AppData\\Local\\Temp\\ma_runs\\rep1-arena\\B-MA
+2026-12-11 15:29:12,627 ERROR agent.review_scheduler: Memory review dispatch failed
+Traceback (most recent call last):
+  File "E:\AI_Project_Sem3\harmes-fork\agent\review_scheduler.py", line 177, in _loop
+    timeout = self.tick()
+  File "E:\AI_Project_Sem3\harmes-fork\agent\review_scheduler.py", line 206, in tick
+    future = self._pool.submit(profile.context.copy().run, self._execute, profile, job, run)
+  File "C:\Users\bench\AppData\Local\Programs\Python\Python314\Lib\concurrent\futures\thread.py", line 207, in submit
+    raise RuntimeError('cannot schedule new futures after '
+                       'interpreter shutdown')
+RuntimeError: cannot schedule new futures after interpreter shutdown
+2026-12-11 15:29:47,448 WARNING hermes_state: state.db: linked SQLite 3.50.4 (interpreter E:\AI_Project_Sem3\harmes-fork\benchmarks\hermes_vs_memd\envs\fork-py3140\Scripts\python.exe) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.
+2026-12-11 15:29:52,206 WARNING cli: Background MCP discovery previously exited with no connected servers; retrying discovery thread
