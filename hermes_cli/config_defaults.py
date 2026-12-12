@@ -1343,6 +1343,10 @@ DEFAULT_CONFIG = {
         # and the replayed conversation). "lean": one plain completion with only the review instructions, the new messages, the
         # candidate memories and the reply format; same operations, far fewer tokens, no shared prefix.
         "review_request": "full",
+        # Which user messages make a selective review worth running. "first_person": statements with an I/we/our cue (earlier behaviour).
+        # "broad": any declarative message, so third-person state changes ("X has taken over", "from now on ...", "Update: ... is now") reach
+        # the review; only questions and requests are left out, and a memory READ no longer counts as the model having saved.
+        "review_statements": "first_person",
         # With save_mode "background": a model-initiated remember/replace/remove that the user did not ask for is answered with a short note
         # instead of being written (the review records it), which ends the write and capacity consolidate-and-retry rounds. Explicit
         # requests ("remember", "forget", "keep in mind"...) are written as before. "capacity": such a write is still attempted, but when it does not

@@ -764,7 +764,7 @@ def finalize_turn(
     if _should_review_memory and getattr(agent, "_selective_review", False):
         from agent.review_selector import unsaved_statements
         _watermark = getattr(agent, "_review_watermark", 0)
-        _should_review_memory = bool(unsaved_statements(messages, _watermark))
+        _should_review_memory = bool(unsaved_statements(messages, _watermark, getattr(agent, "_review_statements", "first_person") == "broad"))
         _covered = _watermark
         agent._review_watermark = len(messages)
 

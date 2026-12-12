@@ -742,9 +742,19 @@ def build_heldout4():
     return build_heldout(4)
 
 
+# A fifth fresh set for validating the review-selector correction (new seeds; untouched by development).
+HELDOUT5_SPECS = [("V1", "small", 2501, 0), ("V2", "small", 2502, 1), ("V3", "medium", 2503, 4), ("V4", "medium", 2504, 5)]
+HELDOUT5_QUESTIONS = {"V1": ["B1", "B4", "B2", "A3", "B5"], "V2": ["B1", "B4", "B2", "A3", "A4"],
+                      "V3": ["B1", "B4", "B2", "A3", "B5"], "V4": ["B1", "B4", "B2", "A3", "A4"]}
+
+
+def build_heldout5():
+    return build_heldout(5)
+
+
 @lru_cache(None)
 def build_heldout(which=1):
-    specs, wanted = {1: (HELDOUT_SPECS, HELDOUT_QUESTIONS), 2: (HELDOUT2_SPECS, HELDOUT2_QUESTIONS), 3: (HELDOUT3_SPECS, HELDOUT3_QUESTIONS), 4: (HELDOUT4_SPECS, HELDOUT4_QUESTIONS)}[which]
+    specs, wanted = {1: (HELDOUT_SPECS, HELDOUT_QUESTIONS), 2: (HELDOUT2_SPECS, HELDOUT2_QUESTIONS), 3: (HELDOUT3_SPECS, HELDOUT3_QUESTIONS), 4: (HELDOUT4_SPECS, HELDOUT4_QUESTIONS), 5: (HELDOUT5_SPECS, HELDOUT5_QUESTIONS)}[which]
     hs = []
     for hid, scale, seed, idx in specs:
         h = History(hid, scale, seed)

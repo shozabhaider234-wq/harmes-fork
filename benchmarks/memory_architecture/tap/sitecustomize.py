@@ -363,6 +363,73 @@ def _drain():
         _write({"ts": time.time(), "pid": os.getpid(), "event": "drain_error", "error": repr(exc)[:300], "tb": traceback.format_exc()[-600:]})
 
 
+_RV = os.environ.get("CX_REVIEW_LOG")
+
+
+def _review_hook():
+    """Benchmark diagnostics only (CX_REVIEW_LOG): what each reconciling review was shown, replied and what the store did with it."""
+    import importlib.abc
+    import importlib.util
+
+    state = {"busy": False}
+
+    def log(entry):
+        try:
+            with _lock, open(_RV, "a", encoding="utf-8") as fh:
+                fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        except Exception:
+            pass
+
+    def patch(mod):
+        original = mod.apply
+
+        def apply(agent, batch, reply):
+            entry = {"ts": time.time(), "pid": os.getpid(), "session": getattr(agent, "session_id", None),
+                     "messages": {i: t for i, (_, t) in batch.messages.items()},
+                     "candidates": [[r["target"], r["kind"], r["content"]] for r in batch.memories.values()], "reply": str(reply)[:8000]}
+            try:
+                out = original(agent, batch, reply)
+            except BaseException as exc:
+                entry["exception"] = repr(exc)[:300]
+                log(entry)
+                raise
+            entry.update(retry=out["retry"], invalid=[[why, op] for op, why in out["plan"]["invalid"]],
+                         skipped=[[why, op] for op, why in out["plan"]["skipped"]],
+                         outcomes=[[o["operation"], o["status"], o["target"], o["kind"], o["content"]] for o in out["outcomes"]])
+            log(entry)
+            return out
+
+        mod.apply = apply
+
+    class Finder(importlib.abc.MetaPathFinder):
+        def find_spec(self, name, path, target=None):
+            if name != "agent.review_reconcile" or state["busy"]:
+                return None
+            state["busy"] = True
+            try:
+                spec = importlib.util.find_spec(name)
+            finally:
+                state["busy"] = False
+            if spec is None or spec.loader is None:
+                return None
+            original_exec = spec.loader.exec_module
+
+            def exec_module(module):
+                original_exec(module)
+                patch(module)
+
+            spec.loader.exec_module = exec_module
+            return spec
+
+    sys.meta_path.insert(0, Finder())
+
+
+if _RV:
+    try:
+        _review_hook()
+    except Exception:
+        pass
+
 if _LOG:
     try:
         _install()

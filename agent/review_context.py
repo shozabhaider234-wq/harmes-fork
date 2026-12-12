@@ -156,14 +156,15 @@ def flush_pending_review(agent, messages):
     from agent import review_reconcile
     from agent.review_selector import is_statement, unsaved_statements
     watermark = getattr(agent, "_review_watermark", 0)
+    broad = getattr(agent, "_review_statements", "first_person") == "broad"
     if review_reconcile.enabled(agent):
         # Progress is what was persisted, not what was queued: a review that failed is picked up here.
         from agent.review_scheduler import SCHEDULER
         done = SCHEDULER.processed(agent)
         pending = [text for _, key, text in review_reconcile.user_messages(messages)
-                   if key not in done and is_statement(text)]
+                   if key not in done and is_statement(text, broad)]
     else:
-        pending = unsaved_statements(messages, watermark)
+        pending = unsaved_statements(messages, watermark, broad)
     if not pending:
         return
     agent._review_watermark = len(messages)

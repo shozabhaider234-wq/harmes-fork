@@ -63,6 +63,9 @@ def make_home(arm: str, home: Path) -> None:
         value = "true" if guard == "1" else "capacity"
         config_b = config_b.replace("  review_stop: single\n", f"  review_stop: single\n  background_save_guard: {value}\n", 1)
         assert f"background_save_guard: {value}" in config_b
+    if os.environ.get("MA_REVIEW_STATEMENTS") == "broad":   # the review-selector correction (memory.review_statements)
+        config_b = config_b.replace("  review_stop: single\n", "  review_stop: single\n  review_statements: broad\n", 1)
+        assert "review_statements: broad" in config_b
     (home / "config.yaml").write_text(CONFIG_A if arm == "A" else config_b, encoding="utf-8")
     if arm == "B":
         shutil.copytree(PLUGIN, home / "plugins" / "hermes-memd", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))

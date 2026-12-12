@@ -38,7 +38,27 @@ def work(h):
         R.export_trace(home, [res["session"]], stage / "traces" / f"{h.id}-s{s['idx']:02d}.json")
         print(f"[{CR.now()}] {h.id} session {s['idx']} tokens={tot['buckets']['total']['total_tokens']}", flush=True)
     res, inv, tot, att, bad = R.invoke("B", home, ws, "Reply with the single word OK.", 120, usage)
-    C.stop_memd(home); C.purge_credentials(home); time.sleep(2)
+    C.stop_memd(home); time.sleep(2)
+    # what the profile holds at the end: store records, parked proposals, standing-memory size per target, gold persistence
+    import glob, sqlite3, json as _j
+    from contextlib import closing
+    (stage / "stores").mkdir(exist_ok=True)
+    recs = []
+    for dbp in glob.glob(str(home / "memd" / "memories-*.db")):
+        with closing(sqlite3.connect(Path(dbp).resolve().as_uri() + "?mode=ro", uri=True, timeout=10)) as c:
+            for ns, payload in c.execute("SELECT namespace, payload FROM memories ORDER BY rowid"):
+                r = _j.loads(payload); md = r.get("metadata") or {}
+                recs.append({"content": r["content"], "kind": r.get("kind", "semantic"), "target": "user" if ns.endswith(":user") else "memory", "origin": md.get("write_origin", ""),
+                             "created": r.get("created_at"), "history": md.get("history"), "superseded_by": r.get("superseded_by")})
+    pend = [_j.loads(p.read_text(encoding="utf-8")) for p in sorted((home / "pending" / "memory").glob("*.json"))] if (home / "pending" / "memory").exists() else []
+    chars = {}
+    for r in recs:
+        if r["kind"] == "semantic" and not r.get("superseded_by"):
+            chars[r["target"]] = chars.get(r["target"], 0) + len(r["content"])
+    (stage / "stores" / f"{h.id}.json").write_text(_j.dumps({"records": recs, "pending": pend, "semantic_chars": chars, "persistence": R.persistence_scan("B", home, h),
+                                                           "db_bytes": sum(Path(x).stat().st_size for x in glob.glob(str(home / "memd" / "memories-*.db*"))),
+                                                           "gold": {q.id: q.gold for q in h.questions}}, ensure_ascii=False, indent=0), encoding="utf-8")
+    C.purge_credentials(home)
     for _ in range(10):
         shutil.rmtree(run_dir, ignore_errors=True)
         if not run_dir.exists(): break
