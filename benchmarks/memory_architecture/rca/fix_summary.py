@@ -21,6 +21,7 @@ load("fix-diag-C", "C identity + FTS5 history")
 load("fix-diag-D", "D C + paging, list, guidance")
 load("fix-diag-D2", "D2 D + per-term list hits")
 load("fix-diag-D3", "D3 D2 + read whole message (source slices)")
+load("fix-diag-D4", "D4 D3 + earlier-conversation search note (checkpoint 2)")
 print("| Configuration | " + " | ".join(q[3:] for q in Q) + " | correct | wrong-abstain | gold reached (mean) | memory calls | tokens (k) | uncached input (k) |")
 print("|---|" + "---|" * (len(Q) + 6))
 for name, d in cfg.items():

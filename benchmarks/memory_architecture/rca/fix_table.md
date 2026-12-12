@@ -7,3 +7,4 @@
 | D C + paging, list, guidance | ✓ | ✗ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | 6/8 | 2 | 1.00 | 17 | 797 | 179 |
 | D2 D + per-term list hits | ✓ | ✗ | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | 5/8 | 2 | 0.88 | 15 | 738 | 213 |
 | D3 D2 + read whole message (source slices) | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 7/8 | 1 | 1.00 | 21 | 863 | 195 |
+| D4 D3 + earlier-conversation search note (checkpoint 2) | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 7/8 | 1 | 1.00 | 21 | 987 | 284 |

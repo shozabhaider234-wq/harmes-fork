@@ -1,0 +1,19 @@
+stages ['fx-heldout']: 40 evaluated questions, 114 ingestion rows
+
+ARM A: success 11/20  eval tokens 2,908,911  ingestion+background 3,863,836  total 6,772,747  tokens/success 615,704  eval tokens/success 264,446  uncached eval input 673,345
+   retrieval (exact/paraphrased)      3/4
+   knowledge update                   3/4
+   multi-session reasoning            1/4
+   exhaustive aggregation             1/4
+   abstention / conflict              3/4
+   gold reached model: mean 0.67, complete in 10/19; incorrect abstentions 6; memory calls 0, history calls 66
+
+ARM B: success 10/20  eval tokens 2,008,137  ingestion+background 6,461,425  total 8,469,562  tokens/success 846,956  eval tokens/success 200,813  uncached eval input 491,593
+   retrieval (exact/paraphrased)      4/4
+   knowledge update                   2/4
+   multi-session reasoning            1/4
+   exhaustive aggregation             0/4
+   abstention / conflict              3/4
+   gold reached model: mean 0.71, complete in 9/19; incorrect abstentions 4; memory calls 47, history calls 0
+
+paired (20 pairs): only A 3, only B 2, both 8, neither 7; exact McNemar p=1.000
