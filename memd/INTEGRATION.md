@@ -228,8 +228,18 @@ The `memd_memory` provider tool supports:
   Hermes session DB, read-only, returning a bounded original excerpt.
 - `history`: search original session messages read-only; never memory facts. It uses
   Hermes's ranked keyword search (any word order) over user and assistant messages and
-  returns up to five short excerpts. It skips this chat's live turns, undone turns and
-  hidden helper sessions.
+  returns up to five short excerpts per page (`limit` up to 25). It skips this chat's live
+  turns, undone turns and hidden helper sessions. The result carries `has_more` and a
+  `next_cursor`; passing the cursor back returns the next matches without repeats.
+- `list`: every stored *record* whose text contains the query terms (whole-token match, `match`
+  all/any, optional `kind`), in a stable order, with `total`, `has_more`, `next_cursor`,
+  `truncated` and a token budget per page; `count_only` returns just the total. It is a
+  deterministic scan of structured memory, so it can count; facts that were never saved as records
+  live in transcripts, which `history` pages. An empty result lists `term_hits` per term.
+- `source` with `limit` (characters, up to 12000) and `cursor` reads a whole chat message a slice at a
+  time; without them it returns the short excerpt as before.
+- `recall` stays a ranked top-k under a token budget; when more candidates may exist or the budget cut
+  results it says so (`may_have_more`, `truncated`, `omitted`) and points to `list`/`history`.
 
 Programmatic extraction/checkpoint callers can use:
 
@@ -244,8 +254,12 @@ package = provider.recall("Rust preferences", token_budget=1000)
 If a tool caller lacks the current message UID, provenance references the original
 session rather than inventing a message ID. Source resolution prefers the original
 session and can follow the same durable message UID into a copied/rotated session.
-Profiles use independent hashed namespaces and are resolved at each call, including
-an A→B→A multiplexer cycle. Caller-provided IDs are rejected by the bridge so they
+Each profile's records live under `hermes:<profile id>`; the id is persistent and kept in
+`memd/identity.json` inside the profile (see `profile_ids.py`), so moving, restoring or transferring a
+profile keeps its memories, a clone inherits them into its own store, and independent profiles never share an
+id. A profile that predates the file adopts the namespace its store already holds (nothing is rewritten);
+a copy served by a shared daemon (explicit non-default endpoint) while its original exists gets a new id.
+Profiles are resolved at each call, including an A→B→A multiplexer cycle. Caller-provided IDs are rejected by the bridge so they
 cannot overwrite a memory in another namespace; trusted daemon administration still
 supports updates by ID. Writes are disabled for non-primary agent contexts.
 
