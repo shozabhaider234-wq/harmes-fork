@@ -84,3 +84,24 @@ def test_a_resumed_session_does_not_attach_what_its_conversation_still_holds(tmp
         state.close()
         reset_hermes_home_override(token)
         daemon.stop()
+
+
+import pytest as _pytest
+
+
+@_pytest.mark.parametrize("message", [
+    "How many hours did Priya log on Beacon? Use only what I've told you in our earlier conversations.",
+    "What did we decide about the deploy window?", "Remember when I said the staging port changed?",
+    "As we agreed last time, which team owns auth-api?", "From everything I've told you, who reviews infra changes?",
+    "What was in our previous session about the migration?", "I told you the account name already."])
+def test_messages_that_depend_on_earlier_conversations_get_the_search_note(message):
+    from memd.clients.python.task_prefetch import EARLIER_NOTE, earlier_conversation_note
+    assert earlier_conversation_note(message) == EARLIER_NOTE
+
+
+@_pytest.mark.parametrize("message", [
+    "What is 25 \u00d7 16?", "Explain binary search.", "What's the capital of France?", "Which git branch am I on right now?",
+    "Rename this function and run the tests before committing.", "Summarize README.md", "Write a script that sorts the file", ""])
+def test_unrelated_messages_cost_nothing(message):
+    from memd.clients.python.task_prefetch import earlier_conversation_note
+    assert earlier_conversation_note(message) == ""

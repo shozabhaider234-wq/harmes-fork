@@ -440,8 +440,10 @@ class MemdMemoryProvider(MemoryProvider):
         from . import task_prefetch
         snapshot, options = self._plain_snapshot(session_id), task_prefetch.settings(config)
         procedures = self._procedure_text(query, state, session_id)
+        # Only a message that points at earlier conversations gets this line; it is what the startup list cannot answer.
+        note = task_prefetch.earlier_conversation_note(query)
         if snapshot is None and options is None:
-            return procedures
+            return "\n\n".join(part for part in (note, procedures) if part)
         delivered = state.setdefault("delivered_updates", {}).setdefault(session_id, set())
         parts = []
         conversation = self._conversation(session_id)
@@ -460,6 +462,7 @@ class MemdMemoryProvider(MemoryProvider):
                 delivered.update(keys)
                 parts.append(text)
         parts.append(procedures)
+        parts.append(note)
         return "\n\n".join(part for part in parts if part)
 
     def _procedure_text(self, query, state, session_id):

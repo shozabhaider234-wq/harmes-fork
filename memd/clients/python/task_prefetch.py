@@ -3,6 +3,8 @@
 Off unless ``memd.json`` sets ``task_prefetch`` (``true``, or an object overriding ``DEFAULTS``). One hybrid
 search per namespace with the user's own words; the same store and message always give the same text.
 """
+import re
+
 from .context_builder import ContextBuilder
 from .initial_context import _eligible, _namespaces, _one_line
 
@@ -54,3 +56,18 @@ def task_memories(client, scope: dict, query: str, options: dict, delivered: set
             lines.append(f"- {content}")
             keys.add(key)
     return ("\n".join(lines), keys) if keys else ("", set())
+
+
+# A message that points at earlier conversations needs a search the startup list cannot answer. Only such messages get the note,
+# so arithmetic, general knowledge and current-state questions cost nothing.
+_EARLIER = re.compile(
+    r"\b(?:earlier|previous(?:ly)?|prior|past|last)\s+(?:\w+\s+){0,2}?(?:conversations?|chats?|sessions?|discussions?|meetings?)\b"
+    r"|\b(?:i|we)(?:'ve|\s+have)?\s+(?:told|said|mentioned|described|gave|given|agreed|decided|discussed|noted|shared|logged)\b"
+    r"|\bwhat\s+(?:did|have)\s+(?:i|we)\b|\bremember\s+(?:when|what|that|the)\b|\b(?:as|like)\s+(?:we|i)\s+(?:agreed|discussed|said)\b"
+    r"|\bwe\s+talked\b|\bi\s+(?:told|asked)\s+you\b|\bfrom\s+(?:what|everything)\s+i(?:'ve)?\s+(?:told|said)", re.IGNORECASE)
+EARLIER_NOTE = ("Memory note: this message depends on earlier conversations. The startup memory list does not include them: "
+                "search with memd_memory (recall, then history) before answering or saying it is unknown.")
+
+
+def earlier_conversation_note(query: str) -> str:
+    return EARLIER_NOTE if isinstance(query, str) and _EARLIER.search(query) else ""
