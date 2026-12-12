@@ -1,0 +1,20 @@
+
+### Y1-Y4 (2 reps)
+| arm | correct | ingestion tokens (uncached / cached / output) | review tokens | evaluation tokens | total | tokens per success | store coverage (gold tokens in memd) | gold reached model | incorrect abstentions | update (B4) | multi-session |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| A original | 15/40 | 4,091,258 (1,410,051 / 2,599,424 / 81,783) | 0 | 4,941,215 | 9,032,473 | 602,164 | 1/106 | 0.54 | 17 | 6/8 | 0/8 |
+| B full-prefix review | 26/40 | 7,228,138 (2,269,407 / 4,781,824 / 176,907) | 2,128,826 | 4,305,186 | 11,533,324 | 443,589 | 34/106 | 0.76 | 2 | 6/8 | 4/8 |
+| C lean review | 29/40 | 5,699,554 (2,206,345 / 3,318,144 / 175,065) | 352,466 | 4,375,022 | 10,074,576 | 347,399 | 32/106 | 0.78 | 2 | 8/8 | 4/8 |
+- B full-prefix review vs A original: only first 11, only second 0, exact McNemar p = 0.001
+- C lean review vs A original: only first 14, only second 0, exact McNemar p = 0.000
+- C lean review vs B full-prefix review: only first 5, only second 2, exact McNemar p = 0.453
+
+### Z1-Z4 fresh (1 rep)
+| arm | correct | ingestion tokens (uncached / cached / output) | review tokens | evaluation tokens | total | tokens per success | store coverage (gold tokens in memd) | gold reached model | incorrect abstentions | update (B4) | multi-session |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| A original | 8/20 | 2,376,640 (733,794 / 1,609,088 / 33,758) | 0 | 2,382,916 | 4,759,556 | 594,944 | 4/51 | 0.61 | 7 | 3/4 | 0/4 |
+| B full-prefix review | 12/20 | 3,453,528 (1,081,999 / 2,316,672 / 54,857) | 952,025 | 2,633,872 | 6,087,400 | 507,283 | 16/51 | 0.87 | 3 | 3/4 | 2/4 |
+| C lean review | 14/20 | 2,468,586 (1,023,046 / 1,337,984 / 107,556) | 181,315 | 2,454,285 | 4,922,871 | 351,633 | 14/51 | 0.73 | 1 | 3/4 | 3/4 |
+- B full-prefix review vs A original: only first 6, only second 2, exact McNemar p = 0.289
+- C lean review vs A original: only first 7, only second 1, exact McNemar p = 0.070
+- C lean review vs B full-prefix review: only first 3, only second 1, exact McNemar p = 0.625
