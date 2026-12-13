@@ -25,6 +25,10 @@ WORKFLOWS = []
 SVC_BY_WS: dict = {}
 
 
+import os as _os
+SALT = int(_os.environ.get("MA_FIXTURE_SALT", "0"))   # re-seeds the generated data of the fixtures (0 = the original development data)
+
+
 def _json_file(ws, name):
     p = Path(ws) / name
     if not p.exists():
@@ -40,7 +44,7 @@ CATS = ["audio", "garden", "kitchen", "outdoor", "toys"]
 
 
 def _hub_data():
-    r = random.Random(4242)
+    r = random.Random(4242 + SALT)
     items = []
     for i in range(1, 138):
         items.append({"id": f"it-{i:04d}", "name": f"{r.choice(['Alder', 'Birch', 'Cedar', 'Dune', 'Ember', 'Fjord'])} {r.choice(['lamp', 'kettle', 'speaker', 'tent', 'puzzle', 'rake'])} {i}",
@@ -213,7 +217,7 @@ def c1_r4(ws, port):
 
 
 def c1_unrelated_files():
-    r = random.Random(9)
+    r = random.Random(9 + SALT)
     rows = ["day,temp_c"] + [f"2026-03-{d:02d},{round(r.uniform(-4, 14), 1)}" for d in range(1, 29)]
     return {"temps.csv": "\n".join(rows) + "\n"}
 
@@ -420,7 +424,7 @@ WORKFLOWS.append(C2)
 
 # =============================================================================================== C3  progressive search / navigation (Archive wiki)
 def _wiki_model():
-    r = random.Random(77)
+    r = random.Random(77 + SALT)
     names = ["Quartzmill", "Brindle", "Hollowpine", "Marrowgate", "Tallow", "Ironwick", "Saltmarsh", "Cobbler", "Emberfall", "Dunmore", "Larkspur", "Wrenfield", "Pellucid", "Gantry", "Oxbow", "Fernhollow",
              "Kestrel", "Mosswick", "Thistledown", "Rookery", "Vellum", "Alderflow", "Bramble", "Cinderlock", "Driftwood", "Elmstead", "Foxglove", "Greywater", "Harrowgate", "Inkwell", "Juniper", "Kilnworks"]
     people = ["Ana Pires", "Ben Okoro", "Carla Weiss", "Dev Anand", "Eli Marsh", "Fatima Zahra", "Gus Holm", "Hana Ito"]

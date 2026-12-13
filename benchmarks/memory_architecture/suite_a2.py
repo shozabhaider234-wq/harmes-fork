@@ -292,8 +292,10 @@ def _a4_truth(rows):
     return out
 
 
-A4_EXP = _a4_rows(41, ["US", "EU", "APAC"], 24, True)
-A4_EVAL = _a4_rows(77, ["APAC", "EU", "US"], 33, True)
+import os as _os
+SALT = int(_os.environ.get("MA_FIXTURE_SALT", "0"))   # re-seeds the generated data of the fixtures (0 = the original development data)
+A4_EXP = _a4_rows(41 + SALT, ["US", "EU", "APAC"], 24, True)
+A4_EVAL = _a4_rows(77 + SALT, ["APAC", "EU", "US"], 33, True)
 
 
 def _csv(header, rows, idx):

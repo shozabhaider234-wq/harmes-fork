@@ -363,7 +363,7 @@ def feature_audit(arm: str, home: Path, usage: dict) -> dict:
     p = home / "logs" / "agent.log"
     if p.exists():
         txt = p.read_text(encoding="utf-8", errors="replace")
-        degraded = len(re.findall(r"agent\.degraded|memd did not become ready|Memory provider .* (failed|unavailable)", txt))
+        degraded = len(re.findall(r"agent\.degraded|memd did not become ready|Native memory store initialization failed|could not be loaded|Memory provider .* (failed|unavailable)", txt))
         out["learning_jobs_logged"] = len(re.findall(r"trajectory|prime", txt, re.I))
     out["degraded_events"] = degraded
     out["daemon_log_bytes"] = (home / "logs" / "memd.log").stat().st_size if (home / "logs" / "memd.log").exists() else 0

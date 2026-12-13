@@ -26,7 +26,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
 from benchmarks.complete_architecture import common as C  # noqa: E402
 from benchmarks.complete_architecture import runner as CR  # noqa: E402
-from benchmarks.memory_architecture import world, world_decoupled, scoring  # noqa: E402
+from benchmarks.memory_architecture import world, world_decoupled, world_final, scoring  # noqa: E402
 
 C.TAP = HERE / "tap"
 RUNROOT = Path(os.environ.get("MA_RUNROOT", str(Path(os.environ.get("TEMP", "C:/Temp")) / "ma_runs")))
@@ -422,17 +422,24 @@ def main():
     ap.add_argument("--histories", nargs="*", default=[])
     ap.add_argument("--questions", nargs="*", default=[])
     ap.add_argument("--concurrency", type=int, default=2)
-    ap.add_argument("--set", choices=["dev", "heldout", "heldout2", "heldout3", "heldout4", "heldout5", "heldout6"], default="dev", help="static suite only: the original 6 histories or the fresh held-out ones")
+    ap.add_argument("--set", choices=["dev", "heldout", "heldout2", "heldout3", "heldout4", "heldout5", "heldout6", "final"], default="dev", help="static suite only: the original 6 histories or the fresh held-out ones")
     a = ap.parse_args()
+    if a.stage.startswith("final"):   # the final comparison refuses to start unless it really exercises the final architecture (see final_guard.py)
+        from benchmarks.memory_architecture import final_guard
+        final_guard.apply_final_environment()
+        preflight = final_guard.require()
     stage_dir = HERE / "results" / a.stage
     stage_dir.mkdir(parents=True, exist_ok=True)
     rows_path = stage_dir / "rows.jsonl"
     meta = {"stage": a.stage, "started_at": CR.now(), "args": vars(a), "fork_head": CR.git_rev(C.ROOT), "baseline_head": CR.git_rev(C.BASELINE_SRC), "model": C.MODEL, "provider": C.PROVIDER, "review_request": os.environ.get("MA_REVIEW_REQUEST", "lean"), "main_guard": os.environ.get("MA_MAIN_GUARD", "capacity"), "review_statements": os.environ.get("MA_REVIEW_STATEMENTS", "first_person"), "memory_capacity_multiple": os.environ.get("MA_MEM_CAP", "1"), "decoupled_storage": os.environ.get("MA_DECOUPLED", "0"),
             "max_turns": C.MAX_TURNS, "config_A": C.CONFIG_A, "config_B": C.CONFIG_B, "int8_sha256_expected": C.INT8_SHA256}
+    if a.stage.startswith("final"):
+        meta["preflight"] = preflight
+        meta["final_environment"] = {k: os.environ.get(k) for k in ("MA_DECOUPLED", "MA_FIXTURE_SALT", "MA_MAIN_GUARD", "MA_REVIEW_REQUEST", "MA_MEM_CAP", "MA_REVIEW_STATEMENTS")}
     (stage_dir / f"meta-{a.suite}.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     jobs = []
     if a.suite == "static":
-        hs = [h for h in ({"heldout": world.build_heldout, "heldout2": world.build_heldout2, "heldout3": world.build_heldout3, "heldout4": world.build_heldout4, "heldout5": world.build_heldout5, "heldout6": world_decoupled.build_heldout6}.get(a.set, world.build_histories))() if not a.histories or h.id in a.histories]
+        hs = [h for h in ({"heldout": world.build_heldout, "heldout2": world.build_heldout2, "heldout3": world.build_heldout3, "heldout4": world.build_heldout4, "heldout5": world.build_heldout5, "heldout6": world_decoupled.build_heldout6, "final": world_final.build_final}.get(a.set, world.build_histories))() if not a.histories or h.id in a.histories]
         for rep in a.reps:
             for i, h in enumerate(hs):
                 for arm in (a.arms if (i + rep) % 2 == 0 else list(reversed(a.arms))):

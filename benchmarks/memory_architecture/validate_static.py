@@ -8,13 +8,13 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
-from benchmarks.memory_architecture import world, scoring  # noqa: E402
+from benchmarks.memory_architecture import world, scoring, world_final  # noqa: E402
 
 
-def main(heldout=False, heldout2=False, heldout3=False, heldout4=False, heldout5=False):
+def main(heldout=False, heldout2=False, heldout3=False, heldout4=False, heldout5=False, final=False):
     out = []
     bad = 0
-    for h in (world.build_heldout5() if heldout5 else world.build_heldout4() if heldout4 else world.build_heldout3() if heldout3 else world.build_heldout2() if heldout2 else world.build_heldout() if heldout else world.build_histories()):
+    for h in (world_final.build_final() if final else world.build_heldout5() if heldout5 else world.build_heldout4() if heldout4 else world.build_heldout3() if heldout3 else world.build_heldout2() if heldout2 else world.build_heldout() if heldout else world.build_histories()):
         text_all = "\n".join(s["text"] for s in h.sessions).lower()
         for q in h.questions:
             problems = []
@@ -58,10 +58,10 @@ def main(heldout=False, heldout2=False, heldout3=False, heldout4=False, heldout5
             print(("OK  " if not problems else "BAD ") + q.id, "; ".join(problems)[:300])
             bad += bool(problems)
     (HERE / "validation").mkdir(exist_ok=True)
-    (HERE / "validation" / ("validation-heldout5.json" if heldout5 else "validation-heldout4.json" if heldout4 else "validation-heldout3.json" if heldout3 else "validation-heldout2.json" if heldout2 else "validation-heldout.json" if heldout else "validation-static.json")).write_text(json.dumps(out, indent=1), encoding="utf-8")
+    (HERE / "validation" / ("validation-final.json" if final else "validation-heldout5.json" if heldout5 else "validation-heldout4.json" if heldout4 else "validation-heldout3.json" if heldout3 else "validation-heldout2.json" if heldout2 else "validation-heldout.json" if heldout else "validation-static.json")).write_text(json.dumps(out, indent=1), encoding="utf-8")
     print("questions:", len(out), "invalid:", bad)
     return 1 if bad else 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(heldout="--heldout" in sys.argv, heldout2="--heldout2" in sys.argv, heldout3="--heldout3" in sys.argv, heldout4="--heldout4" in sys.argv, heldout5="--heldout5" in sys.argv))
+    sys.exit(main(heldout="--heldout" in sys.argv, heldout2="--heldout2" in sys.argv, heldout3="--heldout3" in sys.argv, heldout4="--heldout4" in sys.argv, heldout5="--heldout5" in sys.argv, final="--final" in sys.argv))
