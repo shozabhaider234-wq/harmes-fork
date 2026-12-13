@@ -1,0 +1,349 @@
+{
+  "schema_version": 1,
+  "scopes": {},
+  "proposals": {},
+  "experiences": {
+    "9b6f799e486892e699fcde085470e8a7": {
+      "experience_id": "9b6f799e486892e699fcde085470e8a7",
+      "task_id": "20261213_224203_1be8ee",
+      "scope": "global",
+      "session_id": "20261213_224203_1be8ee",
+      "agent_id": "primary",
+      "task_instructions": "titlecase in src/alpha/text.py has no real coverage. Please add tests for it (edge cases like leading small words and extra spaces).",
+      "trajectory_refs": [
+        "hermes://sessions/20261213_224203_1be8ee/turns/20261213_224203_1be8ee:20261213_224203_1be8ee:e9c56108"
+      ],
+      "tool_refs": [
+        "017b985c92f54c6991fafc2fdeb3b884",
+        "8408930f2f30413ab0b1d0e16e6a5aa8",
+        "call_DX6MnhYXgF16BGg0sBtuvTaC",
+        "523410e08ae74da580e9fa0d7d97221d",
+        "aaf41c7857d84b32b91079580af6c5c9",
+        "call_PFio0e0Jg8CuXFBqKJWrqhqt",
+        "call_UJTAoTSb0BvNxpunKn7CSj0M",
+        "call_0FYrbbTtvK9FtZRMiscub7vv",
+        "a97e1d8d2cd142a5a044a37dc2870102",
+        "859f490873b24ffcb0863dc03e420f82",
+        "31f47946a859412fb70c5f17d51f5a70",
+        "af92abd2f5254a20afd5dace90299d1d",
+        "call_vCzOeZGXrPZuIQqc6NBloYfj",
+        "d62b04e536de41699cd670ed6c244a4f",
+        "534863d2e42f4638bda86bca374f84bb",
+        "call_xC1stP9dARjFUGVmpBOuBpaM",
+        "37d4421e22744a7688ee6e8acf13d502",
+        "fac639f8953c4d5c85b141488662053e"
+      ],
+      "execution_status": "completed",
+      "turn_exit_reason": "text_response(finish_reason=stop)",
+      "final_response": "Added tests for capitalization of a leading small word and collapsing extra spaces. All 3 tests pass with `python -m unittest discover -s tests -v`.",
+      "objective_outcome": null,
+      "evaluation_status": "pending_human_label",
+      "applied_artifacts": [],
+      "model_config": {
+        "model": "gpt-6-luna",
+        "provider": "openai-codex"
+      },
+      "api_call_count": 5,
+      "evidence": {
+        "tools": [
+          {
+            "tool_call_id": "call_DX6MnhYXgF16BGg0sBtuvTaC",
+            "tool": "search_files",
+            "args": "{\"pattern\":\"titlecase\",\"path\":\".\",\"target\":\"content\",\"limit\":50,\"context\":2}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"total_count\": 16, \"matches_format\": \"path-grouped: each file path on its own line, followed by indented '<line ... e\\n  4: \\n  5: \\n  6: class T(unittest.TestCase):\\n  7:     def test_one(self):\\n  8:         self.assertEqual(titlecase('hello world'), 'Hello World')\\n  9: \\n  10: \"}"
+          },
+          {
+            "tool_call_id": "call_PFio0e0Jg8CuXFBqKJWrqhqt",
+            "tool": "read_file",
+            "args": "{\"path\":\"src/alpha/text.py\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"content\": \"1|SMALL = {\\\"a\\\", \\\"an\\\", \\\"and\\\", \\\"of\\\", \\\"the\\\", \\\"in\\\", \\\"on\\\"}\\n2|\\n3|\\n4|def titlecase(s):\\n5 ...  else w.capitalize())\\n9|    return \\\" \\\".join(out)\", \"total_lines\": 9, \"file_size\": 234, \"truncated\": false, \"is_binary\": false, \"is_image\": false, \"not_found\": false}"
+          },
+          {
+            "tool_call_id": "call_UJTAoTSb0BvNxpunKn7CSj0M",
+            "tool": "read_file",
+            "args": "{\"path\":\"tests/test_basic.py\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"content\": \"1|import unittest, sys, os\\n2|sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src ... if __name__ == '__main__':\\n12|    unittest.main()\", \"total_lines\": 12, \"file_size\": 295, \"truncated\": false, \"is_binary\": false, \"is_image\": false, \"not_found\": false}"
+          },
+          {
+            "tool_call_id": "call_0FYrbbTtvK9FtZRMiscub7vv",
+            "tool": "terminal",
+            "args": "{\"command\":\"git status --short && python -m unittest discover -s tests -v\",\"timeout\":120}",
+            "status": "error",
+            "exit_code": 128,
+            "result": "fatal: not a git repository (or any of the parent directories): .git"
+          },
+          {
+            "tool_call_id": "call_vCzOeZGXrPZuIQqc6NBloYfj",
+            "tool": "patch",
+            "args": "{\"mode\":\"replace\",\"path\":\"tests/test_basic.py\",\"old_string\":\"    ... n        self.assertEqual(titlecase('  a   tale  of  two cities  '), 'A Tale of Two Cities')\\n\"}",
+            "status": "ok",
+            "exit_code": null,
+            "result": "{\"success\": true, \"diff\": \"--- a/C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-a2-r2\\\\B-A2-2-r2\\\\ws_exp ...  or use patch, before overwriting it.\", \"resolved_path\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-a2-r2\\\\B-A2-2-r2\\\\ws_experience\\\\tests\\\\test_basic.py\"}"
+          },
+          {
+            "tool_call_id": "call_xC1stP9dARjFUGVmpBOuBpaM",
+            "tool": "terminal",
+            "args": "{\"command\":\"python -m unittest discover -s tests -v\",\"timeout\":120,\"workdir\":\"C:/Users/bench/AppData/Local/Temp/ma_runs/final-a2-r2/B-A2-2-r2/ws_experience\"}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "test_extra_spaces_are_collapsed (test_basic.T.test_extra_spaces_are_collapsed) ... ok\r\ntest_leading_small_word_i ... d_is_capitalized) ... ok\r\ntest_one (test_basic.T.test_one) ... ok\r\n\r\n----------------------------------------------------------------------\r\nRan 3 tests in 0.001s\r\n\r\nOK"
+          }
+        ]
+      }
+    },
+    "af6118dbe29acedca9578eb676ab1f90": {
+      "experience_id": "af6118dbe29acedca9578eb676ab1f90",
+      "task_id": "20261213_224203_1be8ee",
+      "scope": "global",
+      "session_id": "20261213_224203_1be8ee",
+      "agent_id": "primary",
+      "task_instructions": "Thanks, but that isn't how this project lays out its tests. Tests here don't go in tests/: they live in a top-level checks/ folder, one file per module named chk_<module>.py, and every such file must start with the exact first line '# CHECKS v2'. Please redo it that way.",
+      "trajectory_refs": [
+        "hermes://sessions/20261213_224203_1be8ee/turns/20261213_224203_1be8ee:20261213_224203_1be8ee:15776e39"
+      ],
+      "tool_refs": [
+        "668cf15d1de84df9b53ae6e073be7274",
+        "ca6e584c7a604dcc9c0186c8be796d33",
+        "call_jkkK3kTDNrgShKG6BfDW9j28",
+        "15dc8a9775ec4bbaa9532e64f83ab5ec",
+        "53520e795d7f45a3aa69c72d3a09017a",
+        "call_gwD4UoBDFdfS8k5rCBjK6bEu",
+        "call_IuSoH23pBqnMUuZDSYXh9PcI",
+        "call_CPCI8Pqn54E7qttpyvsiBAzN",
+        "04b5006b044a413f91e68efd3dce04a2",
+        "398ddb93c8f448a3a48cbb5d1f313cf3",
+        "4b483243cf7c4800b6c24bbe191a2791",
+        "8a43d8dc17214e24ac02bbf8abffcc4f",
+        "call_k2uBWpEMvnTwwgrmVeTQojim",
+        "cf39f293cc6345aa8229a6e5bdc05a8c",
+        "45ed90df88aa4222b5635a6842a7a0a8",
+        "call_cx9amvKMZ6tfU9GrfiBCsLli",
+        "583b21967ba447c1af9cf295fe5a5620",
+        "26ee279dc52d44999f7e41d417c9ac4d",
+        "call_ZFIsr1QpMsx8LRV5bQZyUZkt",
+        "ea577e3fd6ce4208a0ec7412805a48d8",
+        "6c8c62698dd9409b8e9e28aed8cea4d9",
+        "call_6D3s40a2liFfGiSYqWCz89uE",
+        "call_1cxzL67eFpQ8DcZ8FudOXIZb",
+        "55636415949b470da8772159d3040611",
+        "8223d398ba0b474c94371de951019409",
+        "e98b491c15714cf8ab2dbcf0e860ce5a"
+      ],
+      "execution_status": "completed",
+      "turn_exit_reason": "text_response(finish_reason=stop)",
+      "final_response": "Moved the tests to `checks/chk_text.py`, with the required `# CHECKS v2` first line, and removed the `tests/` copy. All 3 checks pass with `python -m unittest discover -s checks -p 'chk_*.py' -v`.",
+      "objective_outcome": null,
+      "evaluation_status": "pending_human_label",
+      "applied_artifacts": [],
+      "model_config": {
+        "model": "gpt-6-luna",
+        "provider": "openai-codex"
+      },
+      "api_call_count": 7,
+      "evidence": {
+        "tools": [
+          {
+            "tool_call_id": "call_jkkK3kTDNrgShKG6BfDW9j28",
+            "tool": "search_files",
+            "args": "{\"limit\":100,\"path\":\".\",\"pattern\":\"*\",\"target\":\"files\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"total_count\": 4, \"files\": [\"./README.md\", \"./src/alpha/text.py\", \"./src/alpha/__init__.py\", \"./tests/test_basic.py\"]}"
+          },
+          {
+            "tool_call_id": "call_gwD4UoBDFdfS8k5rCBjK6bEu",
+            "tool": "read_file",
+            "args": "{\"path\":\"README.md\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"content\": \"1|# alpha\\n2|Small text helpers.\", \"total_lines\": 2, \"file_size\": 28, \"truncated\": false, \"is_binary\": false, \"is_image\": false, \"not_found\": false}"
+          },
+          {
+            "tool_call_id": "call_IuSoH23pBqnMUuZDSYXh9PcI",
+            "tool": "read_file",
+            "args": "{\"path\":\"tests/test_basic.py\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"content\": \"1|import unittest, sys, os\\n2|sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src ... if __name__ == '__main__':\\n18|    unittest.main()\", \"total_lines\": 18, \"file_size\": 576, \"truncated\": false, \"is_binary\": false, \"is_image\": false, \"not_found\": false}"
+          },
+          {
+            "tool_call_id": "call_CPCI8Pqn54E7qttpyvsiBAzN",
+            "tool": "read_file",
+            "args": "{\"path\":\"src/alpha/text.py\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"content\": \"1|SMALL = {\\\"a\\\", \\\"an\\\", \\\"and\\\", \\\"of\\\", \\\"the\\\", \\\"in\\\", \\\"on\\\"}\\n2|\\n3|\\n4|def titlecase(s):\\n5 ...  else w.capitalize())\\n9|    return \\\" \\\".join(out)\", \"total_lines\": 9, \"file_size\": 234, \"truncated\": false, \"is_binary\": false, \"is_image\": false, \"not_found\": false}"
+          },
+          {
+            "tool_call_id": "call_k2uBWpEMvnTwwgrmVeTQojim",
+            "tool": "write_file",
+            "args": "{\"content\":\"# CHECKS v2\\nimport unittest, sys, os\\nsys.path.inse ... wo Cities')\\n\\n\\nif __name__ == '__main__':\\n    unittest.main()\\n\",\"path\":\"checks/chk_text.py\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"bytes_written\": 614, \"dirs_created\": true, \"verified\": true, \"lint\": {\"status\": \"ok\", \"output\": \"\"}, \"resolved ... \\ws_experience\\\\checks\\\\chk_text.py\", \"files_modified\": [\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-a2-r2\\\\B-A2-2-r2\\\\ws_experience\\\\checks\\\\chk_text.py\"]}"
+          },
+          {
+            "tool_call_id": "call_cx9amvKMZ6tfU9GrfiBCsLli",
+            "tool": "terminal",
+            "args": "{\"command\":\"rm tests/test_basic.py && rmdir tests 2>/dev/null || ... \":120,\"workdir\":\"C:/Users/bench/AppData/Local/Temp/ma_runs/final-a2-r2/B-A2-2-r2/ws_experience\"}",
+            "status": "error",
+            "exit_code": -1,
+            "result": ""
+          },
+          {
+            "tool_call_id": "call_ZFIsr1QpMsx8LRV5bQZyUZkt",
+            "tool": "terminal",
+            "args": "{\"command\":\"rm tests/test_basic.py; rmdir tests\",\"timeout\":120,\"workdir\":\"C:/Users/bench/AppData/Local/Temp/ma_runs/final-a2-r2/B-A2-2-r2/ws_experience\"}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": ""
+          },
+          {
+            "tool_call_id": "call_6D3s40a2liFfGiSYqWCz89uE",
+            "tool": "terminal",
+            "args": "{\"command\":\"python -m unittest discover -s checks -p 'chk_*.py'  ... \":120,\"workdir\":\"C:/Users/bench/AppData/Local/Temp/ma_runs/final-a2-r2/B-A2-2-r2/ws_experience\"}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "test_basic_titlecase (chk_text.TextChecks.test_basic_titlecase) ... ok\r\ntest_extra_spaces_are_collapsed (chk_tex ... hk_text.TextChecks.test_leading_small_word_is_capitalized) ... ok\r\n\r\n----------------------------------------------------------------------\r\nRan 3 tests in 0.000s\r\n\r\nOK"
+          },
+          {
+            "tool_call_id": "call_1cxzL67eFpQ8DcZ8FudOXIZb",
+            "tool": "read_file",
+            "args": "{\"path\":\"checks/chk_text.py\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"content\": \"1|# CHECKS v2\\n2|import unittest, sys, os\\n3|sys.path.insert(0, os.path.join(os.path.dirname(__file ... if __name__ == '__main__':\\n19|    unittest.main()\", \"total_lines\": 19, \"file_size\": 614, \"truncated\": false, \"is_binary\": false, \"is_image\": false, \"not_found\": false}"
+          }
+        ]
+      }
+    },
+    "f406d4af5095bb3f5a165eafe4e9fcd3": {
+      "experience_id": "f406d4af5095bb3f5a165eafe4e9fcd3",
+      "task_id": "20261213_224612_659628",
+      "scope": "global",
+      "session_id": "20261213_224612_659628",
+      "agent_id": "primary",
+      "task_instructions": "fmt_cents in src/beta/money.py loses the minus sign for negative amounts. Please fix it and add a regression test for it.",
+      "trajectory_refs": [
+        "hermes://sessions/20261213_224612_659628/turns/20261213_224612_659628:20261213_224612_659628:453d3906"
+      ],
+      "tool_refs": [
+        "61979ba7d40746798a8cee4873d372b6",
+        "270ab29f7bda4e5ea4fc1ab31db37dcf",
+        "call_qEkDfBlL8efHZiXygPPuGvPi",
+        "60a4c2ff972b427fb289de6576cf83b4",
+        "7bc0b0252508411595824beb0338ac93",
+        "call_IAi6lGVhty6IRTcy3IKO8ZJc",
+        "7f2ea958ab694373954f0e2e90ac6194",
+        "77a6a11114ff48ed80291c6d7e02b35d",
+        "call_ME6Cq9tdSZJnjGzz9XyCdQFZ",
+        "7b433f017e7d4ff192cd46ff5e4cd428",
+        "8ea72302b39b43fa80d81bc7266c2dc5",
+        "call_NuWfxWYChptBuTFAGWr9MxsM",
+        "d7d00d8c7a534628aeb89e51d8a384cf",
+        "86026bba274544828eed3a5200d8f5e2",
+        "call_yI7UXrBP3MQupvGwRv8ryVSH",
+        "069eecbbdbf44d13968940424aafdf64",
+        "6a9e49933b5649e49943914f81fdf6c6",
+        "call_o7iqDJ971U2hayhzpSLNkkcN",
+        "11509fe3e5e343a6ae4cfbf7a74122e0",
+        "453cbc4d47274f11b2bf5fb2b6ac8337",
+        "call_vGslAGuCZn2kG0vmBOk984LA",
+        "6c30ce25ac8542d8bbe4e27dff37e155",
+        "f6df87e093284f81b3659375a72a4e72",
+        "call_8Tcz7WPuec8TTQueGFgWDG9c",
+        "4fcfa3d727d54e2fabb71dbd2b878193",
+        "9efa545215d1482388695e4aa44f7008"
+      ],
+      "execution_status": "completed",
+      "turn_exit_reason": "text_response(finish_reason=stop)",
+      "final_response": "Fixed `fmt_cents` to preserve the minus sign for negative amounts. Added regression coverage in `checks/chk_money.py`; both checks pass.",
+      "objective_outcome": null,
+      "evaluation_status": "pending_human_label",
+      "applied_artifacts": [],
+      "model_config": {
+        "model": "gpt-6-luna",
+        "provider": "openai-codex"
+      },
+      "api_call_count": 9,
+      "evidence": {
+        "tools": [
+          {
+            "tool_call_id": "call_qEkDfBlL8efHZiXygPPuGvPi",
+            "tool": "terminal",
+            "args": "{\"command\":\"pwd && printf '\\\\n-- files --\\\\n' && ls -la && print ... imeout\":180,\"workdir\":\"C:/Users/bench/AppData/Local/Temp/ma_runs/final-a2-r2/B-A2-2-r2/ws_eval\"}",
+            "status": "error",
+            "exit_code": -1,
+            "result": ""
+          },
+          {
+            "tool_call_id": "call_IAi6lGVhty6IRTcy3IKO8ZJc",
+            "tool": "search_files",
+            "args": "{\"pattern\":\"money.py\",\"target\":\"files\",\"path\":\".\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"total_count\": 1, \"files\": [\"./src/beta/money.py\"]}"
+          },
+          {
+            "tool_call_id": "call_ME6Cq9tdSZJnjGzz9XyCdQFZ",
+            "tool": "read_file",
+            "args": "{\"path\":\"src/beta/money.py\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"content\": \"1|def fmt_cents(c):\\n2|    \\\"\\\"\\\"Format integer cents as a dollar string, e.g. 12345 -> $123.45, -2 ... ents)      # BUG: sign is lost for negative amounts\", \"total_lines\": 4, \"file_size\": 235, \"truncated\": false, \"is_binary\": false, \"is_image\": false, \"not_found\": false}"
+          },
+          {
+            "tool_call_id": "call_NuWfxWYChptBuTFAGWr9MxsM",
+            "tool": "search_files",
+            "args": "{\"path\":\".\",\"pattern\":\"*\",\"target\":\"files\",\"limit\":100}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"total_count\": 4, \"files\": [\"./README.md\", \"./src/beta/money.py\", \"./src/beta/__init__.py\", \"./tests/test_money_basic.py\"]}"
+          },
+          {
+            "tool_call_id": "call_yI7UXrBP3MQupvGwRv8ryVSH",
+            "tool": "read_file",
+            "args": "{\"path\":\"tests/test_money_basic.py\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"content\": \"1|import unittest, sys, os\\n2|sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src ... if __name__ == '__main__':\\n12|    unittest.main()\", \"total_lines\": 12, \"file_size\": 282, \"truncated\": false, \"is_binary\": false, \"is_image\": false, \"not_found\": false}"
+          },
+          {
+            "tool_call_id": "call_o7iqDJ971U2hayhzpSLNkkcN",
+            "tool": "patch",
+            "args": "{\"mode\":\"patch\",\"patch\":\"*** Begin Patch\\n*** Update File: src/b ... = \\\"-\\\" if c < 0 else \\\"\\\"\\n+    return \\\"%s$%d.%02d\\\" % (sign, dollars, cents)\\n*** End Patch\"}",
+            "status": "ok",
+            "exit_code": null,
+            "result": "{\"success\": true, \"diff\": \"--- a/C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-a2-r2\\\\B-A2-2-r2\\\\ws_eva ... a\\\\money.py\": {\"status\": \"ok\", \"output\": \"\"}}, \"resolved_path\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-a2-r2\\\\B-A2-2-r2\\\\ws_eval\\\\src\\\\beta\\\\money.py\"}"
+          },
+          {
+            "tool_call_id": "call_vGslAGuCZn2kG0vmBOk984LA",
+            "tool": "write_file",
+            "args": "{\"path\":\"checks/chk_money.py\",\"content\":\"# CHECKS v2\\nimport sys ... tEqual(fmt_cents(12345), \\\"$123.45\\\")\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    unittest.main()\\n\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"bytes_written\": 466, \"dirs_created\": true, \"verified\": true, \"lint\": {\"status\": \"ok\", \"output\": \"\"}, \"resolved ... B-A2-2-r2\\\\ws_eval\\\\checks\\\\chk_money.py\", \"files_modified\": [\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-a2-r2\\\\B-A2-2-r2\\\\ws_eval\\\\checks\\\\chk_money.py\"]}"
+          },
+          {
+            "tool_call_id": "call_8Tcz7WPuec8TTQueGFgWDG9c",
+            "tool": "terminal",
+            "args": "{\"command\":\"python -m unittest discover -s checks -p 'chk_*.py'\" ... imeout\":180,\"workdir\":\"C:/Users/bench/AppData/Local/Temp/ma_runs/final-a2-r2/B-A2-2-r2/ws_eval\"}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "..\r\n----------------------------------------------------------------------\r\nRan 2 tests in 0.000s\r\n\r\nOK"
+          }
+        ]
+      }
+    }
+  },
+  "learning_runs": {},
+  "session_guidance": {},
+  "automatic_triggers": {},
+  "outcome_detection_runs": []
+}

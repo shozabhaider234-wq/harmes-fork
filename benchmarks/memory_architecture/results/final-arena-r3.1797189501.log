@@ -1,0 +1,96 @@
+Memory provider 'hermes-memd' failed to register_system_prompt_section: system prompt section 'hermes-memd-learning' is already registered by plugin 'hermes-memd'
+8 jobs, concurrency 2
+[2026-12-13T19:29:59+00:00] B-MA-W1-r3 #1 o1-items: success_first tokens=256186
+[2026-12-13T19:34:30+00:00] B-MA-W1-r3 #2 o2-archived: failure tokens=299542
+[2026-12-13T19:35:14+00:00] A-MA-W1-r3 #1 o1-items: success_after_feedback tokens=312742
+[2026-12-13T19:39:10+00:00] B-MA-W1-r3 #3 o3-shipments: success_first tokens=265653
+[2026-12-13T19:42:16+00:00] A-MA-W1-r3 #2 o2-archived: failure tokens=424002
+[2026-12-13T19:44:16+00:00] A-MA-W1-r3 #3 o3-shipments: success_first tokens=188082
+[2026-12-13T19:48:11+00:00] A-MA-W1-r3 #4 o4-heavy: success_first tokens=181710
+[2026-12-13T19:50:09+00:00] B-MA-W1-r3 #4 o4-heavy: success_after_feedback tokens=439511
+[2026-12-13T19:50:25+00:00] A-MA-W1-r3 #5 o5-temps: success_first tokens=107580
+[2026-12-13T19:52:15+00:00] B-MA-W1-r3 #5 o5-temps: success_first tokens=91731
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 53138)
+Traceback (most recent call last):
+  File "C:\Users\bench\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\bench\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\bench\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "C:\Users\bench\AppData\Local\Programs\Python\Python314\Lib\http\server.py", line 485, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\bench\AppData\Local\Programs\Python\Python314\Lib\http\server.py", line 453, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\bench\AppData\Local\Programs\Python\Python314\Lib\socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+----------------------------------------
+[2026-12-13T19:56:28+00:00] A-MA-W1-r3 #6 o6-report: failure tokens=807237
+[2026-12-13T19:59:54+00:00] A-MA-W2-r3 #1 o1-planning-day: success_first tokens=160775
+[2026-12-13T20:00:49+00:00] A-MA-W2-r3 #2 o2-customer-workshop: success_first tokens=87171
+[2026-12-13T20:02:01+00:00] A-MA-W2-r3 #3 o3-kickoff: success_first tokens=126516
+[2026-12-13T20:02:51+00:00] B-MA-W1-r3 #6 o6-report: failure tokens=425570
+[2026-12-13T20:03:55+00:00] A-MA-W2-r3 #4 o4-breakfast: failure tokens=172759
+[2026-12-13T20:04:42+00:00] A-MA-W2-r3 #5 o5-reading: success_first tokens=70577
+[2026-12-13T20:07:21+00:00] B-MA-W2-r3 #1 o1-planning-day: success_first tokens=93881
+[2026-12-13T20:07:31+00:00] A-MA-W2-r3 #6 o6-offsite: failure tokens=353068
+[2026-12-13T20:08:53+00:00] B-MA-W2-r3 #2 o2-customer-workshop: success_first tokens=97101
+[2026-12-13T20:12:36+00:00] B-MA-W2-r3 #3 o3-kickoff: success_after_feedback tokens=254616
+[2026-12-13T20:14:33+00:00] B-MA-W2-r3 #4 o4-breakfast: success_first tokens=129914
+[2026-12-13T20:16:50+00:00] B-MA-W3-r3 #1 o1-maintainer: success_first tokens=148729
+[2026-12-13T20:17:03+00:00] B-MA-W2-r3 #5 o5-reading: success_first tokens=133851
+[2026-12-13T20:19:00+00:00] B-MA-W2-r3 #6 o6-offsite: success_first tokens=173081
+[2026-12-13T20:22:18+00:00] B-MA-W3-r3 #2 o2-dependency: success_first tokens=246592
+[2026-12-13T20:26:52+00:00] B-MA-W3-r3 #3 o3-same-maintainer: success_first tokens=359562
+[2026-12-13T20:28:57+00:00] A-MA-W3-r3 #1 o1-maintainer: success_first tokens=125126
+[2026-12-13T20:31:16+00:00] B-MA-W3-r3 #4 o4-postmortem: success_first tokens=412160
+[2026-12-13T20:32:15+00:00] A-MA-W3-r3 #2 o2-dependency: success_first tokens=163530
+[2026-12-13T20:34:13+00:00] B-MA-W3-r3 #5 o5-unrelated: success_first tokens=70671
+[2026-12-13T20:36:00+00:00] A-MA-W3-r3 #3 o3-same-maintainer: success_after_feedback tokens=460466
+[2026-12-13T20:38:11+00:00] B-MA-W3-r3 #6 o6-chain: success_first tokens=282431
+[2026-12-13T20:39:23+00:00] A-MA-W3-r3 #4 o4-postmortem: success_first tokens=185171
+[2026-12-13T20:42:08+00:00] A-MA-W3-r3 #5 o5-unrelated: success_first tokens=68278
+[2026-12-13T20:45:37+00:00] A-MA-W3-r3 #6 o6-chain: success_first tokens=204002
+[2026-12-13T20:49:19+00:00] A-MA-W4-r3 #1 o1-day1: success_first tokens=104591
+[2026-12-13T20:56:37+00:00] B-MA-W4-r3 #1 o1-day1: success_first tokens=107683
+[2026-12-13T21:07:06+00:00] B-MA-W4-r3 #2 o2-day2: success_first tokens=147529
+[2026-12-13T21:09:06+00:00] B-MA-W4-r3 #3 o3-day3: success_first tokens=134031
+[2026-12-13T21:09:49+00:00] A-MA-W4-r3 #2 o2-day2: success_after_feedback tokens=243752
+[2026-12-13T21:12:08+00:00] B-MA-W4-r3 #4 o4-storm: success_after_feedback tokens=403757
+[2026-12-13T21:13:00+00:00] B-MA-W4-r3 #5 o5-tally: success_first tokens=88575
+[2026-12-13T21:13:08+00:00] A-MA-W4-r3 #3 o3-day3: success_first tokens=209282
+[2026-12-13T21:16:09+00:00] A-MA-W4-r3 #4 o4-storm: success_after_feedback tokens=378567
+[2026-12-13T21:16:51+00:00] A-MA-W4-r3 #5 o5-tally: success_first tokens=85869
+[2026-12-13T21:17:46+00:00] B-MA-W4-r3 #6 o6-day5: failure tokens=388654
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 55377)
+Traceback (most recent call last):
+  File "C:\Users\bench\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\bench\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\bench\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "C:\Users\bench\AppData\Local\Programs\Python\Python314\Lib\http\server.py", line 485, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\bench\AppData\Local\Programs\Python\Python314\Lib\http\server.py", line 453, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\bench\AppData\Local\Programs\Python\Python314\Lib\socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+----------------------------------------
+[2026-12-13T21:28:50+00:00] A-MA-W4-r3 #6 o6-day5: failure tokens=392208

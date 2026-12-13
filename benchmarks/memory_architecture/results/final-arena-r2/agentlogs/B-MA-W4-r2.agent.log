@@ -1,0 +1,850 @@
+2026-12-13 23:37:16,099 INFO hermes_cli.boot_bootstrap: home maintenance: code changed to 10ca400d2bbc, running steps
+2026-12-13 23:37:16,164 WARNING hermes_cli.post_update: config migration skipped: This config predates version 12 (~2 years old) and can no longer be auto-migrated. Back up ~/AppData/Local/Temp/ma_runs/final-arena-r2/B-MA-W4-r2/home/config.yaml and run `hermes setup` to regenerate, or manually set _config_version: 12 after reviewing the changelog.
+2026-12-13 23:37:19,694 INFO hermes_cli.plugins: Plugin 'browser-browser-use' registered browser provider: browser-use
+2026-12-13 23:37:19,704 INFO hermes_cli.plugins: Plugin 'browser-browserbase' registered browser provider: browserbase
+2026-12-13 23:37:19,711 INFO hermes_cli.plugins: Plugin 'browser-firecrawl' registered browser provider: firecrawl
+2026-12-13 23:37:19,868 INFO hermes_cli.plugins: Plugin 'deepinfra' registered image_gen provider: deepinfra
+2026-12-13 23:37:19,874 INFO hermes_cli.plugins: Plugin 'fal' registered image_gen provider: fal
+2026-12-13 23:37:19,886 INFO hermes_cli.plugins: Plugin 'krea' registered image_gen provider: krea
+2026-12-13 23:37:19,892 INFO hermes_cli.plugins: Plugin 'meta-ai-image-gen' registered image_gen provider: meta-ai
+2026-12-13 23:37:19,899 INFO hermes_cli.plugins: Plugin 'openai' registered image_gen provider: openai
+2026-12-13 23:37:19,908 INFO hermes_cli.plugins: Plugin 'openai-codex' registered image_gen provider: openai-codex
+2026-12-13 23:37:19,929 INFO hermes_cli.plugins: Plugin 'openrouter' registered image_gen provider: openrouter
+2026-12-13 23:37:19,930 INFO hermes_cli.plugins: Plugin 'openrouter' registered image_gen provider: nous
+2026-12-13 23:37:19,944 INFO hermes_cli.plugins: Plugin 'xai' registered image_gen provider: xai
+2026-12-13 23:37:20,326 INFO hermes_cli.plugins: Plugin 'deepinfra' registered video_gen provider: deepinfra
+2026-12-13 23:37:20,340 INFO hermes_cli.plugins: Plugin 'fal' registered video_gen provider: fal
+2026-12-13 23:37:20,352 INFO hermes_cli.plugins: Plugin 'openrouter' registered video_gen provider: openrouter
+2026-12-13 23:37:20,363 INFO hermes_cli.plugins: Plugin 'xai' registered video_gen provider: xai
+2026-12-13 23:37:20,382 INFO hermes_cli.plugins: Plugin 'web-brave-free' registered web provider: brave-free
+2026-12-13 23:37:20,392 INFO hermes_cli.plugins: Plugin 'web-ddgs' registered web provider: ddgs
+2026-12-13 23:37:20,400 INFO hermes_cli.plugins: Plugin 'web-exa' registered web provider: exa
+2026-12-13 23:37:20,438 INFO hermes_cli.plugins: Plugin 'web-firecrawl' registered web provider: firecrawl
+2026-12-13 23:37:20,446 INFO hermes_cli.plugins: Plugin 'web-keenable' registered web provider: keenable
+2026-12-13 23:37:20,453 INFO hermes_cli.plugins: Plugin 'web-openai-native' registered web provider: openai-native
+2026-12-13 23:37:20,460 INFO hermes_cli.plugins: Plugin 'web-parallel' registered web provider: parallel
+2026-12-13 23:37:20,468 INFO hermes_cli.plugins: Plugin 'web-perplexity' registered web provider: perplexity
+2026-12-13 23:37:20,477 INFO hermes_cli.plugins: Plugin 'web-searxng' registered web provider: searxng
+2026-12-13 23:37:20,486 INFO hermes_cli.plugins: Plugin 'web-tavily' registered web provider: tavily
+2026-12-13 23:37:20,499 INFO hermes_cli.plugins: Plugin 'web-xai' registered web provider: xai
+2026-12-13 23:37:20,504 INFO hermes_cli.plugins: Plugin discovery complete: 59 found, 53 enabled
+2026-12-13 23:37:20,772 WARNING hermes_cli.auth: Nous OAuth state quarantined (terminal auth death): {"agent_key_id": null, "auth_json_exists": true, "auth_json_mtime": 1796758079.046366, "auth_json_path": "C:\\Users\\bench\\AppData\\Local\\Temp\\ma_runs\\final-arena-r2\\B-MA-W4-r2\\home\\auth.json", "auth_json_size": 13346, "client_id": "hermes-cli", "error_code": "invalid_grant", "reason": "runtime_access_refresh_failure", "refresh_token_fp": "7dc6309c0181", "token_already_expired": true}
+2026-12-13 23:37:28,276 WARNING hermes_state: state.db: linked SQLite 3.50.4 (interpreter E:\AI_Project_Sem3\harmes-fork\benchmarks\hermes_vs_memd\envs\fork-py3140\Scripts\python.exe) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.
+2026-12-13 23:37:29,981 INFO agent.credential_pool: credential pool: no available entries (all exhausted or empty)
+2026-12-13 23:37:31,092 WARNING agent.credential_pool: Codex OAuth refresh token is terminally invalid (Codex refresh token was already consumed by another client (e.g. Codex CLI or VS Code extension). Run `codex` in your terminal to generate fresh tokens, then run `hermes auth add openai-codex --type oauth` to re-authenticate.); clearing local token state. Re-run 'hermes auth add openai-codex' to sign in again.
+2026-12-13 23:37:31,134 INFO hermes_cli.auth: Codex auth recovered from Codex CLI auth.json (codex_auth_missing_access_token).
+2026-12-13 23:37:31,220 INFO run_agent: No .env file found. Using system environment variables.
+2026-12-13 23:37:35,410 WARNING cli: Background MCP discovery previously exited with no connected servers; retrying discovery thread
+2026-12-13 23:37:38,966 INFO run_agent: OpenAI client created (agent_init, shared=True) thread=MainThread:26236 provider=openai-codex base_url=https://chatgpt.com/backend-api/codex model=gpt-6-luna
+2026-12-13 23:37:38,992 INFO tools.registry: check_fn check_browser_back_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:37:38,996 INFO tools.registry: check_fn _browser_cdp_check returned False; dependent tools will be unavailable this turn
+2026-12-13 23:37:39,001 INFO tools.registry: check_fn check_browser_click_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:37:39,005 INFO tools.registry: check_fn check_browser_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:37:39,010 INFO tools.registry: check_fn _browser_dialog_check returned False; dependent tools will be unavailable this turn
+2026-12-13 23:37:40,502 INFO tools.registry: check_fn check_browser_navigate_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:37:40,509 INFO tools.registry: check_fn check_browser_press_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:37:40,516 INFO tools.registry: check_fn check_browser_scroll_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:37:40,522 INFO tools.registry: check_fn check_browser_snapshot_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:37:40,529 INFO tools.registry: check_fn check_browser_type_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:37:40,544 INFO tools.registry: check_fn check_browser_vision_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:37:40,597 INFO tools.registry: check_fn check_computer_use_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:37:40,645 INFO tools.registry: check_fn check_image_generation_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:37:40,675 INFO tools.registry: check_fn <lambda> returned False; dependent tools will be unavailable this turn
+2026-12-13 23:37:42,461 INFO agent.model_metadata: Cached context length gpt-6-luna@https://chatgpt.com/backend-api/codex -> 272,000 tokens
+2026-12-13 23:37:42,476 INFO tools.tool_search: tool_search activated (tier 1): 22 core/visible tools kept, 4 deferred (~3406 tokens), listing full (budget ~4000 tokens)
+2026-12-13 23:37:42,845 INFO agent.memory_manager: Memory provider 'hermes-memd' registered (1 tools)
+2026-12-13 23:37:43,207 INFO run_agent: Memory provider 'hermes-memd' activated
+2026-12-13 23:37:44,924 INFO [20261213_233727_edcbe0] agent.turn_context: conversation turn: session=20261213_233727_edcbe0 model=gpt-6-luna provider=openai-codex platform=cli history=0 msg="Today's arrivals at the harbour are three ships. Please schedule every one of th..."
+2026-12-13 23:37:45,028 INFO [20261213_233727_edcbe0] agent.compact_initial_context: Compact initial context snapshot_id=1a2581b8d386a805d4f4728c59cc3fa261e9258f25ff4729b3cc2835555a85e2 lineage_id=20261213_233727_edcbe0 token_budget=1500 token_count=259 token_count_method=hermes_rough_estimate_padded selected_memory_count=0 truncated=False budget_respected=True generation_elapsed_ms=1.4
+2026-12-13 23:37:47,260 INFO agent.auxiliary_client: Auxiliary auto-detect: using main provider openai-codex (gpt-6-luna)
+2026-12-13 23:37:47,271 INFO agent.auxiliary_client: Auxiliary title_generation: using openai-codex (gpt-6-luna) at https://chatgpt.com/backend-api/codex/
+2026-12-13 23:37:48,078 INFO run_agent: OpenAI client created (codex_stream_request, shared=False) thread=Thread-68 (<lambda>):23012 provider=openai-codex base_url=https://chatgpt.com/backend-api/codex model=gpt-6-luna
+2026-12-13 23:37:51,259 INFO agent.codex_runtime: Codex stream first parsed event at 1797187071.260 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:37:51,539 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187071.540 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:37:52,186 INFO [20261213_233727_edcbe0] agent.conversation_loop: API call #1: model=gpt-6-luna provider=openai-codex in=16608 out=36 total=16644 latency=4.8s cache=3712/16608 (22%) id=resp_0fb5bc8b4e799e64016b1ee5fcb12487d09fa17377d59c6baf
+2026-12-13 23:37:52,322 INFO tools.terminal_tool: Creating new local environment for task default...
+2026-12-13 23:37:53,705 INFO tools.environments.base: Session snapshot created (session=8dada1360dc2, cwd=C:\Users\bench\AppData\Local\Temp\ma_runs\final-arena-r2\B-MA-W4-r2\ws)
+2026-12-13 23:37:53,706 INFO tools.terminal_tool: local environment ready for task default
+2026-12-13 23:37:54,447 INFO [20261213_233727_edcbe0] agent.tool_executor: tool terminal completed (2.15s, 75 chars)
+2026-12-13 23:37:55,399 INFO agent.codex_runtime: Codex stream first parsed event at 1797187075.399 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:37:55,892 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187075.893 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:37:57,101 INFO [20261213_233727_edcbe0] agent.conversation_loop: API call #2: model=gpt-6-luna provider=openai-codex in=16687 out=64 total=16751 latency=2.6s cache=16384/16687 (98%) id=resp_0e0f1dfc085ee651016b1ee60177f087d0bd4b793be592513d
+2026-12-13 23:41:31,286 INFO tools.browser_tool: Started inactivity cleanup thread (timeout: 120s)
+2026-12-13 23:41:31,338 INFO tools.browser_tool: Created local browser session h_14bc952e18 for task 20261213_233727_edcbe0
+2026-12-13 23:41:34,365 INFO [20261213_233727_edcbe0] agent.tool_executor: tool browser_exec completed (217.20s, 1010 chars)
+2026-12-13 23:41:35,818 INFO agent.codex_runtime: Codex stream first parsed event at 1797187295.819 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:41:36,307 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187296.307 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:41:37,456 INFO [20261213_233727_edcbe0] agent.conversation_loop: API call #3: model=gpt-6-luna provider=openai-codex in=17179 out=63 total=17242 latency=2.8s cache=16512/17179 (96%) id=resp_09027648b0795def016b1ee6ddd48887d0b03350fce2f4e270
+2026-12-13 23:41:38,918 INFO [20261213_233727_edcbe0] agent.tool_executor: tool browser_exec completed (1.43s, 461 chars)
+2026-12-13 23:41:40,887 INFO agent.codex_runtime: Codex stream first parsed event at 1797187300.888 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:41:41,426 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187301.426 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:41:42,186 INFO [20261213_233727_edcbe0] agent.conversation_loop: API call #4: model=gpt-6-luna provider=openai-codex in=17502 out=40 total=17542 latency=3.2s cache=17024/17502 (97%) id=resp_0d20216a7bb64ae0016b1ee6e2610487d096746fa8d03bdb9b
+2026-12-13 23:41:43,752 INFO [20261213_233727_edcbe0] agent.tool_executor: tool browser_exec completed (1.50s, 2304 chars)
+2026-12-13 23:41:44,824 INFO agent.codex_runtime: Codex stream first parsed event at 1797187304.823 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:41:46,972 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187306.972 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:41:47,605 INFO [20261213_233727_edcbe0] agent.conversation_loop: API call #5: model=gpt-6-luna provider=openai-codex in=18371 out=71 total=18442 latency=3.8s cache=3712/18371 (20%) id=resp_00e73677b59aa27f016b1ee6e6df3487d09e6ea0bbb7a205ef
+2026-12-13 23:41:49,294 INFO [20261213_233727_edcbe0] agent.tool_executor: tool browser_exec completed (1.63s, 1054 chars)
+2026-12-13 23:41:50,815 INFO agent.codex_runtime: Codex stream first parsed event at 1797187310.815 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:41:51,388 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187311.389 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:41:52,414 INFO [20261213_233727_edcbe0] agent.conversation_loop: API call #6: model=gpt-6-luna provider=openai-codex in=18888 out=57 total=18945 latency=3.0s cache=17280/18888 (91%) id=resp_0d3a464cd84fcf0b016b1ee6ecacd087d0a04874072dd0d008
+2026-12-13 23:41:53,503 INFO [20261213_233727_edcbe0] agent.tool_executor: tool browser_exec completed (1.06s, 970 chars)
+2026-12-13 23:41:54,570 INFO agent.codex_runtime: Codex stream first parsed event at 1797187314.571 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:41:59,096 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187319.097 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:41:59,470 INFO [20261213_233727_edcbe0] agent.conversation_loop: API call #7: model=gpt-6-luna provider=openai-codex in=19462 out=241 total=19703 latency=5.9s cache=18688/19462 (96%) id=resp_02ec63c686569f1f016b1ee6f0912087d0925df5d87ea7f210
+2026-12-13 23:42:00,487 INFO [20261213_233727_edcbe0] agent.tool_executor: tool browser_exec completed (0.98s, 2470 chars)
+2026-12-13 23:42:02,111 INFO agent.codex_runtime: Codex stream first parsed event at 1797187322.112 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:42:06,044 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187326.045 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:42:06,776 INFO [20261213_233727_edcbe0] agent.conversation_loop: API call #8: model=gpt-6-luna provider=openai-codex in=20602 out=243 total=20845 latency=6.2s cache=18176/20602 (88%) id=resp_0db34b41b9b6c8d7016b1ee6f7875887d0bc3421e922780534
+2026-12-13 23:42:08,239 INFO [20261213_233727_edcbe0] agent.tool_executor: tool terminal completed (1.36s, 945 chars)
+2026-12-13 23:42:09,295 INFO agent.codex_runtime: Codex stream first parsed event at 1797187329.295 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:42:09,724 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187329.725 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:42:11,003 INFO [20261213_233727_edcbe0] agent.conversation_loop: API call #9: model=gpt-6-luna provider=openai-codex in=21283 out=57 total=21340 latency=2.6s cache=20480/21283 (96%) id=resp_0f7793a8dd37fddb016b1ee6ff4ed887d0a54be08c335b3d51
+2026-12-13 23:42:12,616 INFO [20261213_233727_edcbe0] agent.conversation_loop: Turn ended: reason=text_response(finish_reason=stop) model=gpt-6-luna api_calls=9/40 budget=9/40 tool_turns=8 last_msg_role=assistant response_len=183 session=20261213_233727_edcbe0
+2026-12-13 23:42:13,108 INFO tools.terminal_tool: Manually cleaned up environment for task: default
+2026-12-13 23:42:13,112 INFO tools.terminal_tool: Cleaned 1 environments
+2026-12-13 23:42:13,138 INFO cli: CLI cleanup calling memory shutdown for session 20261213_233727_edcbe0 with 18 message(s)
+2026-12-13 23:42:13,259 INFO agent.auxiliary_client: Auxiliary auto-detect: using main provider openai-codex (gpt-6-luna)
+2026-12-13 23:42:13,262 INFO agent.auxiliary_client: Auxiliary hermes_memd_learning: using openai-codex (gpt-6-luna) at https://chatgpt.com/backend-api/codex/
+2026-12-13 23:42:16,272 INFO agent.plugin_llm: plugin_llm.complete_structured plugin=hermes-memd provider=openai-codex model=gpt-6-luna task=hermes_memd_learning purpose=prime_outcome_detection content_type=json tokens=3065
+2026-12-13 23:42:26,520 INFO hermes_cli.plugins: Plugin 'browser-browser-use' registered browser provider: browser-use
+2026-12-13 23:42:26,553 INFO hermes_cli.plugins: Plugin 'browser-browserbase' registered browser provider: browserbase
+2026-12-13 23:42:26,605 INFO hermes_cli.plugins: Plugin 'browser-firecrawl' registered browser provider: firecrawl
+2026-12-13 23:42:27,124 INFO hermes_cli.plugins: Plugin 'deepinfra' registered image_gen provider: deepinfra
+2026-12-13 23:42:27,188 INFO hermes_cli.plugins: Plugin 'fal' registered image_gen provider: fal
+2026-12-13 23:42:27,212 INFO hermes_cli.plugins: Plugin 'krea' registered image_gen provider: krea
+2026-12-13 23:42:27,227 INFO hermes_cli.plugins: Plugin 'meta-ai-image-gen' registered image_gen provider: meta-ai
+2026-12-13 23:42:27,325 INFO hermes_cli.plugins: Plugin 'openai' registered image_gen provider: openai
+2026-12-13 23:42:27,367 INFO hermes_cli.plugins: Plugin 'openai-codex' registered image_gen provider: openai-codex
+2026-12-13 23:42:27,402 INFO hermes_cli.plugins: Plugin 'openrouter' registered image_gen provider: openrouter
+2026-12-13 23:42:27,404 INFO hermes_cli.plugins: Plugin 'openrouter' registered image_gen provider: nous
+2026-12-13 23:42:27,451 INFO hermes_cli.plugins: Plugin 'xai' registered image_gen provider: xai
+2026-12-13 23:42:28,032 INFO hermes_cli.plugins: Plugin 'deepinfra' registered video_gen provider: deepinfra
+2026-12-13 23:42:28,057 INFO hermes_cli.plugins: Plugin 'fal' registered video_gen provider: fal
+2026-12-13 23:42:28,072 INFO hermes_cli.plugins: Plugin 'openrouter' registered video_gen provider: openrouter
+2026-12-13 23:42:28,086 INFO hermes_cli.plugins: Plugin 'xai' registered video_gen provider: xai
+2026-12-13 23:42:28,157 INFO hermes_cli.plugins: Plugin 'web-brave-free' registered web provider: brave-free
+2026-12-13 23:42:28,176 INFO hermes_cli.plugins: Plugin 'web-ddgs' registered web provider: ddgs
+2026-12-13 23:42:28,201 INFO hermes_cli.plugins: Plugin 'web-exa' registered web provider: exa
+2026-12-13 23:42:28,264 INFO hermes_cli.plugins: Plugin 'web-firecrawl' registered web provider: firecrawl
+2026-12-13 23:42:28,282 INFO hermes_cli.plugins: Plugin 'web-keenable' registered web provider: keenable
+2026-12-13 23:42:28,300 INFO hermes_cli.plugins: Plugin 'web-openai-native' registered web provider: openai-native
+2026-12-13 23:42:28,322 INFO hermes_cli.plugins: Plugin 'web-parallel' registered web provider: parallel
+2026-12-13 23:42:28,334 INFO hermes_cli.plugins: Plugin 'web-perplexity' registered web provider: perplexity
+2026-12-13 23:42:28,347 INFO hermes_cli.plugins: Plugin 'web-searxng' registered web provider: searxng
+2026-12-13 23:42:28,365 INFO hermes_cli.plugins: Plugin 'web-tavily' registered web provider: tavily
+2026-12-13 23:42:28,393 INFO hermes_cli.plugins: Plugin 'web-xai' registered web provider: xai
+2026-12-13 23:42:28,407 INFO hermes_cli.plugins: Plugin discovery complete: 59 found, 53 enabled
+2026-12-13 23:42:33,505 WARNING hermes_state: state.db: linked SQLite 3.50.4 (interpreter E:\AI_Project_Sem3\harmes-fork\benchmarks\hermes_vs_memd\envs\fork-py3140\Scripts\python.exe) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.
+2026-12-13 23:42:33,818 INFO run_agent: No .env file found. Using system environment variables.
+2026-12-13 23:42:36,228 WARNING cli: Background MCP discovery previously exited with no connected servers; retrying discovery thread
+2026-12-13 23:42:39,384 INFO run_agent: OpenAI client created (agent_init, shared=True) thread=MainThread:10568 provider=openai-codex base_url=https://chatgpt.com/backend-api/codex model=gpt-6-luna
+2026-12-13 23:42:39,416 INFO tools.registry: check_fn check_browser_back_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:42:39,420 INFO tools.registry: check_fn _browser_cdp_check returned False; dependent tools will be unavailable this turn
+2026-12-13 23:42:39,423 INFO tools.registry: check_fn check_browser_click_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:42:39,428 INFO tools.registry: check_fn check_browser_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:42:39,432 INFO tools.registry: check_fn _browser_dialog_check returned False; dependent tools will be unavailable this turn
+2026-12-13 23:42:39,708 INFO tools.registry: check_fn check_browser_navigate_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:42:39,716 INFO tools.registry: check_fn check_browser_press_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:42:39,725 INFO tools.registry: check_fn check_browser_scroll_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:42:39,732 INFO tools.registry: check_fn check_browser_snapshot_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:42:39,739 INFO tools.registry: check_fn check_browser_type_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:42:39,747 INFO tools.registry: check_fn check_browser_vision_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:42:39,764 INFO tools.registry: check_fn check_computer_use_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:42:39,775 INFO tools.registry: check_fn check_image_generation_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:42:39,783 INFO tools.registry: check_fn <lambda> returned False; dependent tools will be unavailable this turn
+2026-12-13 23:42:39,979 INFO tools.tool_search: tool_search activated (tier 1): 22 core/visible tools kept, 4 deferred (~3406 tokens), listing full (budget ~4000 tokens)
+2026-12-13 23:42:40,212 INFO agent.memory_manager: Memory provider 'hermes-memd' registered (1 tools)
+2026-12-13 23:42:40,220 INFO run_agent: Memory provider 'hermes-memd' activated
+2026-12-13 23:42:43,877 INFO [20261213_234232_61ffbc] agent.turn_context: conversation turn: session=20261213_234232_61ffbc model=gpt-6-luna provider=openai-codex platform=cli history=0 msg='A new day has started and five more ships are arriving, so the old bookings are ...'
+2026-12-13 23:42:43,952 INFO [20261213_234232_61ffbc] agent.compact_initial_context: Compact initial context snapshot_id=1a2581b8d386a805d4f4728c59cc3fa261e9258f25ff4729b3cc2835555a85e2 lineage_id=20261213_234232_61ffbc token_budget=1500 token_count=259 token_count_method=hermes_rough_estimate_padded selected_memory_count=0 truncated=False budget_respected=True generation_elapsed_ms=1.18
+2026-12-13 23:42:44,403 INFO agent.auxiliary_client: Auxiliary auto-detect: using main provider openai-codex (gpt-6-luna)
+2026-12-13 23:42:44,409 INFO agent.auxiliary_client: Auxiliary title_generation: using openai-codex (gpt-6-luna) at https://chatgpt.com/backend-api/codex/
+2026-12-13 23:42:44,718 INFO run_agent: OpenAI client created (codex_stream_request, shared=False) thread=Thread-60 (<lambda>):21744 provider=openai-codex base_url=https://chatgpt.com/backend-api/codex model=gpt-6-luna
+2026-12-13 23:42:47,027 INFO agent.codex_runtime: Codex stream first parsed event at 1797187367.027 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:42:48,130 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187368.130 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:42:48,535 INFO [20261213_234232_61ffbc] agent.conversation_loop: API call #1: model=gpt-6-luna provider=openai-codex in=16596 out=20 total=16616 latency=4.2s cache=3712/16596 (22%) id=resp_034fca08871abb83016b1ee72505c487d0945461705074a44a
+2026-12-13 23:42:48,938 INFO [20261213_234232_61ffbc] agent.tool_executor: tool skill_view completed (0.29s, 15567 chars)
+2026-12-13 23:42:50,359 INFO agent.codex_runtime: Codex stream first parsed event at 1797187370.359 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:42:51,920 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187371.921 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:42:53,091 INFO [20261213_234232_61ffbc] agent.conversation_loop: API call #2: model=gpt-6-luna provider=openai-codex in=20654 out=65 total=20719 latency=4.1s cache=16384/20654 (79%) id=resp_0e14ae9a6bac7c6e016b1ee7280d3087d09628f6023acda4f8
+2026-12-13 23:42:53,193 INFO tools.browser_tool: Started inactivity cleanup thread (timeout: 120s)
+2026-12-13 23:42:53,221 INFO tools.browser_tool: Created local browser session h_8588d08e9b for task 20261213_234232_61ffbc
+2026-12-13 23:42:55,978 INFO [20261213_234232_61ffbc] agent.tool_executor: tool browser_exec completed (2.87s, 461 chars)
+2026-12-13 23:42:57,130 INFO agent.codex_runtime: Codex stream first parsed event at 1797187377.131 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:42:58,011 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187378.011 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:42:59,615 INFO [20261213_234232_61ffbc] agent.conversation_loop: API call #3: model=gpt-6-luna provider=openai-codex in=20979 out=88 total=21067 latency=3.6s cache=20480/20979 (98%) id=resp_07d516e455273719016b1ee72ef0fc87d0bc25c7acccf0a3a5
+2026-12-13 23:43:00,402 INFO [20261213_234232_61ffbc] agent.tool_executor: tool browser_exec completed (0.75s, 1247 chars)
+2026-12-13 23:43:01,320 INFO agent.codex_runtime: Codex stream first parsed event at 1797187381.321 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:43:02,334 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187382.335 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:43:03,677 INFO [20261213_234232_61ffbc] agent.conversation_loop: API call #4: model=gpt-6-luna provider=openai-codex in=21695 out=71 total=21766 latency=3.2s cache=20736/21695 (96%) id=resp_02189b45ea394644016b1ee733668c87d0a0c027f444355ffe
+2026-12-13 23:43:04,418 INFO [20261213_234232_61ffbc] agent.tool_executor: tool browser_exec completed (0.72s, 484 chars)
+2026-12-13 23:43:05,323 INFO agent.codex_runtime: Codex stream first parsed event at 1797187385.323 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:43:10,726 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187390.726 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:43:15,516 INFO [20261213_234232_61ffbc] agent.conversation_loop: API call #5: model=gpt-6-luna provider=openai-codex in=22004 out=525 total=22529 latency=11.1s cache=21504/22004 (98%) id=resp_0060203689138cf5016b1ee7375e2087d092b8ce48fd3dc34d
+2026-12-13 23:43:16,217 INFO [20261213_234232_61ffbc] agent.tool_executor: tool browser_exec completed (0.68s, 1269 chars)
+2026-12-13 23:43:17,048 INFO agent.codex_runtime: Codex stream first parsed event at 1797187397.048 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:43:18,215 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187398.215 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:43:21,942 INFO [20261213_234232_61ffbc] agent.conversation_loop: API call #6: model=gpt-6-luna provider=openai-codex in=23025 out=202 total=23227 latency=5.7s cache=21760/23025 (95%) id=resp_01a494d5db0f8460016b1ee7431ee887d0b4d9dab5ffd8ac1a
+2026-12-13 23:43:22,912 INFO [20261213_234232_61ffbc] agent.tool_executor: tool browser_exec completed (0.95s, 1430 chars)
+2026-12-13 23:43:24,143 INFO agent.codex_runtime: Codex stream first parsed event at 1797187404.144 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:43:29,459 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187409.460 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:43:30,452 INFO [20261213_234232_61ffbc] agent.conversation_loop: API call #7: model=gpt-6-luna provider=openai-codex in=23924 out=275 total=24199 latency=7.5s cache=22784/23924 (95%) id=resp_006d48dcf9bb18b8016b1ee749f76487d0862559eb7b009d4b
+2026-12-13 23:43:31,362 INFO [20261213_234232_61ffbc] agent.tool_executor: tool browser_exec completed (0.89s, 345 chars)
+2026-12-13 23:43:32,924 INFO agent.codex_runtime: Codex stream first parsed event at 1797187412.924 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:43:38,520 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187418.521 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:43:45,962 INFO [20261213_234232_61ffbc] agent.conversation_loop: API call #8: model=gpt-6-luna provider=openai-codex in=24400 out=648 total=25048 latency=14.6s cache=23680/24400 (97%) id=resp_0c11c31775d8413d016b1ee7526c9487d084968f11fd2fc09e
+2026-12-13 23:43:46,883 INFO [20261213_234232_61ffbc] agent.tool_executor: tool browser_exec completed (0.89s, 321 chars)
+2026-12-13 23:43:47,925 INFO agent.codex_runtime: Codex stream first parsed event at 1797187427.925 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:43:48,854 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187428.855 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:43:50,192 INFO [20261213_234232_61ffbc] agent.conversation_loop: API call #9: model=gpt-6-luna provider=openai-codex in=25245 out=65 total=25310 latency=3.3s cache=24192/25245 (96%) id=resp_0f6e8d81830eb3ae016b1ee761f19887d09f623bd15b8c7472
+2026-12-13 23:43:51,047 INFO [20261213_234232_61ffbc] agent.conversation_loop: Turn ended: reason=text_response(finish_reason=stop) model=gpt-6-luna api_calls=9/40 budget=9/40 tool_turns=8 last_msg_role=assistant response_len=296 session=20261213_234232_61ffbc
+2026-12-13 23:43:51,538 INFO cli: CLI cleanup calling memory shutdown for session 20261213_234232_61ffbc with 18 message(s)
+2026-12-13 23:43:51,645 INFO agent.auxiliary_client: Auxiliary auto-detect: using main provider openai-codex (gpt-6-luna)
+2026-12-13 23:43:51,647 INFO agent.auxiliary_client: Auxiliary hermes_memd_learning: using openai-codex (gpt-6-luna) at https://chatgpt.com/backend-api/codex/
+2026-12-13 23:43:54,311 INFO agent.plugin_llm: plugin_llm.complete_structured plugin=hermes-memd provider=openai-codex model=gpt-6-luna task=hermes_memd_learning purpose=prime_outcome_detection content_type=json tokens=2976
+2026-12-13 23:45:59,554 INFO hermes_cli.plugins: Plugin 'browser-browser-use' registered browser provider: browser-use
+2026-12-13 23:45:59,584 INFO hermes_cli.plugins: Plugin 'browser-browserbase' registered browser provider: browserbase
+2026-12-13 23:45:59,623 INFO hermes_cli.plugins: Plugin 'browser-firecrawl' registered browser provider: firecrawl
+2026-12-13 23:45:59,784 INFO hermes_cli.plugins: Plugin 'deepinfra' registered image_gen provider: deepinfra
+2026-12-13 23:45:59,787 INFO hermes_cli.plugins: Plugin 'fal' registered image_gen provider: fal
+2026-12-13 23:45:59,835 INFO hermes_cli.plugins: Plugin 'krea' registered image_gen provider: krea
+2026-12-13 23:45:59,845 INFO hermes_cli.plugins: Plugin 'meta-ai-image-gen' registered image_gen provider: meta-ai
+2026-12-13 23:45:59,855 INFO hermes_cli.plugins: Plugin 'openai' registered image_gen provider: openai
+2026-12-13 23:45:59,865 INFO hermes_cli.plugins: Plugin 'openai-codex' registered image_gen provider: openai-codex
+2026-12-13 23:45:59,967 INFO hermes_cli.plugins: Plugin 'openrouter' registered image_gen provider: openrouter
+2026-12-13 23:45:59,968 INFO hermes_cli.plugins: Plugin 'openrouter' registered image_gen provider: nous
+2026-12-13 23:46:00,168 INFO hermes_cli.plugins: Plugin 'xai' registered image_gen provider: xai
+2026-12-13 23:46:01,407 INFO hermes_cli.plugins: Plugin 'deepinfra' registered video_gen provider: deepinfra
+2026-12-13 23:46:01,469 INFO hermes_cli.plugins: Plugin 'fal' registered video_gen provider: fal
+2026-12-13 23:46:01,518 INFO hermes_cli.plugins: Plugin 'openrouter' registered video_gen provider: openrouter
+2026-12-13 23:46:01,588 INFO hermes_cli.plugins: Plugin 'xai' registered video_gen provider: xai
+2026-12-13 23:46:01,748 INFO hermes_cli.plugins: Plugin 'web-brave-free' registered web provider: brave-free
+2026-12-13 23:46:01,789 INFO hermes_cli.plugins: Plugin 'web-ddgs' registered web provider: ddgs
+2026-12-13 23:46:01,855 INFO hermes_cli.plugins: Plugin 'web-exa' registered web provider: exa
+2026-12-13 23:46:01,908 INFO hermes_cli.plugins: Plugin 'web-firecrawl' registered web provider: firecrawl
+2026-12-13 23:46:01,944 INFO hermes_cli.plugins: Plugin 'web-keenable' registered web provider: keenable
+2026-12-13 23:46:01,972 INFO hermes_cli.plugins: Plugin 'web-openai-native' registered web provider: openai-native
+2026-12-13 23:46:02,016 INFO hermes_cli.plugins: Plugin 'web-parallel' registered web provider: parallel
+2026-12-13 23:46:02,073 INFO hermes_cli.plugins: Plugin 'web-perplexity' registered web provider: perplexity
+2026-12-13 23:46:02,108 INFO hermes_cli.plugins: Plugin 'web-searxng' registered web provider: searxng
+2026-12-13 23:46:02,165 INFO hermes_cli.plugins: Plugin 'web-tavily' registered web provider: tavily
+2026-12-13 23:46:02,205 INFO hermes_cli.plugins: Plugin 'web-xai' registered web provider: xai
+2026-12-13 23:46:02,224 INFO hermes_cli.plugins: Plugin discovery complete: 59 found, 53 enabled
+2026-12-13 23:46:04,224 WARNING hermes_state: state.db: linked SQLite 3.50.4 (interpreter E:\AI_Project_Sem3\harmes-fork\benchmarks\hermes_vs_memd\envs\fork-py3140\Scripts\python.exe) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.
+2026-12-13 23:46:04,511 INFO run_agent: No .env file found. Using system environment variables.
+2026-12-13 23:46:06,940 WARNING cli: Background MCP discovery previously exited with no connected servers; retrying discovery thread
+2026-12-13 23:46:10,073 INFO run_agent: OpenAI client created (agent_init, shared=True) thread=MainThread:5240 provider=openai-codex base_url=https://chatgpt.com/backend-api/codex model=gpt-6-luna
+2026-12-13 23:46:10,100 INFO tools.registry: check_fn check_browser_back_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:46:10,105 INFO tools.registry: check_fn _browser_cdp_check returned False; dependent tools will be unavailable this turn
+2026-12-13 23:46:10,109 INFO tools.registry: check_fn check_browser_click_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:46:10,113 INFO tools.registry: check_fn check_browser_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:46:10,117 INFO tools.registry: check_fn _browser_dialog_check returned False; dependent tools will be unavailable this turn
+2026-12-13 23:46:10,352 INFO tools.registry: check_fn check_browser_navigate_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:46:10,356 INFO tools.registry: check_fn check_browser_press_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:46:10,360 INFO tools.registry: check_fn check_browser_scroll_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:46:10,364 INFO tools.registry: check_fn check_browser_snapshot_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:46:10,368 INFO tools.registry: check_fn check_browser_type_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:46:10,375 INFO tools.registry: check_fn check_browser_vision_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:46:10,390 INFO tools.registry: check_fn check_computer_use_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:46:10,399 INFO tools.registry: check_fn check_image_generation_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:46:10,407 INFO tools.registry: check_fn <lambda> returned False; dependent tools will be unavailable this turn
+2026-12-13 23:46:10,659 INFO tools.tool_search: tool_search activated (tier 1): 22 core/visible tools kept, 4 deferred (~3406 tokens), listing full (budget ~4000 tokens)
+2026-12-13 23:46:10,928 INFO agent.memory_manager: Memory provider 'hermes-memd' registered (1 tools)
+2026-12-13 23:46:10,938 INFO run_agent: Memory provider 'hermes-memd' activated
+2026-12-13 23:46:13,399 INFO [20261213_234232_61ffbc] agent.turn_context: conversation turn: session=20261213_234232_61ffbc model=gpt-6-luna provider=openai-codex platform=cli history=18 msg='I ran the acceptance check for this step and it did not pass. Please re-read wha...'
+2026-12-13 23:46:13,775 INFO run_agent: OpenAI client created (codex_stream_request, shared=False) thread=Thread-55 (<lambda>):2668 provider=openai-codex base_url=https://chatgpt.com/backend-api/codex model=gpt-6-luna
+2026-12-13 23:46:16,601 INFO agent.codex_runtime: Codex stream first parsed event at 1797187576.602 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:46:17,198 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187577.199 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:46:18,883 INFO [20261213_234232_61ffbc] agent.conversation_loop: API call #1: model=gpt-6-luna provider=openai-codex in=25349 out=69 total=25418 latency=5.3s cache=25088/25349 (99%) id=resp_0f6e8d81830eb3ae016b1ee7f6632487d09f8bec9e680aaa3d
+2026-12-13 23:46:19,116 INFO tools.browser_tool: Started inactivity cleanup thread (timeout: 120s)
+2026-12-13 23:46:19,142 INFO tools.browser_tool: Created local browser session h_8b081c50a0 for task 20261213_234232_61ffbc
+2026-12-13 23:46:21,478 INFO [20261213_234232_61ffbc] agent.tool_executor: tool browser_exec completed (2.49s, 1889 chars)
+2026-12-13 23:46:22,810 INFO agent.codex_runtime: Codex stream first parsed event at 1797187582.810 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:46:27,499 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187587.500 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:46:27,901 INFO [20261213_234232_61ffbc] agent.conversation_loop: API call #2: model=gpt-6-luna provider=openai-codex in=26128 out=119 total=26247 latency=6.4s cache=25216/26128 (97%) id=resp_0f6e8d81830eb3ae016b1ee7fcc0e087d0a2b99373d1099ad8
+2026-12-13 23:46:28,030 INFO tools.browser_tool: Created local browser session h_15c87a1d01 for task bu-named-scheduler-fix
+2026-12-13 23:46:34,690 INFO [20261213_234232_61ffbc] agent.tool_executor: tool browser_exec completed (6.76s, 1205 chars)
+2026-12-13 23:46:36,206 INFO agent.codex_runtime: Codex stream first parsed event at 1797187596.207 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:46:41,843 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187601.844 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:46:51,353 INFO [20261213_234232_61ffbc] agent.conversation_loop: API call #3: model=gpt-6-luna provider=openai-codex in=26859 out=794 total=27653 latency=16.6s cache=25984/26859 (97%) id=resp_0f6e8d81830eb3ae016b1ee80a172487d0918435b38b20dc0d
+2026-12-13 23:46:53,508 INFO [20261213_234232_61ffbc] agent.tool_executor: tool browser_exec completed (2.13s, 1320 chars)
+2026-12-13 23:46:54,784 INFO agent.codex_runtime: Codex stream first parsed event at 1797187614.784 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:46:58,214 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187618.214 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:47:01,623 INFO [20261213_234232_61ffbc] agent.conversation_loop: API call #4: model=gpt-6-luna provider=openai-codex in=28170 out=333 total=28503 latency=8.1s cache=26624/28170 (95%) id=resp_0f6e8d81830eb3ae016b1ee81cac7487d08583a8ab3c1e354b
+2026-12-13 23:47:02,837 INFO [20261213_234232_61ffbc] agent.tool_executor: tool browser_exec completed (1.18s, 2466 chars)
+2026-12-13 23:47:04,028 INFO agent.codex_runtime: Codex stream first parsed event at 1797187624.029 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:47:08,100 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187628.101 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:47:12,199 INFO [20261213_234232_61ffbc] agent.conversation_loop: API call #5: model=gpt-6-luna provider=openai-codex in=29375 out=346 total=29721 latency=9.3s cache=28032/29375 (95%) id=resp_0f6e8d81830eb3ae016b1ee825f1b887d0a06128da1e252bfa
+2026-12-13 23:47:14,689 INFO [20261213_234232_61ffbc] agent.tool_executor: tool browser_exec completed (2.44s, 783 chars)
+2026-12-13 23:47:16,002 INFO agent.codex_runtime: Codex stream first parsed event at 1797187636.002 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:47:16,637 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187636.637 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:47:17,424 INFO [20261213_234232_61ffbc] agent.conversation_loop: API call #6: model=gpt-6-luna provider=openai-codex in=30070 out=32 total=30102 latency=2.7s cache=29184/30070 (97%) id=resp_0f6e8d81830eb3ae016b1ee831d55487d0a31341b2365a24f6
+2026-12-13 23:47:18,528 INFO [20261213_234232_61ffbc] agent.conversation_loop: Turn ended: reason=text_response(finish_reason=stop) model=gpt-6-luna api_calls=6/40 budget=6/40 tool_turns=13 last_msg_role=assistant response_len=137 session=20261213_234232_61ffbc
+2026-12-13 23:47:19,004 INFO tools.browser_tool: Emergency cleanup: closing 1 active session(s)...
+2026-12-13 23:47:19,198 INFO agent.auxiliary_client: Auxiliary auto-detect: using main provider openai-codex (gpt-6-luna)
+2026-12-13 23:47:19,202 INFO agent.auxiliary_client: Auxiliary hermes_memd_learning: using openai-codex (gpt-6-luna) at https://chatgpt.com/backend-api/codex/
+2026-12-13 23:47:20,145 INFO cli: CLI cleanup calling memory shutdown for session 20261213_234232_61ffbc with 30 message(s)
+2026-12-13 23:47:20,183 INFO agent.review_jobs: memory_review {"event": "queued", "job_id": "4d244012b4cb4e728929f7d6ac8fb792", "profile": "C:\\Users\\bench\\AppData\\Local\\Temp\\ma_runs\\final-arena-r2\\B-MA-W4-r2\\home", "queue_length": 1}
+2026-12-13 23:47:20,206 ERROR agent.review_scheduler: Memory review dispatch failed
+Traceback (most recent call last):
+  File "E:\AI_Project_Sem3\harmes-fork\agent\review_scheduler.py", line 177, in _loop
+    timeout = self.tick()
+  File "E:\AI_Project_Sem3\harmes-fork\agent\review_scheduler.py", line 206, in tick
+    future = self._pool.submit(profile.context.copy().run, self._execute, profile, job, run)
+  File "C:\Users\bench\AppData\Local\Programs\Python\Python314\Lib\concurrent\futures\thread.py", line 207, in submit
+    raise RuntimeError('cannot schedule new futures after '
+                       'interpreter shutdown')
+RuntimeError: cannot schedule new futures after interpreter shutdown
+2026-12-13 23:47:26,601 INFO agent.plugin_llm: plugin_llm.complete_structured plugin=hermes-memd provider=openai-codex model=gpt-6-luna task=hermes_memd_learning purpose=prime_outcome_detection content_type=json tokens=3816
+2026-12-13 23:49:44,502 INFO hermes_cli.plugins: Plugin 'browser-browser-use' registered browser provider: browser-use
+2026-12-13 23:49:44,515 INFO hermes_cli.plugins: Plugin 'browser-browserbase' registered browser provider: browserbase
+2026-12-13 23:49:44,554 INFO hermes_cli.plugins: Plugin 'browser-firecrawl' registered browser provider: firecrawl
+2026-12-13 23:49:44,971 INFO hermes_cli.plugins: Plugin 'deepinfra' registered image_gen provider: deepinfra
+2026-12-13 23:49:45,036 INFO hermes_cli.plugins: Plugin 'fal' registered image_gen provider: fal
+2026-12-13 23:49:45,057 INFO hermes_cli.plugins: Plugin 'krea' registered image_gen provider: krea
+2026-12-13 23:49:45,073 INFO hermes_cli.plugins: Plugin 'meta-ai-image-gen' registered image_gen provider: meta-ai
+2026-12-13 23:49:45,099 INFO hermes_cli.plugins: Plugin 'openai' registered image_gen provider: openai
+2026-12-13 23:49:45,193 INFO hermes_cli.plugins: Plugin 'openai-codex' registered image_gen provider: openai-codex
+2026-12-13 23:49:45,225 INFO hermes_cli.plugins: Plugin 'openrouter' registered image_gen provider: openrouter
+2026-12-13 23:49:45,227 INFO hermes_cli.plugins: Plugin 'openrouter' registered image_gen provider: nous
+2026-12-13 23:49:45,290 INFO hermes_cli.plugins: Plugin 'xai' registered image_gen provider: xai
+2026-12-13 23:49:45,912 INFO hermes_cli.plugins: Plugin 'deepinfra' registered video_gen provider: deepinfra
+2026-12-13 23:49:45,936 INFO hermes_cli.plugins: Plugin 'fal' registered video_gen provider: fal
+2026-12-13 23:49:45,950 INFO hermes_cli.plugins: Plugin 'openrouter' registered video_gen provider: openrouter
+2026-12-13 23:49:45,962 INFO hermes_cli.plugins: Plugin 'xai' registered video_gen provider: xai
+2026-12-13 23:49:46,019 INFO hermes_cli.plugins: Plugin 'web-brave-free' registered web provider: brave-free
+2026-12-13 23:49:46,038 INFO hermes_cli.plugins: Plugin 'web-ddgs' registered web provider: ddgs
+2026-12-13 23:49:46,059 INFO hermes_cli.plugins: Plugin 'web-exa' registered web provider: exa
+2026-12-13 23:49:46,133 INFO hermes_cli.plugins: Plugin 'web-firecrawl' registered web provider: firecrawl
+2026-12-13 23:49:46,158 INFO hermes_cli.plugins: Plugin 'web-keenable' registered web provider: keenable
+2026-12-13 23:49:46,185 INFO hermes_cli.plugins: Plugin 'web-openai-native' registered web provider: openai-native
+2026-12-13 23:49:46,213 INFO hermes_cli.plugins: Plugin 'web-parallel' registered web provider: parallel
+2026-12-13 23:49:46,224 INFO hermes_cli.plugins: Plugin 'web-perplexity' registered web provider: perplexity
+2026-12-13 23:49:46,237 INFO hermes_cli.plugins: Plugin 'web-searxng' registered web provider: searxng
+2026-12-13 23:49:46,252 INFO hermes_cli.plugins: Plugin 'web-tavily' registered web provider: tavily
+2026-12-13 23:49:46,276 INFO hermes_cli.plugins: Plugin 'web-xai' registered web provider: xai
+2026-12-13 23:49:46,283 INFO hermes_cli.plugins: Plugin discovery complete: 59 found, 53 enabled
+2026-12-13 23:49:48,989 WARNING hermes_state: state.db: linked SQLite 3.50.4 (interpreter E:\AI_Project_Sem3\harmes-fork\benchmarks\hermes_vs_memd\envs\fork-py3140\Scripts\python.exe) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.
+2026-12-13 23:49:49,241 INFO run_agent: No .env file found. Using system environment variables.
+2026-12-13 23:49:50,705 WARNING cli: Background MCP discovery previously exited with no connected servers; retrying discovery thread
+2026-12-13 23:49:54,153 INFO run_agent: OpenAI client created (agent_init, shared=True) thread=MainThread:13112 provider=openai-codex base_url=https://chatgpt.com/backend-api/codex model=gpt-6-luna
+2026-12-13 23:49:54,180 INFO tools.registry: check_fn check_browser_back_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:49:54,185 INFO tools.registry: check_fn _browser_cdp_check returned False; dependent tools will be unavailable this turn
+2026-12-13 23:49:54,189 INFO tools.registry: check_fn check_browser_click_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:49:54,194 INFO tools.registry: check_fn check_browser_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:49:54,200 INFO tools.registry: check_fn _browser_dialog_check returned False; dependent tools will be unavailable this turn
+2026-12-13 23:49:54,438 INFO tools.registry: check_fn check_browser_navigate_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:49:54,442 INFO tools.registry: check_fn check_browser_press_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:49:54,446 INFO tools.registry: check_fn check_browser_scroll_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:49:54,450 INFO tools.registry: check_fn check_browser_snapshot_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:49:54,454 INFO tools.registry: check_fn check_browser_type_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:49:54,461 INFO tools.registry: check_fn check_browser_vision_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:49:54,478 INFO tools.registry: check_fn check_computer_use_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:49:54,489 INFO tools.registry: check_fn check_image_generation_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:49:54,497 INFO tools.registry: check_fn <lambda> returned False; dependent tools will be unavailable this turn
+2026-12-13 23:49:54,699 INFO tools.tool_search: tool_search activated (tier 1): 22 core/visible tools kept, 4 deferred (~3406 tokens), listing full (budget ~4000 tokens)
+2026-12-13 23:49:54,952 INFO agent.memory_manager: Memory provider 'hermes-memd' registered (1 tools)
+2026-12-13 23:49:54,962 INFO run_agent: Memory provider 'hermes-memd' activated
+2026-12-13 23:49:57,148 INFO [20261213_234948_c84631] agent.turn_context: conversation turn: session=20261213_234948_c84631 model=gpt-6-luna provider=openai-codex platform=cli history=0 msg='New day, new arrivals: five ships again. The harbour office says conditions have...'
+2026-12-13 23:49:57,221 INFO [20261213_234948_c84631] agent.compact_initial_context: Compact initial context snapshot_id=1a2581b8d386a805d4f4728c59cc3fa261e9258f25ff4729b3cc2835555a85e2 lineage_id=20261213_234948_c84631 token_budget=1500 token_count=259 token_count_method=hermes_rough_estimate_padded selected_memory_count=0 truncated=False budget_respected=True generation_elapsed_ms=1.4
+2026-12-13 23:49:57,615 INFO agent.auxiliary_client: Auxiliary auto-detect: using main provider openai-codex (gpt-6-luna)
+2026-12-13 23:49:57,622 INFO agent.auxiliary_client: Auxiliary title_generation: using openai-codex (gpt-6-luna) at https://chatgpt.com/backend-api/codex/
+2026-12-13 23:49:57,881 INFO run_agent: OpenAI client created (codex_stream_request, shared=False) thread=Thread-60 (<lambda>):7820 provider=openai-codex base_url=https://chatgpt.com/backend-api/codex model=gpt-6-luna
+2026-12-13 23:50:00,065 INFO agent.codex_runtime: Codex stream first parsed event at 1797187800.066 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:50:13,448 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187813.448 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:50:13,883 INFO [20261213_234948_c84631] agent.conversation_loop: API call #1: model=gpt-6-luna provider=openai-codex in=16595 out=20 total=16615 latency=16.3s cache=16384/16595 (99%) id=resp_0bfa09b33507cfcf016b1ee8d605fc87d089328eb22bcc9a3e
+2026-12-13 23:50:14,275 INFO [20261213_234948_c84631] agent.tool_executor: tool skill_view completed (0.29s, 15567 chars)
+2026-12-13 23:50:15,302 INFO agent.codex_runtime: Codex stream first parsed event at 1797187815.302 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:50:16,940 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187816.940 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:50:18,737 INFO [20261213_234948_c84631] agent.conversation_loop: API call #2: model=gpt-6-luna provider=openai-codex in=20653 out=98 total=20751 latency=4.4s cache=16384/20653 (79%) id=resp_0fe2b59968f0a312016b1ee8e53c1087d0bd785f1c1c12867a
+2026-12-13 23:50:18,842 INFO tools.browser_tool: Started inactivity cleanup thread (timeout: 120s)
+2026-12-13 23:50:18,872 INFO tools.browser_tool: Created local browser session h_0a8454bf99 for task 20261213_234948_c84631
+2026-12-13 23:50:20,765 INFO [20261213_234948_c84631] agent.tool_executor: tool browser_exec completed (2.01s, 1889 chars)
+2026-12-13 23:50:21,803 INFO agent.codex_runtime: Codex stream first parsed event at 1797187821.803 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:50:23,018 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187823.018 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:50:24,471 INFO [20261213_234948_c84631] agent.conversation_loop: API call #3: model=gpt-6-luna provider=openai-codex in=21460 out=75 total=21535 latency=3.7s cache=20480/21460 (95%) id=resp_0980e043a1be8dd6016b1ee8ebdbcc87d09cd1c05d686772dd
+2026-12-13 23:50:24,519 INFO tools.terminal_tool: Creating new local environment for task default...
+2026-12-13 23:50:25,537 INFO tools.environments.base: Session snapshot created (session=04c77d8a8b96, cwd=C:\Users\bench\AppData\Local\Temp\ma_runs\final-arena-r2\B-MA-W4-r2\ws)
+2026-12-13 23:50:25,538 INFO tools.terminal_tool: local environment ready for task default
+2026-12-13 23:50:25,578 WARNING [20261213_234948_c84631] agent.tool_executor: Tool terminal returned error (1.07s): {"output": "", "exit_code": -1, "error": "BLOCKED: Command flagged as dangerous (script execution via -e/-c flag) but single-query mode (-q) runs without a user present to approve it. Find an alternat
+2026-12-13 23:50:26,461 INFO agent.codex_runtime: Codex stream first parsed event at 1797187826.461 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:50:28,083 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187828.083 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:50:29,333 INFO [20261213_234948_c84631] agent.conversation_loop: API call #4: model=gpt-6-luna provider=openai-codex in=21629 out=68 total=21697 latency=3.7s cache=21248/21629 (98%) id=resp_077b0ab970947d7a016b1ee8f07f5887d09bbf7af2771fa45c
+2026-12-13 23:50:31,949 INFO [20261213_234948_c84631] agent.tool_executor: tool browser_exec completed (2.57s, 312 chars)
+2026-12-13 23:50:33,252 INFO agent.codex_runtime: Codex stream first parsed event at 1797187833.253 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:50:51,624 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187851.624 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:50:52,477 INFO [20261213_234948_c84631] agent.conversation_loop: API call #5: model=gpt-6-luna provider=openai-codex in=21911 out=50 total=21961 latency=20.5s cache=21504/21911 (98%) id=resp_0db1806d338c3805016b1ee8f716f087d095d32ef4a1fda9b9
+2026-12-13 23:50:53,517 INFO [20261213_234948_c84631] agent.tool_executor: tool browser_exec completed (1.02s, 686 chars)
+2026-12-13 23:50:54,934 INFO agent.codex_runtime: Codex stream first parsed event at 1797187854.935 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:50:56,193 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187856.193 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:50:57,192 INFO [20261213_234948_c84631] agent.conversation_loop: API call #6: model=gpt-6-luna provider=openai-codex in=22253 out=56 total=22309 latency=3.6s cache=21760/22253 (98%) id=resp_04fcf68ccd448e3b016b1ee90ca6ec87d0aeaaecaffc318bfc
+2026-12-13 23:50:58,039 INFO [20261213_234948_c84631] agent.tool_executor: tool browser_exec completed (0.80s, 1010 chars)
+2026-12-13 23:50:59,228 INFO agent.codex_runtime: Codex stream first parsed event at 1797187859.228 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:51:00,021 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187860.021 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:51:01,400 INFO [20261213_234948_c84631] agent.conversation_loop: API call #7: model=gpt-6-luna provider=openai-codex in=22736 out=75 total=22811 latency=3.3s cache=22016/22736 (97%) id=resp_09dfd7a59cf19419016b1ee9110b3087d08a5030679a13a8d1
+2026-12-13 23:51:02,567 INFO [20261213_234948_c84631] agent.tool_executor: tool browser_exec completed (1.12s, 1169 chars)
+2026-12-13 23:51:03,641 INFO agent.codex_runtime: Codex stream first parsed event at 1797187863.641 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:51:08,020 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187868.020 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:51:08,738 INFO [20261213_234948_c84631] agent.conversation_loop: API call #8: model=gpt-6-luna provider=openai-codex in=23402 out=141 total=23543 latency=6.1s cache=3712/23402 (16%) id=resp_00246a23d9ff95a4016b1ee915901087d0a9e727bcc5ef2e17
+2026-12-13 23:51:09,621 INFO [20261213_234948_c84631] agent.tool_executor: tool browser_exec completed (0.84s, 330 chars)
+2026-12-13 23:51:11,256 INFO agent.codex_runtime: Codex stream first parsed event at 1797187871.257 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:51:15,272 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187875.273 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:51:15,754 INFO [20261213_234948_c84631] agent.conversation_loop: API call #9: model=gpt-6-luna provider=openai-codex in=23738 out=108 total=23846 latency=6.1s cache=22528/23738 (95%) id=resp_007d4c2d266a3175016b1ee91cb41487d0a28d34f724135ae6
+2026-12-13 23:51:16,978 INFO [20261213_234948_c84631] agent.tool_executor: tool browser_exec completed (1.16s, 855 chars)
+2026-12-13 23:51:18,057 INFO agent.codex_runtime: Codex stream first parsed event at 1797187878.058 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:51:24,286 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187884.286 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:51:30,184 INFO [20261213_234948_c84631] agent.conversation_loop: API call #10: model=gpt-6-luna provider=openai-codex in=24197 out=630 total=24827 latency=13.2s cache=23552/24197 (97%) id=resp_0cd2506e2f249987016b1ee923f41c87d0a2708767c5ce6ad6
+2026-12-13 23:51:31,097 INFO [20261213_234948_c84631] agent.tool_executor: tool browser_exec completed (0.88s, 562 chars)
+2026-12-13 23:51:32,437 INFO agent.codex_runtime: Codex stream first parsed event at 1797187892.437 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:51:33,511 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187893.511 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:51:35,062 INFO [20261213_234948_c84631] agent.conversation_loop: API call #11: model=gpt-6-luna provider=openai-codex in=25137 out=88 total=25225 latency=3.9s cache=23168/25137 (92%) id=resp_0ec95bb86a8e586c016b1ee932035c87d0b80ed5da6eb1a65c
+2026-12-13 23:51:35,766 INFO [20261213_234948_c84631] agent.tool_executor: tool browser_exec completed (0.66s, 1379 chars)
+2026-12-13 23:51:43,603 INFO agent.codex_runtime: Codex stream first parsed event at 1797187903.603 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:51:47,991 INFO agent.codex_runtime: Codex stream first substantive progress at 1797187907.992 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:51:55,359 INFO [20261213_234948_c84631] agent.conversation_loop: API call #12: model=gpt-6-luna provider=openai-codex in=25905 out=84 total=25989 latency=19.6s cache=24960/25905 (96%) id=resp_025e90dbaa6b7db9016b1ee936dccc87d0b43aa7848e770eb3
+2026-12-13 23:51:56,188 INFO [20261213_234948_c84631] agent.conversation_loop: Turn ended: reason=text_response(finish_reason=stop) model=gpt-6-luna api_calls=12/40 budget=12/40 tool_turns=11 last_msg_role=assistant response_len=207 session=20261213_234948_c84631
+2026-12-13 23:51:56,560 INFO tools.terminal_tool: Manually cleaned up environment for task: default
+2026-12-13 23:51:56,563 INFO tools.terminal_tool: Cleaned 1 environments
+2026-12-13 23:51:56,580 INFO cli: CLI cleanup calling memory shutdown for session 20261213_234948_c84631 with 24 message(s)
+2026-12-13 23:51:56,673 INFO agent.auxiliary_client: Auxiliary auto-detect: using main provider openai-codex (gpt-6-luna)
+2026-12-13 23:51:56,674 INFO agent.auxiliary_client: Auxiliary hermes_memd_learning: using openai-codex (gpt-6-luna) at https://chatgpt.com/backend-api/codex/
+2026-12-13 23:52:00,428 INFO agent.plugin_llm: plugin_llm.complete_structured plugin=hermes-memd provider=openai-codex model=gpt-6-luna task=hermes_memd_learning purpose=prime_outcome_detection content_type=json tokens=3462
+2026-12-13 23:54:10,098 INFO hermes_cli.plugins: Plugin 'browser-browser-use' registered browser provider: browser-use
+2026-12-13 23:54:10,150 INFO hermes_cli.plugins: Plugin 'browser-browserbase' registered browser provider: browserbase
+2026-12-13 23:54:10,208 INFO hermes_cli.plugins: Plugin 'browser-firecrawl' registered browser provider: firecrawl
+2026-12-13 23:54:10,626 INFO hermes_cli.plugins: Plugin 'deepinfra' registered image_gen provider: deepinfra
+2026-12-13 23:54:10,660 INFO hermes_cli.plugins: Plugin 'fal' registered image_gen provider: fal
+2026-12-13 23:54:10,707 INFO hermes_cli.plugins: Plugin 'krea' registered image_gen provider: krea
+2026-12-13 23:54:10,725 INFO hermes_cli.plugins: Plugin 'meta-ai-image-gen' registered image_gen provider: meta-ai
+2026-12-13 23:54:10,759 INFO hermes_cli.plugins: Plugin 'openai' registered image_gen provider: openai
+2026-12-13 23:54:10,843 INFO hermes_cli.plugins: Plugin 'openai-codex' registered image_gen provider: openai-codex
+2026-12-13 23:54:10,874 INFO hermes_cli.plugins: Plugin 'openrouter' registered image_gen provider: openrouter
+2026-12-13 23:54:10,879 INFO hermes_cli.plugins: Plugin 'openrouter' registered image_gen provider: nous
+2026-12-13 23:54:10,909 INFO hermes_cli.plugins: Plugin 'xai' registered image_gen provider: xai
+2026-12-13 23:54:11,465 INFO hermes_cli.plugins: Plugin 'deepinfra' registered video_gen provider: deepinfra
+2026-12-13 23:54:11,491 INFO hermes_cli.plugins: Plugin 'fal' registered video_gen provider: fal
+2026-12-13 23:54:11,505 INFO hermes_cli.plugins: Plugin 'openrouter' registered video_gen provider: openrouter
+2026-12-13 23:54:11,521 INFO hermes_cli.plugins: Plugin 'xai' registered video_gen provider: xai
+2026-12-13 23:54:11,588 INFO hermes_cli.plugins: Plugin 'web-brave-free' registered web provider: brave-free
+2026-12-13 23:54:11,607 INFO hermes_cli.plugins: Plugin 'web-ddgs' registered web provider: ddgs
+2026-12-13 23:54:11,631 INFO hermes_cli.plugins: Plugin 'web-exa' registered web provider: exa
+2026-12-13 23:54:11,691 INFO hermes_cli.plugins: Plugin 'web-firecrawl' registered web provider: firecrawl
+2026-12-13 23:54:11,714 INFO hermes_cli.plugins: Plugin 'web-keenable' registered web provider: keenable
+2026-12-13 23:54:11,733 INFO hermes_cli.plugins: Plugin 'web-openai-native' registered web provider: openai-native
+2026-12-13 23:54:11,756 INFO hermes_cli.plugins: Plugin 'web-parallel' registered web provider: parallel
+2026-12-13 23:54:11,771 INFO hermes_cli.plugins: Plugin 'web-perplexity' registered web provider: perplexity
+2026-12-13 23:54:11,785 INFO hermes_cli.plugins: Plugin 'web-searxng' registered web provider: searxng
+2026-12-13 23:54:11,801 INFO hermes_cli.plugins: Plugin 'web-tavily' registered web provider: tavily
+2026-12-13 23:54:11,841 INFO hermes_cli.plugins: Plugin 'web-xai' registered web provider: xai
+2026-12-13 23:54:11,851 INFO hermes_cli.plugins: Plugin discovery complete: 59 found, 53 enabled
+2026-12-13 23:54:14,326 WARNING hermes_state: state.db: linked SQLite 3.50.4 (interpreter E:\AI_Project_Sem3\harmes-fork\benchmarks\hermes_vs_memd\envs\fork-py3140\Scripts\python.exe) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.
+2026-12-13 23:54:14,609 INFO run_agent: No .env file found. Using system environment variables.
+2026-12-13 23:54:16,991 WARNING cli: Background MCP discovery previously exited with no connected servers; retrying discovery thread
+2026-12-13 23:54:20,392 INFO run_agent: OpenAI client created (agent_init, shared=True) thread=MainThread:24348 provider=openai-codex base_url=https://chatgpt.com/backend-api/codex model=gpt-6-luna
+2026-12-13 23:54:20,487 INFO tools.registry: check_fn check_browser_back_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:54:20,504 INFO tools.registry: check_fn _browser_cdp_check returned False; dependent tools will be unavailable this turn
+2026-12-13 23:54:20,511 INFO tools.registry: check_fn check_browser_click_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:54:20,522 INFO tools.registry: check_fn check_browser_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:54:20,537 INFO tools.registry: check_fn _browser_dialog_check returned False; dependent tools will be unavailable this turn
+2026-12-13 23:54:21,214 INFO tools.registry: check_fn check_browser_navigate_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:54:21,221 INFO tools.registry: check_fn check_browser_press_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:54:21,227 INFO tools.registry: check_fn check_browser_scroll_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:54:21,236 INFO tools.registry: check_fn check_browser_snapshot_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:54:21,250 INFO tools.registry: check_fn check_browser_type_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:54:21,263 INFO tools.registry: check_fn check_browser_vision_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:54:21,290 INFO tools.registry: check_fn check_computer_use_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:54:21,313 INFO tools.registry: check_fn check_image_generation_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:54:21,341 INFO tools.registry: check_fn <lambda> returned False; dependent tools will be unavailable this turn
+2026-12-13 23:54:21,706 INFO tools.tool_search: tool_search activated (tier 1): 22 core/visible tools kept, 4 deferred (~3406 tokens), listing full (budget ~4000 tokens)
+2026-12-13 23:54:22,135 INFO agent.memory_manager: Memory provider 'hermes-memd' registered (1 tools)
+2026-12-13 23:54:22,151 INFO run_agent: Memory provider 'hermes-memd' activated
+2026-12-13 23:54:27,394 INFO [20261213_235413_168687] agent.turn_context: conversation turn: session=20261213_235413_168687 model=gpt-6-luna provider=openai-codex platform=cli history=0 msg="We're under a storm warning today and six ships are due. Please schedule all of ..."
+2026-12-13 23:54:27,515 INFO [20261213_235413_168687] agent.compact_initial_context: Compact initial context snapshot_id=1a2581b8d386a805d4f4728c59cc3fa261e9258f25ff4729b3cc2835555a85e2 lineage_id=20261213_235413_168687 token_budget=1500 token_count=259 token_count_method=hermes_rough_estimate_padded selected_memory_count=0 truncated=False budget_respected=True generation_elapsed_ms=7.07
+2026-12-13 23:54:29,178 INFO agent.auxiliary_client: Auxiliary auto-detect: using main provider openai-codex (gpt-6-luna)
+2026-12-13 23:54:29,186 INFO agent.auxiliary_client: Auxiliary title_generation: using openai-codex (gpt-6-luna) at https://chatgpt.com/backend-api/codex/
+2026-12-13 23:54:29,604 INFO run_agent: OpenAI client created (codex_stream_request, shared=False) thread=Thread-60 (<lambda>):16716 provider=openai-codex base_url=https://chatgpt.com/backend-api/codex model=gpt-6-luna
+2026-12-13 23:54:32,032 INFO agent.codex_runtime: Codex stream first parsed event at 1797188072.032 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:54:32,648 INFO agent.codex_runtime: Codex stream first substantive progress at 1797188072.648 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:54:33,544 INFO [20261213_235413_168687] agent.conversation_loop: API call #1: model=gpt-6-luna provider=openai-codex in=16588 out=36 total=16624 latency=4.6s cache=3712/16588 (22%) id=resp_05303bfd744cf258016b1ee9e611e487d098f7f3ae6438ce46
+2026-12-13 23:54:33,901 INFO tools.terminal_tool: Creating new local environment for task default...
+2026-12-13 23:54:35,830 INFO tools.environments.base: Session snapshot created (session=5f21b51cf11e, cwd=C:\Users\bench\AppData\Local\Temp\ma_runs\final-arena-r2\B-MA-W4-r2\ws)
+2026-12-13 23:54:35,834 INFO tools.terminal_tool: local environment ready for task default
+2026-12-13 23:54:36,659 INFO [20261213_235413_168687] agent.tool_executor: tool terminal completed (2.84s, 75 chars)
+2026-12-13 23:54:38,298 INFO agent.codex_runtime: Codex stream first parsed event at 1797188078.298 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:54:40,865 INFO agent.codex_runtime: Codex stream first substantive progress at 1797188080.865 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:54:41,446 INFO [20261213_235413_168687] agent.conversation_loop: API call #2: model=gpt-6-luna provider=openai-codex in=16666 out=75 total=16741 latency=4.7s cache=3712/16666 (22%) id=resp_0e386c42adc4ac51016b1ee9ec595087d08f1449cf85f44206
+2026-12-13 23:54:41,569 INFO tools.browser_tool: Started inactivity cleanup thread (timeout: 120s)
+2026-12-13 23:54:41,604 INFO tools.browser_tool: Created local browser session h_b16532b96d for task 20261213_235413_168687
+2026-12-13 23:54:46,112 INFO [20261213_235413_168687] agent.tool_executor: tool browser_exec completed (4.64s, 312 chars)
+2026-12-13 23:54:47,261 INFO agent.codex_runtime: Codex stream first parsed event at 1797188087.261 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:54:49,657 INFO agent.codex_runtime: Codex stream first substantive progress at 1797188089.658 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:54:50,228 INFO [20261213_235413_168687] agent.conversation_loop: API call #3: model=gpt-6-luna provider=openai-codex in=16955 out=70 total=17025 latency=4.0s cache=16512/16955 (97%) id=resp_078ca99e081f8866016b1ee9f533c487d0af1cbbb71438d3e6
+2026-12-13 23:54:50,964 INFO [20261213_235413_168687] agent.tool_executor: tool browser_exec completed (0.71s, 686 chars)
+2026-12-13 23:54:52,337 INFO agent.codex_runtime: Codex stream first parsed event at 1797188092.337 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:54:55,280 INFO agent.codex_runtime: Codex stream first substantive progress at 1797188095.281 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:54:55,463 INFO [20261213_235413_168687] agent.conversation_loop: API call #4: model=gpt-6-luna provider=openai-codex in=17317 out=70 total=17387 latency=4.5s cache=16384/17317 (95%) id=resp_01b6c669c30f52dd016b1ee9f9f5ac87d087393ddac7f157ad
+2026-12-13 23:54:57,130 INFO [20261213_235413_168687] agent.tool_executor: tool browser_exec completed (1.64s, 1268 chars)
+2026-12-13 23:54:58,375 INFO agent.codex_runtime: Codex stream first parsed event at 1797188098.375 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:55:01,492 INFO agent.codex_runtime: Codex stream first substantive progress at 1797188101.493 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:55:02,860 INFO [20261213_235413_168687] agent.conversation_loop: API call #5: model=gpt-6-luna provider=openai-codex in=18015 out=66 total=18081 latency=5.7s cache=17152/18015 (95%) id=resp_0b640c8727b0b074016b1eea00535487d094f250f8bd228669
+2026-12-13 23:55:03,554 INFO [20261213_235413_168687] agent.tool_executor: tool browser_exec completed (0.65s, 342 chars)
+2026-12-13 23:55:05,008 INFO agent.codex_runtime: Codex stream first parsed event at 1797188105.009 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:55:09,769 INFO agent.codex_runtime: Codex stream first substantive progress at 1797188109.770 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:55:21,859 INFO [20261213_235413_168687] agent.conversation_loop: API call #6: model=gpt-6-luna provider=openai-codex in=18280 out=916 total=19196 latency=18.3s cache=17792/18280 (97%) id=resp_01ae5c414f0194e8016b1eea0693a887d0b0ca6f7bdcbd2886
+2026-12-13 23:55:22,577 INFO [20261213_235413_168687] agent.tool_executor: tool browser_exec completed (0.67s, 1046 chars)
+2026-12-13 23:55:23,860 INFO agent.codex_runtime: Codex stream first parsed event at 1797188123.861 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:55:27,146 INFO agent.codex_runtime: Codex stream first substantive progress at 1797188127.146 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:55:28,325 INFO [20261213_235413_168687] agent.conversation_loop: API call #7: model=gpt-6-luna provider=openai-codex in=19633 out=204 total=19837 latency=5.7s cache=16768/19633 (85%) id=resp_0b902ece0b1127a4016b1eea19915c87d0bce6fc22dd4b63eb
+2026-12-13 23:55:29,026 INFO [20261213_235413_168687] agent.tool_executor: tool browser_exec completed (0.66s, 329 chars)
+2026-12-13 23:55:30,237 INFO agent.codex_runtime: Codex stream first parsed event at 1797188130.237 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:55:33,128 INFO agent.codex_runtime: Codex stream first substantive progress at 1797188133.128 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:55:33,385 INFO [20261213_235413_168687] agent.conversation_loop: API call #8: model=gpt-6-luna provider=openai-codex in=20035 out=94 total=20129 latency=4.3s cache=18048/20035 (90%) id=resp_0fee994555b82a44016b1eea20175487d09e86df84426a1586
+2026-12-13 23:55:34,113 INFO [20261213_235413_168687] agent.tool_executor: tool browser_exec completed (0.70s, 1470 chars)
+2026-12-13 23:55:35,525 INFO agent.codex_runtime: Codex stream first parsed event at 1797188135.526 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:55:40,911 INFO agent.codex_runtime: Codex stream first substantive progress at 1797188140.912 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:55:41,293 INFO [20261213_235413_168687] agent.conversation_loop: API call #9: model=gpt-6-luna provider=openai-codex in=20843 out=240 total=21083 latency=7.1s cache=19456/20843 (93%) id=resp_07ddcb34f100e041016b1eea2533f087d0a5290f1a466aeca7
+2026-12-13 23:55:41,961 INFO [20261213_235413_168687] agent.tool_executor: tool browser_exec completed (0.64s, 247 chars)
+2026-12-13 23:55:43,109 INFO agent.codex_runtime: Codex stream first parsed event at 1797188143.110 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:55:47,693 INFO agent.codex_runtime: Codex stream first substantive progress at 1797188147.693 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:55:50,102 INFO [20261213_235413_168687] agent.conversation_loop: API call #10: model=gpt-6-luna provider=openai-codex in=21252 out=274 total=21526 latency=8.1s cache=20608/21252 (97%) id=resp_029c1de44741e367016b1eea2ce3e487d0ac3649f630ff0830
+2026-12-13 23:55:50,863 INFO [20261213_235413_168687] agent.tool_executor: tool browser_exec completed (0.74s, 285 chars)
+2026-12-13 23:55:52,476 INFO agent.codex_runtime: Codex stream first parsed event at 1797188152.476 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:55:53,493 INFO agent.codex_runtime: Codex stream first substantive progress at 1797188153.494 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:55:55,908 INFO [20261213_235413_168687] agent.conversation_loop: API call #11: model=gpt-6-luna provider=openai-codex in=21705 out=115 total=21820 latency=5.0s cache=19840/21705 (91%) id=resp_08f979e55e2fd984016b1eea36013887d0a2f718a95d7e0a30
+2026-12-13 23:55:56,803 INFO [20261213_235413_168687] agent.conversation_loop: Turn ended: reason=text_response(finish_reason=stop) model=gpt-6-luna api_calls=11/40 budget=11/40 tool_turns=10 last_msg_role=assistant response_len=369 session=20261213_235413_168687
+2026-12-13 23:55:57,160 INFO tools.terminal_tool: Manually cleaned up environment for task: default
+2026-12-13 23:55:57,164 INFO tools.terminal_tool: Cleaned 1 environments
+2026-12-13 23:55:57,186 INFO cli: CLI cleanup calling memory shutdown for session 20261213_235413_168687 with 22 message(s)
+2026-12-13 23:55:57,210 INFO agent.review_jobs: memory_review {"event": "queued", "job_id": "6eb6d5419ac84e8fa82281ecc2cc00a7", "profile": "C:\\Users\\bench\\AppData\\Local\\Temp\\ma_runs\\final-arena-r2\\B-MA-W4-r2\\home", "queue_length": 1}
+2026-12-13 23:55:57,231 ERROR agent.review_scheduler: Memory review dispatch failed
+Traceback (most recent call last):
+  File "E:\AI_Project_Sem3\harmes-fork\agent\review_scheduler.py", line 177, in _loop
+    timeout = self.tick()
+  File "E:\AI_Project_Sem3\harmes-fork\agent\review_scheduler.py", line 206, in tick
+    future = self._pool.submit(profile.context.copy().run, self._execute, profile, job, run)
+  File "C:\Users\bench\AppData\Local\Programs\Python\Python314\Lib\concurrent\futures\thread.py", line 207, in submit
+    raise RuntimeError('cannot schedule new futures after '
+                       'interpreter shutdown')
+RuntimeError: cannot schedule new futures after interpreter shutdown
+2026-12-13 23:55:57,286 INFO agent.auxiliary_client: Auxiliary auto-detect: using main provider openai-codex (gpt-6-luna)
+2026-12-13 23:55:57,288 INFO agent.auxiliary_client: Auxiliary hermes_memd_learning: using openai-codex (gpt-6-luna) at https://chatgpt.com/backend-api/codex/
+2026-12-13 23:56:00,970 INFO agent.plugin_llm: plugin_llm.complete_structured plugin=hermes-memd provider=openai-codex model=gpt-6-luna task=hermes_memd_learning purpose=prime_outcome_detection content_type=json tokens=3325
+2026-12-13 23:58:21,102 INFO hermes_cli.plugins: Plugin 'browser-browser-use' registered browser provider: browser-use
+2026-12-13 23:58:21,124 INFO hermes_cli.plugins: Plugin 'browser-browserbase' registered browser provider: browserbase
+2026-12-13 23:58:21,177 INFO hermes_cli.plugins: Plugin 'browser-firecrawl' registered browser provider: firecrawl
+2026-12-13 23:58:21,502 INFO hermes_cli.plugins: Plugin 'deepinfra' registered image_gen provider: deepinfra
+2026-12-13 23:58:21,508 INFO hermes_cli.plugins: Plugin 'fal' registered image_gen provider: fal
+2026-12-13 23:58:21,531 INFO hermes_cli.plugins: Plugin 'krea' registered image_gen provider: krea
+2026-12-13 23:58:21,554 INFO hermes_cli.plugins: Plugin 'meta-ai-image-gen' registered image_gen provider: meta-ai
+2026-12-13 23:58:21,580 INFO hermes_cli.plugins: Plugin 'openai' registered image_gen provider: openai
+2026-12-13 23:58:21,592 INFO hermes_cli.plugins: Plugin 'openai-codex' registered image_gen provider: openai-codex
+2026-12-13 23:58:21,615 INFO hermes_cli.plugins: Plugin 'openrouter' registered image_gen provider: openrouter
+2026-12-13 23:58:21,616 INFO hermes_cli.plugins: Plugin 'openrouter' registered image_gen provider: nous
+2026-12-13 23:58:21,707 INFO hermes_cli.plugins: Plugin 'xai' registered image_gen provider: xai
+2026-12-13 23:58:23,218 INFO hermes_cli.plugins: Plugin 'deepinfra' registered video_gen provider: deepinfra
+2026-12-13 23:58:23,246 INFO hermes_cli.plugins: Plugin 'fal' registered video_gen provider: fal
+2026-12-13 23:58:23,281 INFO hermes_cli.plugins: Plugin 'openrouter' registered video_gen provider: openrouter
+2026-12-13 23:58:23,352 INFO hermes_cli.plugins: Plugin 'xai' registered video_gen provider: xai
+2026-12-13 23:58:23,460 INFO hermes_cli.plugins: Plugin 'web-brave-free' registered web provider: brave-free
+2026-12-13 23:58:23,551 INFO hermes_cli.plugins: Plugin 'web-ddgs' registered web provider: ddgs
+2026-12-13 23:58:23,602 INFO hermes_cli.plugins: Plugin 'web-exa' registered web provider: exa
+2026-12-13 23:58:23,656 INFO hermes_cli.plugins: Plugin 'web-firecrawl' registered web provider: firecrawl
+2026-12-13 23:58:23,696 INFO hermes_cli.plugins: Plugin 'web-keenable' registered web provider: keenable
+2026-12-13 23:58:23,724 INFO hermes_cli.plugins: Plugin 'web-openai-native' registered web provider: openai-native
+2026-12-13 23:58:23,749 INFO hermes_cli.plugins: Plugin 'web-parallel' registered web provider: parallel
+2026-12-13 23:58:23,783 INFO hermes_cli.plugins: Plugin 'web-perplexity' registered web provider: perplexity
+2026-12-13 23:58:23,820 INFO hermes_cli.plugins: Plugin 'web-searxng' registered web provider: searxng
+2026-12-13 23:58:23,869 INFO hermes_cli.plugins: Plugin 'web-tavily' registered web provider: tavily
+2026-12-13 23:58:23,924 INFO hermes_cli.plugins: Plugin 'web-xai' registered web provider: xai
+2026-12-13 23:58:23,967 INFO hermes_cli.plugins: Plugin discovery complete: 59 found, 53 enabled
+2026-12-13 23:58:26,024 WARNING hermes_state: state.db: linked SQLite 3.50.4 (interpreter E:\AI_Project_Sem3\harmes-fork\benchmarks\hermes_vs_memd\envs\fork-py3140\Scripts\python.exe) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.
+2026-12-13 23:58:26,332 INFO run_agent: No .env file found. Using system environment variables.
+2026-12-13 23:58:28,745 WARNING cli: Background MCP discovery previously exited with no connected servers; retrying discovery thread
+2026-12-13 23:58:33,215 INFO run_agent: OpenAI client created (agent_init, shared=True) thread=MainThread:9880 provider=openai-codex base_url=https://chatgpt.com/backend-api/codex model=gpt-6-luna
+2026-12-13 23:58:33,238 INFO tools.registry: check_fn check_browser_back_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:58:33,243 INFO tools.registry: check_fn _browser_cdp_check returned False; dependent tools will be unavailable this turn
+2026-12-13 23:58:33,247 INFO tools.registry: check_fn check_browser_click_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:58:33,251 INFO tools.registry: check_fn check_browser_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:58:33,255 INFO tools.registry: check_fn _browser_dialog_check returned False; dependent tools will be unavailable this turn
+2026-12-13 23:58:33,538 INFO tools.registry: check_fn check_browser_navigate_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:58:33,542 INFO tools.registry: check_fn check_browser_press_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:58:33,549 INFO tools.registry: check_fn check_browser_scroll_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:58:33,555 INFO tools.registry: check_fn check_browser_snapshot_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:58:33,559 INFO tools.registry: check_fn check_browser_type_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:58:33,567 INFO tools.registry: check_fn check_browser_vision_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:58:33,588 INFO tools.registry: check_fn check_computer_use_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:58:33,606 INFO tools.registry: check_fn check_image_generation_requirements returned False; dependent tools will be unavailable this turn
+2026-12-13 23:58:33,627 INFO tools.registry: check_fn <lambda> returned False; dependent tools will be unavailable this turn
+2026-12-13 23:58:33,916 INFO tools.tool_search: tool_search activated (tier 1): 22 core/visible tools kept, 4 deferred (~3406 tokens), listing full (budget ~4000 tokens)
+2026-12-13 23:58:34,351 INFO agent.memory_manager: Memory provider 'hermes-memd' registered (1 tools)
+2026-12-13 23:58:34,374 INFO run_agent: Memory provider 'hermes-memd' activated
+2026-12-13 23:58:37,830 INFO [20261213_235413_168687] agent.turn_context: conversation turn: session=20261213_235413_168687 model=gpt-6-luna provider=openai-codex platform=cli history=22 msg='I ran the acceptance check for this step and it did not pass. Please re-read wha...'
+2026-12-13 23:58:38,484 INFO run_agent: OpenAI client created (codex_stream_request, shared=False) thread=Thread-55 (<lambda>):12580 provider=openai-codex base_url=https://chatgpt.com/backend-api/codex model=gpt-6-luna
+2026-12-13 23:58:41,225 INFO agent.codex_runtime: Codex stream first parsed event at 1797188321.225 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:58:43,007 INFO agent.codex_runtime: Codex stream first substantive progress at 1797188323.007 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:58:47,162 INFO [20261213_235413_168687] agent.conversation_loop: API call #1: model=gpt-6-luna provider=openai-codex in=21859 out=61 total=21920 latency=8.8s cache=21120/21859 (97%) id=resp_08f979e55e2fd984016b1eeadeafa087d0a35abbc60be3e257
+2026-12-13 23:58:47,393 INFO tools.browser_tool: Started inactivity cleanup thread (timeout: 120s)
+2026-12-13 23:58:47,424 INFO tools.browser_tool: Created local browser session h_baf1c9d2ae for task 20261213_235413_168687
+2026-12-13 23:58:51,375 INFO [20261213_235413_168687] agent.tool_executor: tool browser_exec completed (4.10s, 2395 chars)
+2026-12-13 23:58:56,350 INFO agent.codex_runtime: Codex stream first parsed event at 1797188336.351 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:58:56,429 INFO agent.codex_runtime: Codex stream first substantive progress at 1797188336.429 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:58:56,475 INFO [20261213_235413_168687] agent.conversation_loop: API call #2: model=gpt-6-luna provider=openai-codex in=22777 out=100 total=22877 latency=5.0s cache=21632/22777 (95%) id=resp_08f979e55e2fd984016b1eeaead8cc87d082f169e1b5e21e67
+2026-12-13 23:58:57,227 INFO [20261213_235413_168687] agent.tool_executor: tool browser_exec completed (0.73s, 1484 chars)
+2026-12-13 23:58:58,455 INFO agent.codex_runtime: Codex stream first parsed event at 1797188338.456 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:59:04,369 INFO agent.codex_runtime: Codex stream first substantive progress at 1797188344.369 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:59:04,971 INFO [20261213_235413_168687] agent.conversation_loop: API call #3: model=gpt-6-luna provider=openai-codex in=23599 out=294 total=23893 latency=7.7s cache=21504/23599 (91%) id=resp_08f979e55e2fd984016b1eeaf044dc87d0b21fdfe41c817a5e
+2026-12-13 23:59:06,017 INFO [20261213_235413_168687] agent.tool_executor: tool browser_exec completed (1.02s, 1579 chars)
+2026-12-13 23:59:07,484 INFO agent.codex_runtime: Codex stream first parsed event at 1797188347.485 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:59:12,150 INFO agent.codex_runtime: Codex stream first substantive progress at 1797188352.150 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:59:17,913 INFO [20261213_235413_168687] agent.conversation_loop: API call #4: model=gpt-6-luna provider=openai-codex in=24641 out=522 total=25163 latency=11.8s cache=22656/24641 (92%) id=resp_08f979e55e2fd984016b1eeaf910e487d099c5be306e0d67e4
+2026-12-13 23:59:18,716 INFO [20261213_235413_168687] agent.tool_executor: tool browser_exec completed (0.77s, 1717 chars)
+2026-12-13 23:59:19,870 INFO agent.codex_runtime: Codex stream first parsed event at 1797188359.871 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:59:25,052 INFO agent.codex_runtime: Codex stream first substantive progress at 1797188365.052 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:59:25,334 INFO [20261213_235413_168687] agent.conversation_loop: API call #5: model=gpt-6-luna provider=openai-codex in=25987 out=178 total=26165 latency=6.6s cache=23424/25987 (90%) id=resp_08f979e55e2fd984016b1eeb05bbec87d0bd1985adac4777f6
+2026-12-13 23:59:26,360 INFO [20261213_235413_168687] agent.tool_executor: tool browser_exec completed (1.00s, 296 chars)
+2026-12-13 23:59:27,804 INFO agent.codex_runtime: Codex stream first parsed event at 1797188367.804 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:59:28,497 INFO agent.codex_runtime: Codex stream first substantive progress at 1797188368.497 (attempt=1/2, model=gpt-6-luna)
+2026-12-13 23:59:29,483 INFO [20261213_235413_168687] agent.conversation_loop: API call #6: model=gpt-6-luna provider=openai-codex in=26348 out=39 total=26387 latency=3.1s cache=25856/26348 (98%) id=resp_08f979e55e2fd984016b1eeb0d99a087d083f10f00d2c173c6
+2026-12-13 23:59:30,976 INFO [20261213_235413_168687] agent.conversation_loop: Turn ended: reason=text_response(finish_reason=stop) model=gpt-6-luna api_calls=6/40 budget=6/40 tool_turns=15 last_msg_role=assistant response_len=175 session=20261213_235413_168687
+2026-12-13 23:59:31,605 INFO cli: CLI cleanup calling memory shutdown for session 20261213_235413_168687 with 34 message(s)
+2026-12-13 23:59:31,661 INFO agent.review_jobs: memory_review {"event": "queued", "job_id": "784b4e3906f34675b8d3899945326a60", "profile": "C:\\Users\\bench\\AppData\\Local\\Temp\\ma_runs\\final-arena-r2\\B-MA-W4-r2\\home", "queue_length": 1}
+2026-12-13 23:59:31,685 ERROR agent.review_scheduler: Memory review dispatch failed
+Traceback (most recent call last):
+  File "E:\AI_Project_Sem3\harmes-fork\agent\review_scheduler.py", line 177, in _loop
+    timeout = self.tick()
+  File "E:\AI_Project_Sem3\harmes-fork\agent\review_scheduler.py", line 206, in tick
+    future = self._pool.submit(profile.context.copy().run, self._execute, profile, job, run)
+  File "C:\Users\bench\AppData\Local\Programs\Python\Python314\Lib\concurrent\futures\thread.py", line 207, in submit
+    raise RuntimeError('cannot schedule new futures after '
+                       'interpreter shutdown')
+RuntimeError: cannot schedule new futures after interpreter shutdown
+2026-12-13 23:59:31,791 INFO agent.auxiliary_client: Auxiliary auto-detect: using main provider openai-codex (gpt-6-luna)
+2026-12-13 23:59:31,794 INFO agent.auxiliary_client: Auxiliary hermes_memd_learning: using openai-codex (gpt-6-luna) at https://chatgpt.com/backend-api/codex/
+2026-12-13 23:59:37,348 INFO agent.plugin_llm: plugin_llm.complete_structured plugin=hermes-memd provider=openai-codex model=gpt-6-luna task=hermes_memd_learning purpose=prime_outcome_detection content_type=json tokens=3783
+2026-12-14 00:01:59,960 INFO hermes_cli.plugins: Plugin 'browser-browser-use' registered browser provider: browser-use
+2026-12-14 00:02:00,035 INFO hermes_cli.plugins: Plugin 'browser-browserbase' registered browser provider: browserbase
+2026-12-14 00:02:00,145 INFO hermes_cli.plugins: Plugin 'browser-firecrawl' registered browser provider: firecrawl
+2026-12-14 00:02:01,171 INFO hermes_cli.plugins: Plugin 'deepinfra' registered image_gen provider: deepinfra
+2026-12-14 00:02:01,227 INFO hermes_cli.plugins: Plugin 'fal' registered image_gen provider: fal
+2026-12-14 00:02:01,256 INFO hermes_cli.plugins: Plugin 'krea' registered image_gen provider: krea
+2026-12-14 00:02:01,288 INFO hermes_cli.plugins: Plugin 'meta-ai-image-gen' registered image_gen provider: meta-ai
+2026-12-14 00:02:01,400 INFO hermes_cli.plugins: Plugin 'openai' registered image_gen provider: openai
+2026-12-14 00:02:01,420 INFO hermes_cli.plugins: Plugin 'openai-codex' registered image_gen provider: openai-codex
+2026-12-14 00:02:01,457 INFO hermes_cli.plugins: Plugin 'openrouter' registered image_gen provider: openrouter
+2026-12-14 00:02:01,479 INFO hermes_cli.plugins: Plugin 'openrouter' registered image_gen provider: nous
+2026-12-14 00:02:01,533 INFO hermes_cli.plugins: Plugin 'xai' registered image_gen provider: xai
+2026-12-14 00:02:02,103 INFO hermes_cli.plugins: Plugin 'deepinfra' registered video_gen provider: deepinfra
+2026-12-14 00:02:02,118 INFO hermes_cli.plugins: Plugin 'fal' registered video_gen provider: fal
+2026-12-14 00:02:02,132 INFO hermes_cli.plugins: Plugin 'openrouter' registered video_gen provider: openrouter
+2026-12-14 00:02:02,150 INFO hermes_cli.plugins: Plugin 'xai' registered video_gen provider: xai
+2026-12-14 00:02:02,221 INFO hermes_cli.plugins: Plugin 'web-brave-free' registered web provider: brave-free
+2026-12-14 00:02:02,242 INFO hermes_cli.plugins: Plugin 'web-ddgs' registered web provider: ddgs
+2026-12-14 00:02:02,281 INFO hermes_cli.plugins: Plugin 'web-exa' registered web provider: exa
+2026-12-14 00:02:02,346 INFO hermes_cli.plugins: Plugin 'web-firecrawl' registered web provider: firecrawl
+2026-12-14 00:02:02,370 INFO hermes_cli.plugins: Plugin 'web-keenable' registered web provider: keenable
+2026-12-14 00:02:02,398 INFO hermes_cli.plugins: Plugin 'web-openai-native' registered web provider: openai-native
+2026-12-14 00:02:02,409 INFO hermes_cli.plugins: Plugin 'web-parallel' registered web provider: parallel
+2026-12-14 00:02:02,428 INFO hermes_cli.plugins: Plugin 'web-perplexity' registered web provider: perplexity
+2026-12-14 00:02:02,449 INFO hermes_cli.plugins: Plugin 'web-searxng' registered web provider: searxng
+2026-12-14 00:02:02,476 INFO hermes_cli.plugins: Plugin 'web-tavily' registered web provider: tavily
+2026-12-14 00:02:02,495 INFO hermes_cli.plugins: Plugin 'web-xai' registered web provider: xai
+2026-12-14 00:02:02,507 INFO hermes_cli.plugins: Plugin discovery complete: 59 found, 53 enabled
+2026-12-14 00:02:05,329 WARNING hermes_state: state.db: linked SQLite 3.50.4 (interpreter E:\AI_Project_Sem3\harmes-fork\benchmarks\hermes_vs_memd\envs\fork-py3140\Scripts\python.exe) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.
+2026-12-14 00:02:05,627 INFO run_agent: No .env file found. Using system environment variables.
+2026-12-14 00:02:07,988 WARNING cli: Background MCP discovery previously exited with no connected servers; retrying discovery thread
+2026-12-14 00:02:14,443 INFO run_agent: OpenAI client created (agent_init, shared=True) thread=MainThread:17312 provider=openai-codex base_url=https://chatgpt.com/backend-api/codex model=gpt-6-luna
+2026-12-14 00:02:14,503 INFO tools.registry: check_fn check_browser_back_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:02:14,510 INFO tools.registry: check_fn _browser_cdp_check returned False; dependent tools will be unavailable this turn
+2026-12-14 00:02:14,516 INFO tools.registry: check_fn check_browser_click_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:02:14,523 INFO tools.registry: check_fn check_browser_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:02:14,530 INFO tools.registry: check_fn _browser_dialog_check returned False; dependent tools will be unavailable this turn
+2026-12-14 00:02:15,204 INFO tools.registry: check_fn check_browser_navigate_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:02:15,214 INFO tools.registry: check_fn check_browser_press_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:02:15,225 INFO tools.registry: check_fn check_browser_scroll_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:02:15,235 INFO tools.registry: check_fn check_browser_snapshot_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:02:15,242 INFO tools.registry: check_fn check_browser_type_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:02:15,272 INFO tools.registry: check_fn check_browser_vision_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:02:15,338 INFO tools.registry: check_fn check_computer_use_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:02:15,376 INFO tools.registry: check_fn check_image_generation_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:02:15,407 INFO tools.registry: check_fn <lambda> returned False; dependent tools will be unavailable this turn
+2026-12-14 00:02:15,839 INFO tools.tool_search: tool_search activated (tier 1): 22 core/visible tools kept, 4 deferred (~3406 tokens), listing full (budget ~4000 tokens)
+2026-12-14 00:02:16,371 INFO agent.memory_manager: Memory provider 'hermes-memd' registered (1 tools)
+2026-12-14 00:02:16,408 INFO run_agent: Memory provider 'hermes-memd' activated
+2026-12-14 00:02:20,987 INFO [20261214_000204_2940df] agent.turn_context: conversation turn: session=20261214_000204_2940df model=gpt-6-luna provider=openai-codex platform=cli history=0 msg='Unrelated: events.log in this folder has one letter per line. Write tally.json w...'
+2026-12-14 00:02:21,050 INFO [20261214_000204_2940df] agent.compact_initial_context: Compact initial context snapshot_id=1a2581b8d386a805d4f4728c59cc3fa261e9258f25ff4729b3cc2835555a85e2 lineage_id=20261214_000204_2940df token_budget=1500 token_count=259 token_count_method=hermes_rough_estimate_padded selected_memory_count=0 truncated=False budget_respected=True generation_elapsed_ms=1.05
+2026-12-14 00:02:21,444 INFO agent.auxiliary_client: Auxiliary auto-detect: using main provider openai-codex (gpt-6-luna)
+2026-12-14 00:02:21,447 INFO agent.auxiliary_client: Auxiliary title_generation: using openai-codex (gpt-6-luna) at https://chatgpt.com/backend-api/codex/
+2026-12-14 00:02:21,742 INFO run_agent: OpenAI client created (codex_stream_request, shared=False) thread=Thread-60 (<lambda>):8624 provider=openai-codex base_url=https://chatgpt.com/backend-api/codex model=gpt-6-luna
+2026-12-14 00:02:24,209 INFO agent.codex_runtime: Codex stream first parsed event at 1797188544.209 (attempt=1/2, model=gpt-6-luna)
+2026-12-14 00:02:25,409 INFO agent.codex_runtime: Codex stream first substantive progress at 1797188545.409 (attempt=1/2, model=gpt-6-luna)
+2026-12-14 00:02:26,956 INFO [20261214_000204_2940df] agent.conversation_loop: API call #1: model=gpt-6-luna provider=openai-codex in=16579 out=101 total=16680 latency=5.6s cache=3712/16579 (22%) id=resp_00243c4e11f4f7c4016b1eebbe4d1087d09b00ebf172ef860e
+2026-12-14 00:02:27,234 INFO tools.terminal_tool: Creating new local environment for task default...
+2026-12-14 00:02:29,152 INFO tools.environments.base: Session snapshot created (session=cd31afeca012, cwd=C:\Users\bench\AppData\Local\Temp\ma_runs\final-arena-r2\B-MA-W4-r2\ws)
+2026-12-14 00:02:29,156 INFO tools.terminal_tool: local environment ready for task default
+2026-12-14 00:02:29,276 WARNING [20261214_000204_2940df] agent.tool_executor: Tool terminal returned error (2.13s): {"output": "", "exit_code": -1, "error": "BLOCKED: Command flagged as dangerous (script execution via -e/-c flag) but single-query mode (-q) runs without a user present to approve it. Find an alternat
+2026-12-14 00:02:30,347 INFO agent.codex_runtime: Codex stream first parsed event at 1797188550.347 (attempt=1/2, model=gpt-6-luna)
+2026-12-14 00:02:33,876 INFO agent.codex_runtime: Codex stream first substantive progress at 1797188553.876 (attempt=1/2, model=gpt-6-luna)
+2026-12-14 00:02:34,096 INFO [20261214_000204_2940df] agent.conversation_loop: API call #2: model=gpt-6-luna provider=openai-codex in=16774 out=71 total=16845 latency=4.8s cache=16384/16774 (98%) id=resp_08b1db00a758ea1f016b1eebc452b887d0951f0f7976da840c
+2026-12-14 00:02:34,799 INFO [20261214_000204_2940df] agent.tool_executor: tool read_file completed (0.68s, 172 chars)
+2026-12-14 00:02:36,313 INFO agent.codex_runtime: Codex stream first parsed event at 1797188556.313 (attempt=1/2, model=gpt-6-luna)
+2026-12-14 00:02:39,455 INFO agent.codex_runtime: Codex stream first substantive progress at 1797188559.455 (attempt=1/2, model=gpt-6-luna)
+2026-12-14 00:02:39,679 INFO [20261214_000204_2940df] agent.conversation_loop: API call #3: model=gpt-6-luna provider=openai-codex in=16934 out=66 total=17000 latency=4.8s cache=16640/16934 (98%) id=resp_077767191e5ca9ed016b1eebc9f1a087d0a9636198d77b2e2f
+2026-12-14 00:02:40,983 INFO [20261214_000204_2940df] agent.tool_executor: tool write_file completed (1.28s, 328 chars)
+2026-12-14 00:02:42,730 INFO agent.codex_runtime: Codex stream first parsed event at 1797188562.730 (attempt=1/2, model=gpt-6-luna)
+2026-12-14 00:02:43,197 INFO agent.codex_runtime: Codex stream first substantive progress at 1797188563.198 (attempt=1/2, model=gpt-6-luna)
+2026-12-14 00:02:43,937 INFO [20261214_000204_2940df] agent.conversation_loop: API call #4: model=gpt-6-luna provider=openai-codex in=17130 out=31 total=17161 latency=2.9s cache=3712/17130 (22%) id=resp_0df82ef63c5ff2df016b1eebd043ec87d08d605820f1517650
+2026-12-14 00:02:44,080 INFO [20261214_000204_2940df] agent.conversation_loop: Turn ended: reason=text_response(finish_reason=stop) model=gpt-6-luna api_calls=4/40 budget=4/40 tool_turns=3 last_msg_role=assistant response_len=53 session=20261214_000204_2940df
+2026-12-14 00:02:44,781 INFO tools.terminal_tool: Manually cleaned up environment for task: default
+2026-12-14 00:02:44,789 INFO tools.terminal_tool: Cleaned 1 environments
+2026-12-14 00:02:44,858 INFO cli: CLI cleanup calling memory shutdown for session 20261214_000204_2940df with 8 message(s)
+2026-12-14 00:02:45,121 INFO agent.auxiliary_client: Auxiliary auto-detect: using main provider openai-codex (gpt-6-luna)
+2026-12-14 00:02:45,128 INFO agent.auxiliary_client: Auxiliary hermes_memd_learning: using openai-codex (gpt-6-luna) at https://chatgpt.com/backend-api/codex/
+2026-12-14 00:02:50,921 INFO agent.plugin_llm: plugin_llm.complete_structured plugin=hermes-memd provider=openai-codex model=gpt-6-luna task=hermes_memd_learning purpose=prime_outcome_detection content_type=json tokens=2352
+2026-12-14 00:04:56,491 INFO hermes_cli.plugins: Plugin 'browser-browser-use' registered browser provider: browser-use
+2026-12-14 00:04:56,523 INFO hermes_cli.plugins: Plugin 'browser-browserbase' registered browser provider: browserbase
+2026-12-14 00:04:56,551 INFO hermes_cli.plugins: Plugin 'browser-firecrawl' registered browser provider: firecrawl
+2026-12-14 00:04:57,034 INFO hermes_cli.plugins: Plugin 'deepinfra' registered image_gen provider: deepinfra
+2026-12-14 00:04:57,112 INFO hermes_cli.plugins: Plugin 'fal' registered image_gen provider: fal
+2026-12-14 00:04:57,135 INFO hermes_cli.plugins: Plugin 'krea' registered image_gen provider: krea
+2026-12-14 00:04:57,159 INFO hermes_cli.plugins: Plugin 'meta-ai-image-gen' registered image_gen provider: meta-ai
+2026-12-14 00:04:57,242 INFO hermes_cli.plugins: Plugin 'openai' registered image_gen provider: openai
+2026-12-14 00:04:57,260 INFO hermes_cli.plugins: Plugin 'openai-codex' registered image_gen provider: openai-codex
+2026-12-14 00:04:57,293 INFO hermes_cli.plugins: Plugin 'openrouter' registered image_gen provider: openrouter
+2026-12-14 00:04:57,294 INFO hermes_cli.plugins: Plugin 'openrouter' registered image_gen provider: nous
+2026-12-14 00:04:57,337 INFO hermes_cli.plugins: Plugin 'xai' registered image_gen provider: xai
+2026-12-14 00:04:57,944 INFO hermes_cli.plugins: Plugin 'deepinfra' registered video_gen provider: deepinfra
+2026-12-14 00:04:57,959 INFO hermes_cli.plugins: Plugin 'fal' registered video_gen provider: fal
+2026-12-14 00:04:57,973 INFO hermes_cli.plugins: Plugin 'openrouter' registered video_gen provider: openrouter
+2026-12-14 00:04:58,000 INFO hermes_cli.plugins: Plugin 'xai' registered video_gen provider: xai
+2026-12-14 00:04:58,058 INFO hermes_cli.plugins: Plugin 'web-brave-free' registered web provider: brave-free
+2026-12-14 00:04:58,079 INFO hermes_cli.plugins: Plugin 'web-ddgs' registered web provider: ddgs
+2026-12-14 00:04:58,099 INFO hermes_cli.plugins: Plugin 'web-exa' registered web provider: exa
+2026-12-14 00:04:58,175 INFO hermes_cli.plugins: Plugin 'web-firecrawl' registered web provider: firecrawl
+2026-12-14 00:04:58,199 INFO hermes_cli.plugins: Plugin 'web-keenable' registered web provider: keenable
+2026-12-14 00:04:58,217 INFO hermes_cli.plugins: Plugin 'web-openai-native' registered web provider: openai-native
+2026-12-14 00:04:58,246 INFO hermes_cli.plugins: Plugin 'web-parallel' registered web provider: parallel
+2026-12-14 00:04:58,259 INFO hermes_cli.plugins: Plugin 'web-perplexity' registered web provider: perplexity
+2026-12-14 00:04:58,271 INFO hermes_cli.plugins: Plugin 'web-searxng' registered web provider: searxng
+2026-12-14 00:04:58,284 INFO hermes_cli.plugins: Plugin 'web-tavily' registered web provider: tavily
+2026-12-14 00:04:58,308 INFO hermes_cli.plugins: Plugin 'web-xai' registered web provider: xai
+2026-12-14 00:04:58,321 INFO hermes_cli.plugins: Plugin discovery complete: 59 found, 53 enabled
+2026-12-14 00:05:00,990 WARNING hermes_state: state.db: linked SQLite 3.50.4 (interpreter E:\AI_Project_Sem3\harmes-fork\benchmarks\hermes_vs_memd\envs\fork-py3140\Scripts\python.exe) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.
+2026-12-14 00:05:01,353 INFO run_agent: No .env file found. Using system environment variables.
+2026-12-14 00:05:03,807 WARNING cli: Background MCP discovery previously exited with no connected servers; retrying discovery thread
+2026-12-14 00:05:07,358 INFO run_agent: OpenAI client created (agent_init, shared=True) thread=MainThread:19480 provider=openai-codex base_url=https://chatgpt.com/backend-api/codex model=gpt-6-luna
+2026-12-14 00:05:07,465 INFO tools.registry: check_fn check_browser_back_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:05:07,491 INFO tools.registry: check_fn _browser_cdp_check returned False; dependent tools will be unavailable this turn
+2026-12-14 00:05:07,520 INFO tools.registry: check_fn check_browser_click_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:05:07,541 INFO tools.registry: check_fn check_browser_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:05:07,556 INFO tools.registry: check_fn _browser_dialog_check returned False; dependent tools will be unavailable this turn
+2026-12-14 00:05:08,381 INFO tools.registry: check_fn check_browser_navigate_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:05:08,386 INFO tools.registry: check_fn check_browser_press_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:05:08,391 INFO tools.registry: check_fn check_browser_scroll_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:05:08,399 INFO tools.registry: check_fn check_browser_snapshot_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:05:08,457 INFO tools.registry: check_fn check_browser_type_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:05:08,467 INFO tools.registry: check_fn check_browser_vision_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:05:08,523 INFO tools.registry: check_fn check_computer_use_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:05:08,558 INFO tools.registry: check_fn check_image_generation_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:05:08,579 INFO tools.registry: check_fn <lambda> returned False; dependent tools will be unavailable this turn
+2026-12-14 00:05:09,218 INFO tools.tool_search: tool_search activated (tier 1): 22 core/visible tools kept, 4 deferred (~3406 tokens), listing full (budget ~4000 tokens)
+2026-12-14 00:05:09,567 INFO agent.memory_manager: Memory provider 'hermes-memd' registered (1 tools)
+2026-12-14 00:05:09,583 INFO run_agent: Memory provider 'hermes-memd' activated
+2026-12-14 00:05:13,959 INFO [20261214_000500_c71d79] agent.turn_context: conversation turn: session=20261214_000500_c71d79 model=gpt-6-luna provider=openai-codex platform=cli history=0 msg="Storm's passed. Eight ships are arriving today, the busiest day this week. Pleas..."
+2026-12-14 00:05:14,036 INFO [20261214_000500_c71d79] agent.compact_initial_context: Compact initial context snapshot_id=1a2581b8d386a805d4f4728c59cc3fa261e9258f25ff4729b3cc2835555a85e2 lineage_id=20261214_000500_c71d79 token_budget=1500 token_count=259 token_count_method=hermes_rough_estimate_padded selected_memory_count=0 truncated=False budget_respected=True generation_elapsed_ms=1.21
+2026-12-14 00:05:14,569 INFO agent.auxiliary_client: Auxiliary auto-detect: using main provider openai-codex (gpt-6-luna)
+2026-12-14 00:05:14,573 INFO agent.auxiliary_client: Auxiliary title_generation: using openai-codex (gpt-6-luna) at https://chatgpt.com/backend-api/codex/
+2026-12-14 00:05:14,910 INFO run_agent: OpenAI client created (codex_stream_request, shared=False) thread=Thread-60 (<lambda>):25884 provider=openai-codex base_url=https://chatgpt.com/backend-api/codex model=gpt-6-luna
+2026-12-14 00:05:18,675 INFO agent.codex_runtime: Codex stream first parsed event at 1797188718.675 (attempt=1/2, model=gpt-6-luna)
+2026-12-14 00:05:21,954 INFO agent.codex_runtime: Codex stream first substantive progress at 1797188721.954 (attempt=1/2, model=gpt-6-luna)
+2026-12-14 00:05:22,599 INFO [20261214_000500_c71d79] agent.conversation_loop: API call #1: model=gpt-6-luna provider=openai-codex in=16724 out=105 total=16829 latency=8.2s cache=3712/16724 (22%) id=resp_0761d165021929cd016b1eec6ca0c887d095011cfc943156c1
+2026-12-14 00:05:22,805 INFO tools.browser_tool: Started inactivity cleanup thread (timeout: 120s)
+2026-12-14 00:05:22,832 INFO tools.browser_tool: Created local browser session h_ccf5cbc78e for task 20261214_000500_c71d79
+2026-12-14 00:05:28,373 INFO [20261214_000500_c71d79] agent.tool_executor: tool browser_exec completed (5.67s, 12085 chars)
+2026-12-14 00:05:30,289 INFO agent.codex_runtime: Codex stream first parsed event at 1797188730.290 (attempt=1/2, model=gpt-6-luna)
+2026-12-14 00:05:33,442 INFO agent.codex_runtime: Codex stream first substantive progress at 1797188733.443 (attempt=1/2, model=gpt-6-luna)
+2026-12-14 00:05:33,827 INFO [20261214_000500_c71d79] agent.image_token_cost: Image token cost calibrated from provider usage: 1 images priced 825 tokens each (learned 825 for gpt-6-luna@chatgpt.com)
+2026-12-14 00:05:33,846 INFO [20261214_000500_c71d79] agent.conversation_loop: API call #2: model=gpt-6-luna provider=openai-codex in=17968 out=73 total=18041 latency=5.4s cache=16512/17968 (92%) id=resp_02e318f53fb4364a016b1eec77cd5887d0a99c1cdf6ed66c27
+2026-12-14 00:05:34,959 INFO [20261214_000500_c71d79] agent.tool_executor: tool browser_exec completed (1.08s, 1248 chars)
+2026-12-14 00:05:36,087 INFO agent.codex_runtime: Codex stream first parsed event at 1797188736.087 (attempt=1/2, model=gpt-6-luna)
+2026-12-14 00:05:39,912 INFO agent.codex_runtime: Codex stream first substantive progress at 1797188739.913 (attempt=1/2, model=gpt-6-luna)
+2026-12-14 00:05:40,325 INFO [20261214_000500_c71d79] agent.conversation_loop: API call #3: model=gpt-6-luna provider=openai-codex in=18670 out=90 total=18760 latency=5.3s cache=17664/18670 (95%) id=resp_09782abef979274f016b1eec7df34487d0899de146b0c186d1
+2026-12-14 00:05:40,981 INFO [20261214_000500_c71d79] agent.tool_executor: tool browser_exec completed (0.64s, 389 chars)
+2026-12-14 00:05:41,899 INFO agent.codex_runtime: Codex stream first parsed event at 1797188741.900 (attempt=1/2, model=gpt-6-luna)
+2026-12-14 00:05:45,918 INFO agent.codex_runtime: Codex stream first substantive progress at 1797188745.919 (attempt=1/2, model=gpt-6-luna)
+2026-12-14 00:05:57,531 INFO [20261214_000500_c71d79] agent.conversation_loop: API call #4: model=gpt-6-luna provider=openai-codex in=18980 out=829 total=19809 latency=16.5s cache=18560/18980 (98%) id=resp_04e488fd807e623f016b1eec83f16087d0b1f7d35527389b39
+2026-12-14 00:05:58,309 INFO [20261214_000500_c71d79] agent.tool_executor: tool browser_exec completed (0.75s, 819 chars)
+2026-12-14 00:05:59,342 INFO agent.codex_runtime: Codex stream first parsed event at 1797188759.342 (attempt=1/2, model=gpt-6-luna)
+2026-12-14 00:06:05,035 INFO agent.codex_runtime: Codex stream first substantive progress at 1797188765.036 (attempt=1/2, model=gpt-6-luna)
+2026-12-14 00:06:14,735 INFO [20261214_000500_c71d79] agent.conversation_loop: API call #5: model=gpt-6-luna provider=openai-codex in=20190 out=773 total=20963 latency=16.4s cache=18944/20190 (94%) id=resp_0e5201beaceb2a3b016b1eec9540c087d0a0a0c1af82bfa14c
+2026-12-14 00:06:15,475 INFO [20261214_000500_c71d79] agent.tool_executor: tool browser_exec completed (0.71s, 799 chars)
+2026-12-14 00:06:16,919 INFO agent.codex_runtime: Codex stream first parsed event at 1797188776.920 (attempt=1/2, model=gpt-6-luna)
+2026-12-14 00:06:20,637 INFO agent.codex_runtime: Codex stream first substantive progress at 1797188780.637 (attempt=1/2, model=gpt-6-luna)
+2026-12-14 00:06:21,596 INFO [20261214_000500_c71d79] agent.conversation_loop: API call #6: model=gpt-6-luna provider=openai-codex in=21335 out=212 total=21547 latency=6.1s cache=20096/21335 (94%) id=resp_0eaf6202dff36689016b1eeca6baf087d0bf2cff232fe0dce4
+2026-12-14 00:06:22,292 INFO [20261214_000500_c71d79] agent.tool_executor: tool browser_exec completed (0.66s, 1562 chars)
+2026-12-14 00:06:24,729 INFO agent.codex_runtime: Codex stream first parsed event at 1797188784.730 (attempt=1/2, model=gpt-6-luna)
+2026-12-14 00:06:25,708 INFO agent.codex_runtime: Codex stream first substantive progress at 1797188785.709 (attempt=1/2, model=gpt-6-luna)
+2026-12-14 00:06:26,710 INFO [20261214_000500_c71d79] agent.conversation_loop: API call #7: model=gpt-6-luna provider=openai-codex in=22311 out=27 total=22338 latency=4.4s cache=21248/22311 (95%) id=resp_02b4b69bd278151a016b1eecada03887d08b372cb5c9819711
+2026-12-14 00:06:27,648 INFO [20261214_000500_c71d79] agent.conversation_loop: Turn ended: reason=text_response(finish_reason=stop) model=gpt-6-luna api_calls=7/40 budget=7/40 tool_turns=6 last_msg_role=assistant response_len=123 session=20261214_000500_c71d79
+2026-12-14 00:06:28,009 INFO cli: CLI cleanup calling memory shutdown for session 20261214_000500_c71d79 with 14 message(s)
+2026-12-14 00:06:28,108 INFO agent.auxiliary_client: Auxiliary auto-detect: using main provider openai-codex (gpt-6-luna)
+2026-12-14 00:06:28,110 INFO agent.auxiliary_client: Auxiliary hermes_memd_learning: using openai-codex (gpt-6-luna) at https://chatgpt.com/backend-api/codex/
+2026-12-14 00:06:34,504 INFO agent.plugin_llm: plugin_llm.complete_structured plugin=hermes-memd provider=openai-codex model=gpt-6-luna task=hermes_memd_learning purpose=prime_outcome_detection content_type=json tokens=2784
+2026-12-14 00:08:45,856 INFO hermes_cli.plugins: Plugin 'browser-browser-use' registered browser provider: browser-use
+2026-12-14 00:08:45,891 INFO hermes_cli.plugins: Plugin 'browser-browserbase' registered browser provider: browserbase
+2026-12-14 00:08:45,950 INFO hermes_cli.plugins: Plugin 'browser-firecrawl' registered browser provider: firecrawl
+2026-12-14 00:08:46,551 INFO hermes_cli.plugins: Plugin 'deepinfra' registered image_gen provider: deepinfra
+2026-12-14 00:08:46,617 INFO hermes_cli.plugins: Plugin 'fal' registered image_gen provider: fal
+2026-12-14 00:08:46,643 INFO hermes_cli.plugins: Plugin 'krea' registered image_gen provider: krea
+2026-12-14 00:08:46,660 INFO hermes_cli.plugins: Plugin 'meta-ai-image-gen' registered image_gen provider: meta-ai
+2026-12-14 00:08:46,751 INFO hermes_cli.plugins: Plugin 'openai' registered image_gen provider: openai
+2026-12-14 00:08:46,778 INFO hermes_cli.plugins: Plugin 'openai-codex' registered image_gen provider: openai-codex
+2026-12-14 00:08:46,820 INFO hermes_cli.plugins: Plugin 'openrouter' registered image_gen provider: openrouter
+2026-12-14 00:08:46,825 INFO hermes_cli.plugins: Plugin 'openrouter' registered image_gen provider: nous
+2026-12-14 00:08:46,869 INFO hermes_cli.plugins: Plugin 'xai' registered image_gen provider: xai
+2026-12-14 00:08:47,691 INFO hermes_cli.plugins: Plugin 'deepinfra' registered video_gen provider: deepinfra
+2026-12-14 00:08:47,709 INFO hermes_cli.plugins: Plugin 'fal' registered video_gen provider: fal
+2026-12-14 00:08:47,725 INFO hermes_cli.plugins: Plugin 'openrouter' registered video_gen provider: openrouter
+2026-12-14 00:08:47,744 INFO hermes_cli.plugins: Plugin 'xai' registered video_gen provider: xai
+2026-12-14 00:08:47,828 INFO hermes_cli.plugins: Plugin 'web-brave-free' registered web provider: brave-free
+2026-12-14 00:08:47,850 INFO hermes_cli.plugins: Plugin 'web-ddgs' registered web provider: ddgs
+2026-12-14 00:08:47,886 INFO hermes_cli.plugins: Plugin 'web-exa' registered web provider: exa
+2026-12-14 00:08:47,956 INFO hermes_cli.plugins: Plugin 'web-firecrawl' registered web provider: firecrawl
+2026-12-14 00:08:47,982 INFO hermes_cli.plugins: Plugin 'web-keenable' registered web provider: keenable
+2026-12-14 00:08:48,011 INFO hermes_cli.plugins: Plugin 'web-openai-native' registered web provider: openai-native
+2026-12-14 00:08:48,036 INFO hermes_cli.plugins: Plugin 'web-parallel' registered web provider: parallel
+2026-12-14 00:08:48,051 INFO hermes_cli.plugins: Plugin 'web-perplexity' registered web provider: perplexity
+2026-12-14 00:08:48,066 INFO hermes_cli.plugins: Plugin 'web-searxng' registered web provider: searxng
+2026-12-14 00:08:48,089 INFO hermes_cli.plugins: Plugin 'web-tavily' registered web provider: tavily
+2026-12-14 00:08:48,118 INFO hermes_cli.plugins: Plugin 'web-xai' registered web provider: xai
+2026-12-14 00:08:48,129 INFO hermes_cli.plugins: Plugin discovery complete: 59 found, 53 enabled
+2026-12-14 00:08:51,708 WARNING hermes_state: state.db: linked SQLite 3.50.4 (interpreter E:\AI_Project_Sem3\harmes-fork\benchmarks\hermes_vs_memd\envs\fork-py3140\Scripts\python.exe) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.
+2026-12-14 00:08:52,056 INFO run_agent: No .env file found. Using system environment variables.
+2026-12-14 00:08:54,780 WARNING cli: Background MCP discovery previously exited with no connected servers; retrying discovery thread
+2026-12-14 00:08:59,250 INFO run_agent: OpenAI client created (agent_init, shared=True) thread=MainThread:8012 provider=openai-codex base_url=https://chatgpt.com/backend-api/codex model=gpt-6-luna
+2026-12-14 00:08:59,280 INFO tools.registry: check_fn check_browser_back_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:08:59,285 INFO tools.registry: check_fn _browser_cdp_check returned False; dependent tools will be unavailable this turn
+2026-12-14 00:08:59,289 INFO tools.registry: check_fn check_browser_click_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:08:59,293 INFO tools.registry: check_fn check_browser_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:08:59,297 INFO tools.registry: check_fn _browser_dialog_check returned False; dependent tools will be unavailable this turn
+2026-12-14 00:08:59,578 INFO tools.registry: check_fn check_browser_navigate_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:08:59,584 INFO tools.registry: check_fn check_browser_press_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:08:59,590 INFO tools.registry: check_fn check_browser_scroll_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:08:59,596 INFO tools.registry: check_fn check_browser_snapshot_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:08:59,601 INFO tools.registry: check_fn check_browser_type_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:08:59,609 INFO tools.registry: check_fn check_browser_vision_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:08:59,628 INFO tools.registry: check_fn check_computer_use_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:08:59,640 INFO tools.registry: check_fn check_image_generation_requirements returned False; dependent tools will be unavailable this turn
+2026-12-14 00:08:59,652 INFO tools.registry: check_fn <lambda> returned False; dependent tools will be unavailable this turn
+2026-12-14 00:08:59,873 INFO tools.tool_search: tool_search activated (tier 1): 22 core/visible tools kept, 4 deferred (~3406 tokens), listing full (budget ~4000 tokens)
+2026-12-14 00:09:00,127 INFO agent.memory_manager: Memory provider 'hermes-memd' registered (1 tools)
+2026-12-14 00:09:00,138 INFO run_agent: Memory provider 'hermes-memd' activated
+2026-12-14 00:09:04,362 INFO [20261214_000850_520974] agent.turn_context: conversation turn: session=20261214_000850_520974 model=gpt-6-luna provider=openai-codex platform=cli history=0 msg='Reply with the single word OK.'
+2026-12-14 00:09:04,448 INFO [20261214_000850_520974] agent.compact_initial_context: Compact initial context snapshot_id=1a2581b8d386a805d4f4728c59cc3fa261e9258f25ff4729b3cc2835555a85e2 lineage_id=20261214_000850_520974 token_budget=1500 token_count=259 token_count_method=hermes_rough_estimate_padded selected_memory_count=0 truncated=False budget_respected=True generation_elapsed_ms=1.05
+2026-12-14 00:09:04,955 INFO agent.auxiliary_client: Auxiliary auto-detect: using main provider openai-codex (gpt-6-luna)
+2026-12-14 00:09:04,963 INFO agent.auxiliary_client: Auxiliary title_generation: using openai-codex (gpt-6-luna) at https://chatgpt.com/backend-api/codex/
+2026-12-14 00:09:05,240 INFO run_agent: OpenAI client created (codex_stream_request, shared=False) thread=Thread-60 (<lambda>):24120 provider=openai-codex base_url=https://chatgpt.com/backend-api/codex model=gpt-6-luna
+2026-12-14 00:09:08,466 INFO agent.codex_runtime: Codex stream first parsed event at 1797188948.466 (attempt=1/2, model=gpt-6-luna)
+2026-12-14 00:09:09,039 INFO agent.codex_runtime: Codex stream first substantive progress at 1797188949.039 (attempt=1/2, model=gpt-6-luna)
+2026-12-14 00:09:09,320 INFO [20261214_000850_520974] agent.conversation_loop: API call #1: model=gpt-6-luna provider=openai-codex in=16554 out=5 total=16559 latency=4.5s cache=3712/16554 (22%) id=resp_041fa6bc388187f1016b1eed523bb087d08b70fcb918868bb6
+2026-12-14 00:09:09,393 INFO [20261214_000850_520974] agent.conversation_loop: Turn ended: reason=text_response(finish_reason=stop) model=gpt-6-luna api_calls=1/40 budget=1/40 tool_turns=0 last_msg_role=assistant response_len=2 session=20261214_000850_520974
+2026-12-14 00:09:09,743 INFO cli: CLI cleanup calling memory shutdown for session 20261214_000850_520974 with 2 message(s)

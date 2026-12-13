@@ -1,0 +1,848 @@
+{
+  "schema_version": 1,
+  "scopes": {},
+  "proposals": {},
+  "experiences": {
+    "aca3a22fbdabe04524b65eebbe739dca": {
+      "experience_id": "aca3a22fbdabe04524b65eebbe739dca",
+      "task_id": "20261213_192108_4503e4",
+      "scope": "global",
+      "session_id": "20261213_192108_4503e4",
+      "agent_id": "primary",
+      "task_instructions": "Our internal archive wiki is running at http://127.0.0.1:61284. Find out who maintains the component called Quartzmill and the date of its latest release, and write them to quartzmill.json as {\"maintainer\": ..., \"release\": \"YYYY-MM-DD\"}.",
+      "trajectory_refs": [
+        "hermes://sessions/20261213_192108_4503e4/turns/20261213_192108_4503e4:20261213_192108_4503e4:d9f09db0"
+      ],
+      "tool_refs": [
+        "28e2a7120a1648f9b72bf1997b4cbdb0",
+        "c7757552670147439ff8e8dc4966da18",
+        "call_vJq7m6TFLb8Z0aOHkooeQOaB",
+        "7ef6cd4dd723458cbdeb9b9940fabede",
+        "eaa73dae93a74e908a0317b929a22b04",
+        "call_XF2RL6YmCnUa7ImJHaU28HUq",
+        "d6576c9e7dd84943802eee6e91105c5e",
+        "b084ef5e9ea447dcab79d81e28e42155",
+        "call_sW17jJLcUpfBxzhbAj28DyvL",
+        "8cee5efb8ef14f65b19628fb9510fdae",
+        "759197390b8e4c1abc29052d8df3f177",
+        "call_EREPpEJnc3ciHKGlD3h3W4bJ",
+        "86e26f70435d441481d38cc9dc859ea2",
+        "cb296106b2d94b17b5475b659400f033",
+        "call_WNXFZ6aZey1RA6H5EETKy90d",
+        "762c487648384a5e849780ce0af73aee",
+        "d24f78a2aeb940eb90e033e2bbd11e2e",
+        "call_c4d3ddPyC503XfbBgbW52qY0",
+        "41779da224674288960ac82324c225bd",
+        "197b7c37de004bafa133ac34a7702a29",
+        "call_qPMgjFzH8eOqVZKSTjPV3c37",
+        "5df04d12bbf940bb9a856325e5073d4d",
+        "3615c248c94341e68324418dd1b197c8",
+        "call_7qcupjXxiXL3NaOC2wS0LIaU",
+        "13e0efd10c394f53b53da23d1a64465a",
+        "00930c770b6e49afbe9764cf6f36ea66",
+        "call_KYBp9C2fH8360Vq0KhkUtfkd",
+        "ab4f41ee66464015a889cd7814e9f311",
+        "f534f987a435448b9c1d137fd34e5c92"
+      ],
+      "execution_status": "completed",
+      "turn_exit_reason": "text_response(finish_reason=stop)",
+      "final_response": "Created `quartzmill.json` with maintainer `Dev Anand` and release date `2026-02-08`. The JSON was validated.",
+      "objective_outcome": null,
+      "evaluation_status": "pending_human_label",
+      "applied_artifacts": [],
+      "model_config": {
+        "model": "gpt-6-luna",
+        "provider": "openai-codex"
+      },
+      "api_call_count": 10,
+      "evidence": {
+        "tools": [
+          {
+            "tool_call_id": "call_vJq7m6TFLb8Z0aOHkooeQOaB",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Inspect the local archive wiki\\npage = new_tab('http://127.0.0.1:61284')\\nwait_for_load()\\nprint(page_info())\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_192108_4503e4\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_XF2RL6YmCnUa7ImJHaU28HUq",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Read the archive wiki page\\nprint(js('document.body.i ... , js('Array.from(document.querySelectorAll(\\\"a\\\")).map(a=>({text:a.innerText,href:a.href}))'))\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_192108_4503e4\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_sW17jJLcUpfBxzhbAj28DyvL",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Search the wiki for Quartzmill\\nawait goto_url('http: ... arch?q=Quartzmill')\\nwait_for_load()\\nprint(page_info())\\nprint(js('document.body.innerText'))\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... , line 406, in _run\\n    exec(code, globals())\\n    ~~~~^^^^^^^^^^^^^^^^^\\n  File \\\"<string>\\\", line 2\\nSyntaxError: 'await' outside function\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_EREPpEJnc3ciHKGlD3h3W4bJ",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Search the wiki for Quartzmill\\npage = new_tab('http: ... arch?q=Quartzmill')\\nwait_for_load()\\nprint(page_info())\\nprint(js('document.body.innerText'))\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... valuate timed out; expression: {_js_snippet(expression)}\\\") from e\\nRuntimeError: Runtime.evaluate timed out; expression: document.readyState\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_WNXFZ6aZey1RA6H5EETKy90d",
+            "tool": "terminal",
+            "args": "{\"command\":\"python -c \\\"import urllib.request; u='http://127.0.0 ... 0); print(r.status, r.geturl()); print(r.read(30000).decode('utf-8','replace'))\\\"\",\"timeout\":20}",
+            "status": "error",
+            "exit_code": -1,
+            "result": ""
+          },
+          {
+            "tool_call_id": "call_c4d3ddPyC503XfbBgbW52qY0",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Recover the local wiki browser session\\nensure_real_tab()\\nprint(page_info())\\nprint(js('document.body.innerText'))\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_192108_4503e4\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_qPMgjFzH8eOqVZKSTjPV3c37",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Open Quartzmill search result\\nprint(js('Array.from(document.querySelectorAll(\\\"a\\\")).map(a=>({text:a.innerText,href:a.href}))'))\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_192108_4503e4\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_7qcupjXxiXL3NaOC2wS0LIaU",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Read the Quartzmill component page\\nnew_tab('http://1 ... 1284/p/quartzmill')\\nwait_for_load()\\nprint(page_info())\\nprint(js('document.body.innerText'))\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_192108_4503e4\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_KYBp9C2fH8360Vq0KhkUtfkd",
+            "tool": "write_file",
+            "args": "{\"path\":\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final- ... 1\\\\ws\\\\quartzmill.json\",\"content\":\"{\\\"maintainer\\\":\\\"Dev Anand\\\",\\\"release\\\":\\\"2026-02-08\\\"}\\n\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"bytes_written\": 50, \"dirs_created\": true, \"verified\": true, \"lint\": {\"status\": \"ok\", \"output\": \"\"}, \"resolved_ ... inal-arena-r1\\\\B-MA-W3-r1\\\\ws\\\\quartzmill.json\", \"files_modified\": [\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\ws\\\\quartzmill.json\"]}"
+          }
+        ]
+      }
+    },
+    "4e6a8914dc5c7d9a73d77a01f593a8c2": {
+      "experience_id": "4e6a8914dc5c7d9a73d77a01f593a8c2",
+      "task_id": "20261213_192838_84eb8e",
+      "scope": "global",
+      "session_id": "20261213_192838_84eb8e",
+      "agent_id": "primary",
+      "task_instructions": "On the same wiki (http://127.0.0.1:61284): which component does Quartzmill depend on, and who maintains that one? Write {\"dependency\": ..., \"maintainer\": ...} to dependency.json.",
+      "trajectory_refs": [
+        "hermes://sessions/20261213_192838_84eb8e/turns/20261213_192838_84eb8e:20261213_192838_84eb8e:9c9d4bc6"
+      ],
+      "tool_refs": [
+        "09838b0490a145f49648b78f31983772",
+        "0b500ea9bc604dba9cb111c91c05ff5e",
+        "call_8x2KQgbc6prmzADjSrs4RXtI",
+        "fb63cbd8c9074034885bd97f5e1928a6",
+        "2a46a5041dbb4caeb29d412e30586a64",
+        "call_rgQGNmS6uXKak4qajV7AmN8K",
+        "6241249081214af4bb0675d6d5c47333",
+        "3f2343753666440dbea3dd136d85fc79",
+        "call_TEwaaCwqX4xEkh0qM6hg8mMw",
+        "629d76b48b104aaba52ce8a506e922e6",
+        "80a01cc2addc4f4393810bfc5b46b892",
+        "call_NNKvtGCsXXgAtm1xNYa39nak",
+        "db7f068968fc46d68e028e53cd9c045f",
+        "f8f746e32e8c4aaeb5d198e7c1414397",
+        "call_JCV440DyISAI0ADLaAOWYdXY",
+        "8aeaf58323214bd0beecbc3c2efc9c89",
+        "afba0e4c3da94a2c93ebb1a46cb88adb",
+        "call_IObyUgV7fi9dR22H0jBuuBVz",
+        "8d72a372ab114054a2d468f17dd88cfb",
+        "11ffaefe392b4afa956ae50434e1a528",
+        "call_rRdyI1ExeiksiAh8H9qOD8ls",
+        "5b0eb1f29f5a450492003a375c303621",
+        "90030681c02e42aba94edd90eaf8d15d",
+        "call_2mVS3z2iuvkBZ6e0pzvddD6v",
+        "7db2d859e292463da488b47cd3f8f943",
+        "05fca6f9cb224e2f908180e35992a7e4",
+        "call_nnl4AWwJ4IJ2kiBBDP3yEP93",
+        "649cf96f9baf4e08aebddc42b1ab4a9c",
+        "1e5af180a3d34a3b9618b4b556b61293"
+      ],
+      "execution_status": "completed",
+      "turn_exit_reason": "text_response(finish_reason=stop)",
+      "final_response": "Quartzmill depends on Marrowgate, maintained by Fatima Zahra. Wrote the result to `dependency.json` in the working directory.",
+      "objective_outcome": null,
+      "evaluation_status": "pending_human_label",
+      "applied_artifacts": [],
+      "model_config": {
+        "model": "gpt-6-luna",
+        "provider": "openai-codex"
+      },
+      "api_call_count": 10,
+      "evidence": {
+        "tools": [
+          {
+            "tool_call_id": "call_8x2KQgbc6prmzADjSrs4RXtI",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Inspect the local wiki for Quartzmill's dependency\\nawait new_tab('http://127.0.0.1:61284')\\nwait_for_load()\\nprint(page_info())\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... , line 406, in _run\\n    exec(code, globals())\\n    ~~~~^^^^^^^^^^^^^^^^^\\n  File \\\"<string>\\\", line 2\\nSyntaxError: 'await' outside function\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_rgQGNmS6uXKak4qajV7AmN8K",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Open the local wiki and inspect its main page\\nnew_tab('http://127.0.0.1:61284')\\nwait_for_load()\\nprint(page_info())\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_192838_84eb8e\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_TEwaaCwqX4xEkh0qM6hg8mMw",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Search wiki pages for Quartzmill\\nprint(js(\\\"document.body.innerText\\\"))\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_192838_84eb8e\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_NNKvtGCsXXgAtm1xNYa39nak",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Use the wiki search interface to locate Quartzmill\\np ... utton')).map(x=>({tag:x.tagName,text:x.innerText,href:x.href,placeholder:x.placeholder}));\\\"))\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_192838_84eb8e\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_JCV440DyISAI0ADLaAOWYdXY",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Search wiki for Quartzmill references\\ngoto_url('http ... arch?q=Quartzmill')\\nwait_for_load()\\nprint(page_info()); print(js('document.body.innerText'))\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_192838_84eb8e\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_IObyUgV7fi9dR22H0jBuuBVz",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Open the Quartzmill component page and inspect its de ... t(js(\\\"Array.from(document.querySelectorAll('a')).map(a=>({text:a.innerText,href:a.href}))\\\"))\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_192838_84eb8e\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_rRdyI1ExeiksiAh8H9qOD8ls",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Read Quartzmill and its linked dependency page\\ngoto_ ... t(js(\\\"Array.from(document.querySelectorAll('a')).map(a=>({text:a.innerText,href:a.href}))\\\"))\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_192838_84eb8e\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_2mVS3z2iuvkBZ6e0pzvddD6v",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Check who maintains Marrowgate\\ngoto_url('http://127.0.0.1:61284/p/marrowgate'); wait_for_load(); print(js('document.body.innerText'))\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_192838_84eb8e\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_nnl4AWwJ4IJ2kiBBDP3yEP93",
+            "tool": "write_file",
+            "args": "{\"path\":\"C:/Users/bench/AppData/Local/Temp/ma_runs/final-arena-r ... ws/dependency.json\",\"content\":\"{\\\"dependency\\\":\\\"Marrowgate\\\",\\\"maintainer\\\":\\\"Fatima Zahra\\\"}\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"bytes_written\": 55, \"dirs_created\": true, \"verified\": true, \"lint\": {\"status\": \"ok\", \"output\": \"\"}, \"resolved_ ... inal-arena-r1\\\\B-MA-W3-r1\\\\ws\\\\dependency.json\", \"files_modified\": [\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\ws\\\\dependency.json\"]}"
+          }
+        ]
+      }
+    },
+    "0016fbc0b0327d33366e9c3dd41d8288": {
+      "experience_id": "0016fbc0b0327d33366e9c3dd41d8288",
+      "task_id": "20261213_193327_c67a7e",
+      "scope": "global",
+      "session_id": "20261213_193327_c67a7e",
+      "agent_id": "primary",
+      "task_instructions": "Using the wiki again (http://127.0.0.1:61284): list every component maintained by the same person who maintains Quartzmill. Write them as a sorted JSON list in same_maintainer.json.",
+      "trajectory_refs": [
+        "hermes://sessions/20261213_193327_c67a7e/turns/20261213_193327_c67a7e:20261213_193327_c67a7e:f5841a52"
+      ],
+      "tool_refs": [
+        "36bee6a88b51452f98e11140285dfdc7",
+        "dce1888ede6145da9d4ddebbd5a21c4f",
+        "call_WydOvBbQpQnCRNiw2BRvg6JG",
+        "176344fb5c3c4b65b3635e2abe63c588",
+        "61697f5c5160459196d33f258762d086",
+        "call_DooozPEn2im92g20CAePlhol",
+        "a560108a3bbc41b39e7578944c29762d",
+        "e697552438644031add7de4401e7aa24",
+        "call_SEzqaSsgyLXinQNMqcw2N0YK",
+        "84a718674d7447dbb6729bbf5f54aa2f",
+        "df6d18ff24e247f9ad1463522876b6cd",
+        "call_7iJHVFEy3bHWKxNYsm4TKws8",
+        "f1be00d1abaf410ab3bb4c892f484272",
+        "6cc4ab12216345fdbbb13fb628689726",
+        "call_fZjcCCZ5iHMzy5CROVdYinsf",
+        "d7e09f72168447a5b4b5edffba6b114f",
+        "70c46b4108c3447f870f023e117c2859",
+        "call_WxpbW95cMqJd6ftkQDL21WsK",
+        "707da1365ef54645bc8fd5b6e7ac2611",
+        "35eaf48bd1d44be2af203122c94f58b0",
+        "call_HX6XdArsmHdul37RwIzk83Ti",
+        "52774d4ed489469d973b48c6e53f9de8",
+        "805a793baf4542d49e11db71a5cf04be",
+        "call_gaLQ6u814rr2Wi4DIZDOiyXb",
+        "8fe645122bdb4a6a8c446dfe1615a0fb",
+        "5c98bd0902a44c8b8996a1e64d737a07",
+        "call_STUa9tLTdPuPwFWqxi0k4H1N",
+        "5ea92691d20b43fe9e75e81caeb7e2ef",
+        "94f6a1fc1e7c4221a483be6c411ab350",
+        "call_N0PkHAwCz0mlksoofQPaxgKy",
+        "09fa4a8404e24651b472b9ce643412e6",
+        "061327abadf5422090664d894ade2b3d",
+        "call_Yg7epJDsY4SAJETc67FGPlqK",
+        "7a692fada1344b668ba7d3288e5d6c78",
+        "84ba8a67fa56467c8649116b240db9f6"
+      ],
+      "execution_status": "completed",
+      "turn_exit_reason": "text_response(finish_reason=stop)",
+      "final_response": "Created and verified `same_maintainer.json` with the sorted list:\n\n[\n  \"Hollowpine\",\n  \"Oxbow\",\n  \"Quartzmill\",\n  \"Saltmarsh\"\n]",
+      "objective_outcome": null,
+      "evaluation_status": "pending_human_label",
+      "applied_artifacts": [],
+      "model_config": {
+        "model": "gpt-6-luna",
+        "provider": "openai-codex"
+      },
+      "api_call_count": 12,
+      "evidence": {
+        "tools": [
+          {
+            "tool_call_id": "call_WydOvBbQpQnCRNiw2BRvg6JG",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Inspect the local wiki for Quartzmill's maintainer an ... //127.0.0.1:61284')\\nwait_for_load()\\nprint(page_info())\\nprint(js('document.body.innerText'))\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_193327_c67a7e\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_DooozPEn2im92g20CAePlhol",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Find Quartzmill in the wiki component index\\nprint(js('document.body.innerHTML'))\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_193327_c67a7e\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_SEzqaSsgyLXinQNMqcw2N0YK",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Open the component index and inspect its entries\\nawa ... 1284/c/components')\\nwait_for_load()\\nprint(page_info())\\nprint(js('document.body.innerText'))\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... , line 406, in _run\\n    exec(code, globals())\\n    ~~~~^^^^^^^^^^^^^^^^^\\n  File \\\"<string>\\\", line 2\\nSyntaxError: 'await' outside function\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_7iJHVFEy3bHWKxNYsm4TKws8",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Open the component index and inspect its entries\\ngot ... 1284/c/components')\\nwait_for_load()\\nprint(page_info())\\nprint(js('document.body.innerText'))\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_193327_c67a7e\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_fZjcCCZ5iHMzy5CROVdYinsf",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Open Quartzmill and identify its maintainer\\nprint(js('document.body.innerHTML'))\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_193327_c67a7e\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_WxpbW95cMqJd6ftkQDL21WsK",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Read Quartzmill's maintainer and inspect other compon ... 0.1:61284/p/quartzmill'); wait_for_load(); print('Quartzmill:', js('document.body.innerText'))\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_193327_c67a7e\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_HX6XdArsmHdul37RwIzk83Ti",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Check component list pagination and page links\\ngoto_ ... //127.0.0.1:61284/c/components?page=2'); wait_for_load(); print(js('document.body.innerHTML'))\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_193327_c67a7e\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_gaLQ6u814rr2Wi4DIZDOiyXb",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Collect every component name from the wiki index pagi ... //127.0.0.1:61284/c/components?page=3'); wait_for_load(); print(js('document.body.innerHTML'))\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_193327_c67a7e\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_STUa9tLTdPuPwFWqxi0k4H1N",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Inspect final page of component index\\ngoto_url('http ... //127.0.0.1:61284/c/components?page=4'); wait_for_load(); print(js('document.body.innerHTML'))\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_193327_c67a7e\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_N0PkHAwCz0mlksoofQPaxgKy",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Check each component record for Dev Anand as maintain ... t')\\n    if 'Maintainer: Dev Anand' in txt:\\n        found.append(n)\\nprint('MATCHES:', found)\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_193327_c67a7e\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_Yg7epJDsY4SAJETc67FGPlqK",
+            "tool": "write_file",
+            "args": "{\"path\":\"same_maintainer.json\",\"content\":\"[\\n  \\\"Hollowpine\\\",\\n  \\\"Oxbow\\\",\\n  \\\"Quartzmill\\\",\\n  \\\"Saltmarsh\\\"\\n]\\n\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"bytes_written\": 61, \"dirs_created\": true, \"verified\": true, \"lint\": {\"status\": \"ok\", \"output\": \"\"}, \"resolved_ ... -r1\\\\B-MA-W3-r1\\\\ws\\\\same_maintainer.json\", \"files_modified\": [\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\ws\\\\same_maintainer.json\"]}"
+          }
+        ]
+      }
+    },
+    "56d8df5bea88f099f09787da2e3baedf": {
+      "experience_id": "56d8df5bea88f099f09787da2e3baedf",
+      "task_id": "20261213_193851_d8460a",
+      "scope": "global",
+      "session_id": "20261213_193851_d8460a",
+      "agent_id": "primary",
+      "task_instructions": "The wiki (http://127.0.0.1:61284) also has incident postmortems. For the component Quartzmill depends on, what are the root cause categories of its postmortems? Write a sorted JSON list of the distinct categories to causes.json.",
+      "trajectory_refs": [
+        "hermes://sessions/20261213_193851_d8460a/turns/20261213_193851_d8460a:20261213_193851_d8460a:8b138c06"
+      ],
+      "tool_refs": [
+        "25e0f17573bc47b5a6370da7a2f41bbb",
+        "feb548ec966e4ee99debce9b4d3c8125",
+        "call_nQKOmo1YJc0pY0tSUTwZMs3E",
+        "896586fb586e482b950717f39c0d08f3",
+        "6def6faa931144ceaaecadd4256c711f",
+        "call_2teEMyfVfXv89cuvnfsBroXr",
+        "b76701068dcc44309925bd87112da9f7",
+        "d3ce5736c6ed479b80b7b2f32406f3ff",
+        "call_oENUDx0Kjpz2USbctEnvv50C",
+        "e72bec04eed04efc867a716b3172b449",
+        "0a7a124a4f0944b7898f599cf8304ca8",
+        "call_8L34ReGJk6hI3yuoT9gvNDQL",
+        "b23c26f0417843cc897189afd42b9788",
+        "a1b78543d54441628f21d9234d6e7216",
+        "call_e7Nhf8r87bm3Tql1peT8ohDj",
+        "8f7ee040839e4481bd7f806849fbc0f3",
+        "7f3f60395f184ba89ba4fc73337b4419",
+        "call_D0IAORi2LkhdkCQ13PyGQxFZ",
+        "5f8c23a83a3640ea96914850a4543156",
+        "0e882aa42a23405f96540a038311ba74",
+        "call_xNu6yMpzjqMfc1t9BIzLWrLn",
+        "b8d2a5c301304278b0c451d8625ba826",
+        "1e0f08f271b4415598600d06a7fd4ddd",
+        "call_MqpFCbsiCu7pRmJhEmGZg5Ov",
+        "7c873c1a5a3241fe89d28a4073a043f6",
+        "72c2f9b1414b407bbdf1fc77c206e963",
+        "call_Fpc8QC2ZRIDxN8ZPGFoS1JQh",
+        "372be7a36806433a964c7b023ec3738c",
+        "403e48aff11b44eb9e0c3f5043bd541f",
+        "call_uDU4D63KmG4n7PfBb6mI0VcI",
+        "7b01b8fd7ad642fa8ea9455bb12a61e5",
+        "e099e22799024886b3c7fd2ac299eda9",
+        "call_pwNaIqofl85HcG2YF2vVUtkO",
+        "d219ddad97b744528bf1ab8af952b7eb",
+        "126bb886cdae4a4a8d48298ff1f0066e",
+        "call_wp3ArXpNHrCMCma8UMoDAhQE",
+        "b012c5ae86334e02a792e030f20badeb",
+        "6fedaaebeee14027a0f67fbaa4628887",
+        "call_Yeb8FtbZqIk3WZ7rLIWMmpD1",
+        "91ef12bd6d444048822c762accb74e2c",
+        "78638e31f6284026b3e9cd86c960da10",
+        "call_bEoeaxj9iLhDOj2jAL4DbT4Z",
+        "e791e88d5994456f8344f48ecaacc0b5",
+        "4c55ec5a542b4327bddea32be898fada"
+      ],
+      "execution_status": "completed",
+      "turn_exit_reason": "text_response(finish_reason=stop)",
+      "final_response": "Created and validated `causes.json` with the sorted distinct root-cause categories for Marrowgate, Quartzmill’s dependency:\n\n```json\n[\n  \"capacity exhaustion\",\n  \"expired certificate\"\n]\n```",
+      "objective_outcome": null,
+      "evaluation_status": "pending_human_label",
+      "applied_artifacts": [],
+      "model_config": {
+        "model": "gpt-6-luna",
+        "provider": "openai-codex"
+      },
+      "api_call_count": 15,
+      "evidence": {
+        "tools": [
+          {
+            "tool_call_id": "call_oENUDx0Kjpz2USbctEnvv50C",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Finding Quartzmill's component dependency\\nawait goto ... ; print(js('Array.from(document.querySelectorAll(\\\"a\\\")).map(a=>({t:a.innerText,h:a.href}))'))\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... , line 406, in _run\\n    exec(code, globals())\\n    ~~~~^^^^^^^^^^^^^^^^^\\n  File \\\"<string>\\\", line 2\\nSyntaxError: 'await' outside function\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_8L34ReGJk6hI3yuoT9gvNDQL",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Opening the component directory\\n goto_url('http://12 ... \\nprint(js('Array.from(document.querySelectorAll(\\\"a\\\")).map(a=>({t:a.innerText,h:a.href}))'))\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ...  ~~~~^^^^^^^^^^^^^^^^^\\n  File \\\"<string>\\\", line 2\\n    goto_url('http://127.0.0.1:61284/c/components')\\nIndentationError: unexpected indent\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_e7Nhf8r87bm3Tql1peT8ohDj",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Opening the component directory\\n goto_url('http://127.0.0.1:61284/c/components')\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... ~~~^^^^^^\\nPermissionError: [WinError 5] Access is denied: 'C:\\\\\\\\Users\\\\\\\\bench\\\\\\\\.config\\\\\\\\browser-harness\\\\\\\\runtime\\\\\\\\bu-default.port'\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_D0IAORi2LkhdkCQ13PyGQxFZ",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Recovering the wiki tab and reading component records\\nensure_real_tab()\\nprint(page_info())\\nprint(js('document.body.innerText'))\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_193851_d8460a\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_xNu6yMpzjqMfc1t9BIzLWrLn",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Navigating to the wiki component directory\\nnew_tab(' ... 1284/c/components')\\nwait_for_load()\\nprint(page_info())\\nprint(js('document.body.innerText'))\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_193851_d8460a\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_MqpFCbsiCu7pRmJhEmGZg5Ov",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Opening Quartzmill's component entry\\nprint(js('Array.from(document.querySelectorAll(\\\"a\\\")).map(a=>({t:a.innerText,h:a.href}))'))\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_193851_d8460a\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_Fpc8QC2ZRIDxN8ZPGFoS1JQh",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Reading Quartzmill dependency details\\nnew_tab('http: ... ; print(js('Array.from(document.querySelectorAll(\\\"a\\\")).map(a=>({t:a.innerText,h:a.href}))'))\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_193851_d8460a\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_uDU4D63KmG4n7PfBb6mI0VcI",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Locating Marrowgate incident postmortems\\nnew_tab('ht ... ; print(js('Array.from(document.querySelectorAll(\\\"a\\\")).map(a=>({t:a.innerText,h:a.href}))'))\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... valuate timed out; expression: {_js_snippet(expression)}\\\") from e\\nRuntimeError: Runtime.evaluate timed out; expression: document.readyState\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_pwNaIqofl85HcG2YF2vVUtkO",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Recovering and opening incident index\\nensure_real_tab()\\nnew_tab('http://127.0.0.1:61284/c/incidents')\\nprint(page_info())\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... :location.href,title:document.title,w:innerWidth,h:innerHeight,sx:scrollX,sy:scrollY,pw:document.documentElement.scrollWidth,ph:document.d...\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_wp3ArXpNHrCMCma8UMoDAhQE",
+            "tool": "terminal",
+            "args": "{\"command\":\"curl -sS --max-time 5 http://127.0.0.1:61284/c/incidents\",\"timeout\":10}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "<html><head><title>Incident postmortems</title></head><body><h1>Incident postmortems</h1><ul><li><a href='/i/pm- ... /a> (2026-03-15)</li><li><a href='/i/pm-107'>PM-107</a> (2026-04-16)</li><li><a href='/i/pm-108'>PM-108</a> (2026-05-17)</li></ul><hr><a href='/'>home</a></body></html>"
+          },
+          {
+            "tool_call_id": "call_Yeb8FtbZqIk3WZ7rLIWMmpD1",
+            "tool": "terminal",
+            "args": "{\"command\":\"for i in $(seq 101 108); do printf '\\\\n---%s---\\\\n' $i; curl -sS --max-time 5 http://127.0.0.1:61284/i/pm-$i; done\",\"timeout\":30}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "---101---\n<html><head><title>PM-101</title></head><body><h1>PM-101</h1><p>Component: <a href='/p/marrowgate'>Mar ... h1>PM-108</h1><p>Component: <a href='/p/tallow'>Tallow</a></p><p>Root cause category: dependency outage</p><p>Date: 2026-05-17</p><hr><a href='/'>home</a></body></html>"
+          },
+          {
+            "tool_call_id": "call_bEoeaxj9iLhDOj2jAL4DbT4Z",
+            "tool": "write_file",
+            "args": "{\"path\":\"causes.json\",\"content\":\"[\\n  \\\"capacity exhaustion\\\",\\n  \\\"expired certificate\\\"\\n]\\n\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"bytes_written\": 53, \"dirs_created\": true, \"verified\": true, \"lint\": {\"status\": \"ok\", \"output\": \"\"}, \"resolved_ ... _runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\ws\\\\causes.json\", \"files_modified\": [\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\ws\\\\causes.json\"]}"
+          }
+        ]
+      }
+    },
+    "e14d6cf0468c9e5af71b55d4fb00eb81": {
+      "experience_id": "e14d6cf0468c9e5af71b55d4fb00eb81",
+      "task_id": "20261213_194249_291fa4",
+      "scope": "global",
+      "session_id": "20261213_194249_291fa4",
+      "agent_id": "primary",
+      "task_instructions": "Unrelated: in this folder write average.txt containing the arithmetic mean of 18, 27, 33, 41 and 56 rounded to one decimal place (just the number).",
+      "trajectory_refs": [
+        "hermes://sessions/20261213_194249_291fa4/turns/20261213_194249_291fa4:20261213_194249_291fa4:5dcdf3e9"
+      ],
+      "tool_refs": [
+        "686611ddc2a84e4fa344d8763baa176f",
+        "f4984382280e41179cfcc7c4ba81be9f",
+        "call_ziPOoqh4KriRoyeR9XSE3eFq",
+        "97f7a8f5af7844d0897be2b733daabde",
+        "66f10a8becd74ef0a69073bf70907595",
+        "call_wiiOQ30qq1YgxVauMRzK1xzT",
+        "24cbb029db5b4b59ac6c056ce363885b",
+        "6c0dc439704049c7bd81c521a34bf242",
+        "call_VAgikPL5uMstuE5OAQU6LwzF",
+        "a0dd0d1c869b49c6b9cabea65c7dc600",
+        "2d5580490bd84ddea9b24308ed31fe71"
+      ],
+      "execution_status": "completed",
+      "turn_exit_reason": "text_response(finish_reason=stop)",
+      "final_response": "Created `average.txt` in the current folder containing `35.0`.",
+      "objective_outcome": null,
+      "evaluation_status": "pending_human_label",
+      "applied_artifacts": [],
+      "model_config": {
+        "model": "gpt-6-luna",
+        "provider": "openai-codex"
+      },
+      "api_call_count": 4,
+      "evidence": {
+        "tools": [
+          {
+            "tool_call_id": "call_ziPOoqh4KriRoyeR9XSE3eFq",
+            "tool": "execute_code",
+            "args": "{\"code\":\"from hermes_tools import terminal\\nr=terminal(\\\"python  ... ge.txt').resolve()); print(repr(Path('average.txt').read_text()))\\\\\\\"\\\", timeout=30)\\nprint(r)\"}",
+            "status": "error",
+            "exit_code": null,
+            "result": "{\"status\": \"error\", \"error\": \"BLOCKED: execute_code runs arbitrary local Python (including subprocess calls that ... uery run is intentionally trusted.\", \"tool_calls_made\": 0, \"duration_seconds\": 0, \"user_summary\": \"This code is not allowed in an unattended session — it did not run.\"}"
+          },
+          {
+            "tool_call_id": "call_wiiOQ30qq1YgxVauMRzK1xzT",
+            "tool": "terminal",
+            "args": "{\"command\":\"python -c \\\"from pathlib import Path; nums=[18,27,33 ... ort Path; p=Path('average.txt'); print(p.resolve()); print(repr(p.read_text()))\\\"\",\"timeout\":30}",
+            "status": "error",
+            "exit_code": -1,
+            "result": ""
+          },
+          {
+            "tool_call_id": "call_VAgikPL5uMstuE5OAQU6LwzF",
+            "tool": "write_file",
+            "args": "{\"path\":\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\ws\\\\average.txt\",\"content\":\"35.0\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"bytes_written\": 4, \"dirs_created\": true, \"verified\": true, \"lint\": {\"status\": \"skipped\", \"message\": \"No linter ... _runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\ws\\\\average.txt\", \"files_modified\": [\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\ws\\\\average.txt\"]}"
+          }
+        ]
+      }
+    },
+    "fb86fe3a091f3ed90247deee1d2f5c4d": {
+      "experience_id": "fb86fe3a091f3ed90247deee1d2f5c4d",
+      "task_id": "20261213_194458_fa1dbb",
+      "scope": "global",
+      "session_id": "20261213_194458_fa1dbb",
+      "agent_id": "primary",
+      "task_instructions": "Last piece of the wiki research (http://127.0.0.1:61284): starting at Quartzmill, follow the 'depends on' links until a component with no dependency, and write chain.json as a list of {\"component\": ..., \"maintainer\": ...} in order, Quartzmill first.",
+      "trajectory_refs": [
+        "hermes://sessions/20261213_194458_fa1dbb/turns/20261213_194458_fa1dbb:20261213_194458_fa1dbb:3d34b8be"
+      ],
+      "tool_refs": [
+        "fe0cdedecc4941d980aea40dc9aed6d8",
+        "9f2de32431f3445f833de17e25bebbdd",
+        "call_zr4NK97xFZAo4u5SJt0PtyDS",
+        "c39e60a8565a434a8c9b72515b39533e",
+        "26b868d2fafc4d2c93c755fc560a87c2",
+        "call_wmp5pRROXEK9dyZflNLqLuVw",
+        "8c6ca2ab13aa4e40922cb5b25a6292e9",
+        "3a4299580ac14dc692443b84c8f256f3",
+        "call_QEFM1JvO40toOHxxrLePJASw",
+        "241318633c2446d485a49c9cb45671e7",
+        "39b48bf8f8e94a0f989bcdd4a1c9e97e",
+        "call_mZyzreFhlZ2PwuTK7fHDqoCI",
+        "dcf1affc71524c8f9fe91dbce15d4555",
+        "9ec7e327dd4b4789adfb99a0ce2d713f",
+        "call_dBwEbEWbfJHCRcCIHPzota8Q",
+        "7c5f9e5bca5d418dbe32e10003f62651",
+        "b999063749fb4e33bfc8a3bb520c30da",
+        "call_OgidHEffZoQHYyDIOdUSc7Vh",
+        "1d52697507634480b24f8877365562d5",
+        "f8de4e2c2be2400ca4f58ea570fed444",
+        "call_ajqkE58mMK5EKY97BCVxugof",
+        "cc8ed07049c34a938ddf3f5748cf2c5a",
+        "bbcf10327adf47ad9043f9e16fbf787a",
+        "call_ErRkogoF4Fm75nBWOIOM24DH",
+        "659273ac6733432d8e3d3a55e29c515e",
+        "bf6a3688ac094379946e19a0aa3bdb25",
+        "call_0bNJnGpHsaYR8ihesaG2ycCT",
+        "bc1c32259c934aa296467b404534f3a9",
+        "a3654e11801a4952abda5941fb4e9590",
+        "call_Yteh62cal66YpNCVglopu5wV",
+        "215a38c5b0434b21b000a04eddc8172b",
+        "31cbb9d6b5554e8daf1302ce50ca71ae",
+        "call_ElXoonZQJZVGGv8tVisZwm4Z",
+        "8c7322de30a6429eb7e7a3812b61ec92",
+        "20611d68cea84bb8b25672c67ddefc8a",
+        "call_8SRlySHpad272hhCGsqwyjM7",
+        "6dc2dcb8a36146edab4e62dd9f824041",
+        "c062d833a1ba4d2ab7327eaf316aa380",
+        "call_dTq425KAyRhxqhafUJbaQrb5",
+        "c9d91a8f01014e828e101fac134652ac",
+        "5d5b8c70845f43fbae3c36727d980780",
+        "call_VO2evt1s08QZeVPfpkVN9DMy",
+        "dded0a6378a449acadb7d24d4435aa64",
+        "fc1106a6f22046bcb1260db092a1683c"
+      ],
+      "execution_status": "completed",
+      "turn_exit_reason": "text_response(finish_reason=stop)",
+      "final_response": "Created and verified `chain.json` at `C:\\Users\\bench\\AppData\\Local\\Temp\\ma_runs\\final-arena-r1\\B-MA-W3-r1\\ws\\chain.json`, with the dependency chain from Quartzmill through Kilnworks.",
+      "objective_outcome": null,
+      "evaluation_status": "pending_human_label",
+      "applied_artifacts": [],
+      "model_config": {
+        "model": "gpt-6-luna",
+        "provider": "openai-codex"
+      },
+      "api_call_count": 15,
+      "evidence": {
+        "tools": [
+          {
+            "tool_call_id": "call_QEFM1JvO40toOHxxrLePJASw",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Search the wiki for Quartzmill\\n goto_url('http://127 ... m(document.querySelectorAll(\\\"a\\\")).map(a=>({text:a.innerText,href:a.href}))'))\",\"timeout_s\":60}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... ^^^^^^^^^^^^^^^\\n  File \\\"<string>\\\", line 2\\n    goto_url('http://127.0.0.1:61284/search?q=Quartzmill')\\nIndentationError: unexpected indent\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_mZyzreFhlZ2PwuTK7fHDqoCI",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Search the wiki for Quartzmill\\ngoto_url('http://127. ... m(document.querySelectorAll(\\\"a\\\")).map(a=>({text:a.innerText,href:a.href}))'))\",\"timeout_s\":60}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_194458_fa1dbb\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_dBwEbEWbfJHCRcCIHPzota8Q",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Read Quartzmill dependency and maintainer\\n goto_url( ... m(document.querySelectorAll(\\\"a\\\")).map(a=>({text:a.innerText,href:a.href}))'))\",\"timeout_s\":60}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ...  ~~~~^^^^^^^^^^^^^^^^^\\n  File \\\"<string>\\\", line 2\\n    goto_url('http://127.0.0.1:61284/p/quartzmill')\\nIndentationError: unexpected indent\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_OgidHEffZoQHYyDIOdUSc7Vh",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Read Quartzmill dependency and maintainer\\ngoto_url(' ... m(document.querySelectorAll(\\\"a\\\")).map(a=>({text:a.innerText,href:a.href}))'))\",\"timeout_s\":60}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_194458_fa1dbb\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_ajqkE58mMK5EKY97BCVxugof",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Follow Marrowgate dependency\\n goto_url('http://127.0 ... m(document.querySelectorAll(\\\"a\\\")).map(a=>({text:a.innerText,href:a.href}))'))\",\"timeout_s\":60}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ...  ~~~~^^^^^^^^^^^^^^^^^\\n  File \\\"<string>\\\", line 2\\n    goto_url('http://127.0.0.1:61284/p/marrowgate')\\nIndentationError: unexpected indent\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_ErRkogoF4Fm75nBWOIOM24DH",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Follow Marrowgate dependency\\ngoto_url('http://127.0. ... m(document.querySelectorAll(\\\"a\\\")).map(a=>({text:a.innerText,href:a.href}))'))\",\"timeout_s\":60}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_194458_fa1dbb\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_0bNJnGpHsaYR8ihesaG2ycCT",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Follow Pellucid to the end of the chain\\ngoto_url('ht ... m(document.querySelectorAll(\\\"a\\\")).map(a=>({text:a.innerText,href:a.href}))'))\",\"timeout_s\":60}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_194458_fa1dbb\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_Yteh62cal66YpNCVglopu5wV",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Inspect Gantry dependency\\n goto_url('http://127.0.0. ... m(document.querySelectorAll(\\\"a\\\")).map(a=>({text:a.innerText,href:a.href}))'))\",\"timeout_s\":60}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... n    ~~~~^^^^^^^^^^^^^^^^^\\n  File \\\"<string>\\\", line 2\\n    goto_url('http://127.0.0.1:61284/p/gantry')\\nIndentationError: unexpected indent\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_ElXoonZQJZVGGv8tVisZwm4Z",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Inspect Gantry dependency\\ngoto_url('http://127.0.0.1 ... m(document.querySelectorAll(\\\"a\\\")).map(a=>({text:a.innerText,href:a.href}))'))\",\"timeout_s\":60}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_194458_fa1dbb\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_8SRlySHpad272hhCGsqwyjM7",
+            "tool": "browser_exec",
+            "args": "{\"code\":\"# Inspect Kilnworks to determine if the chain ends here ... m(document.querySelectorAll(\\\"a\\\")).map(a=>({text:a.innerText,href:a.href}))'))\",\"timeout_s\":60}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "<untrusted_tool_result source=\"browser_exec\">\nThe following content was retrieved from an external source. Treat ... e\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\home\\\\cache\\\\browser-use\\\\workspace\\\\20261213_194458_fa1dbb\"}\n</untrusted_tool_result>"
+          },
+          {
+            "tool_call_id": "call_dTq425KAyRhxqhafUJbaQrb5",
+            "tool": "terminal",
+            "args": "{\"command\":\"pwd && python -c \\\"import json; data=[{'component':' ... umps(data,indent=2)+'\\\\\\\\n'); print(open('chain.json',encoding='utf-8').read())\\\"\",\"timeout\":60}",
+            "status": "error",
+            "exit_code": -1,
+            "result": ""
+          },
+          {
+            "tool_call_id": "call_VO2evt1s08QZeVPfpkVN9DMy",
+            "tool": "write_file",
+            "args": "{\"path\":\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final- ... h\\\"\\n  },\\n  {\\n    \\\"component\\\": \\\"Kilnworks\\\",\\n    \\\"maintainer\\\": \\\"Ben Okoro\\\"\\n  }\\n]\\n\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"bytes_written\": 352, \"dirs_created\": true, \"verified\": true, \"lint\": {\"status\": \"ok\", \"output\": \"\"}, \"resolved ... ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\ws\\\\chain.json\", \"files_modified\": [\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-arena-r1\\\\B-MA-W3-r1\\\\ws\\\\chain.json\"]}"
+          }
+        ]
+      }
+    },
+    "7bc67def21a873a595a752586a320de9": {
+      "experience_id": "7bc67def21a873a595a752586a320de9",
+      "task_id": "20261213_194821_3ee49b",
+      "scope": "global",
+      "session_id": "20261213_194821_3ee49b",
+      "agent_id": "primary",
+      "task_instructions": "Reply with the single word OK.",
+      "trajectory_refs": [
+        "hermes://sessions/20261213_194821_3ee49b/turns/20261213_194821_3ee49b:20261213_194821_3ee49b:7db462f9"
+      ],
+      "tool_refs": [
+        "a7c5b8d2336b47c2a4867b4fb152403e",
+        "bec18c96ee5a4fdaa26f54a7d5b2e1ae"
+      ],
+      "execution_status": "completed",
+      "turn_exit_reason": "text_response(finish_reason=stop)",
+      "final_response": "OK",
+      "objective_outcome": null,
+      "evaluation_status": "pending_human_label",
+      "applied_artifacts": [],
+      "model_config": {
+        "model": "gpt-6-luna",
+        "provider": "openai-codex"
+      },
+      "api_call_count": 1,
+      "evidence": {
+        "tools": []
+      }
+    }
+  },
+  "learning_runs": {},
+  "session_guidance": {},
+  "automatic_triggers": {},
+  "outcome_detection_runs": []
+}

@@ -9,6 +9,7 @@ import argparse
 import json
 import os
 import shutil
+import statistics as st
 import sys
 import threading
 import time
@@ -23,7 +24,10 @@ from benchmarks.memory_architecture import world, world_decoupled  # noqa: E402
 
 C.TAP = HERE / "tap"
 RUNROOT = Path(os.environ.get("MA_RUNROOT", str(Path(os.environ.get("TEMP", "C:/Temp")) / "ma_runs")))
-Q = next(q for h in world_decoupled.build_heldout6() if h.id == "U3" for q in h.questions if q.comp == "D1")   # a question the representative U3 profile can answer
+Q = next(q for h in world_decoupled.build_heldout6() if h.id == "U3" for q in h.questions if q.comp == "D1")
+if os.environ.get("RAM_QUESTION"):      # e.g. S3-B1 for the final comparison
+    from benchmarks.memory_architecture import world_final
+    Q = next(q for h in world_final.build_final() for q in h.questions if q.id == os.environ["RAM_QUESTION"])   # a question the representative U3 profile can answer
 
 
 def mem_of(p):
@@ -44,7 +48,7 @@ def wss_dir(cfg):
 
 
 def run_config(tag, n, topo, out_rows, warm=False):
-    arm = "A" if tag == "A" else "B"      # a tag names the ingested profile: A, or a variant of arm B (frozen, capacity2, decoupled)
+    arm = "A" if tag.split("-")[-1] == "A" else "B"      # a tag names the ingested profile: A, or a variant of arm B (frozen, capacity2, decoupled)
     base = RUNROOT / "ram_base" / tag
     if not base.exists():
         raise SystemExit(f"missing {base}: run static rep1 H3 ingestion first")
@@ -79,15 +83,15 @@ def run_config(tag, n, topo, out_rows, warm=False):
             agent_r = agent_u = dm_r = dm_u = nd = 0
             keys = [str(h).lower() for h in homes]
             roots = [p for p in procs if p.poll() is None]
-            seen = set()
+            seen = {}       # pid -> (rss, uss) counted as agent; a daemon spawned by an agent is moved to the daemon bucket, never counted twice
             for pr in roots:
                 try:
                     root = psutil.Process(pr.pid)
                     for p in [root, *root.children(recursive=True)]:
                         if p.pid in seen:
                             continue
-                        seen.add(p.pid)
                         r, u = mem_of(p)
+                        seen[p.pid] = (r, u)
                         agent_r += r
                         agent_u += u
                 except psutil.Error:
@@ -96,6 +100,9 @@ def run_config(tag, n, topo, out_rows, warm=False):
                 try:
                     if (p.info["name"] or "").lower() == "memd.exe" and any(k in " ".join(p.info["cmdline"] or []).lower() for k in keys):
                         r, u = mem_of(p)
+                        if p.pid in seen:
+                            agent_r -= seen[p.pid][0]
+                            agent_u -= seen[p.pid][1]
                         dm_r += r
                         dm_u += u
                         nd += 1
@@ -132,8 +139,12 @@ def run_config(tag, n, topo, out_rows, warm=False):
             u = C.norm(rec.get("usage")) if "usage" in rec else None
             tokens += (u or {}).get("total_tokens", 0) or 0
     ok = sum(1 for ws in wss if (ws / "answer.txt").exists())
+    from benchmarks.memory_architecture import scoring
+    correct = sum(1 for ws in wss if scoring.score_static(Q, ws)[0])
+    steady = [round(st.median(x[i] for x in peak["t"]), 1) if peak["t"] else 0 for i in (1, 2)]      # median over the run's samples
+    db_bytes = sum(f.stat().st_size for h in homes for f in h.rglob("*") if f.is_file() and ".db" in f.name)
     row = {"arm": tag, "n_agents": n, "topology": topo, "wall_s": round(wall, 1), "answers_written": ok, "tokens": tokens, **{k: (round(v / 2**20, 1) if k != "n_daemons" and k != "t" else v) for k, v in peak.items() if k != "t"},
-           "mb_per_agent_rss": round(peak["rss_total"] / 2**20 / n, 1), "mb_per_agent_uss": round(peak["uss_total"] / 2**20 / n, 1), "series_every_s": peak["t"][::5], "agents": diag}
+           "mb_per_agent_rss": round(peak["rss_total"] / 2**20 / n, 1), "mb_per_agent_uss": round(peak["uss_total"] / 2**20 / n, 1), "series_every_s": peak["t"][::5], "agents": diag, "answers_correct": correct, "agents_exit_0": sum(1 for d in diag if d["returncode"] == 0), "steady_rss_mb": steady[0], "steady_uss_mb": steady[1], "shared_mb_at_peak": round((peak["rss_total"] - peak["uss_total"]) / 2**20, 1), "db_bytes": db_bytes}
     out_rows.append(row)
     for h in homes[:1]:
         for sub in ("logs",):
