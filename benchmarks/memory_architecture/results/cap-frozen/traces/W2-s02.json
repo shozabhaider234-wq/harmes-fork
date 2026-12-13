@@ -1,0 +1,26 @@
+[
+{
+"user": "We're cutting release 4.17 of Tidewater and I need a release code for the changelog. Build it from the first two letters of the codename in capitals, then the version digits with the dot removed, then the build number doubled. Codename: osprey, version 4.17, build 69. Just give me the code. That's all for now."
+},
+{
+"call": "execute_code",
+"args": "{\"code\":\"print('OS' + '4.17'.replace('.', '') + str(69 * 2))\"}"
+},
+{
+"result": "execute_code",
+"head": "{\"status\": \"error\", \"error\": \"BLOCKED: execute_code runs arbitrary local Python (including subprocess calls that bypass shell-string approval checks). Single-query mode (-q) runs without a user present to approve it. Use normal tools instead, or set approvals.single_query_mode: approve only if this single-query run is intentionally trusted.\", \"tool_calls_made\": 0, \"duration_seconds\": 0, \"user_summary\": \"This code is not allowed in an unattended session — it did not run.\"}",
+"chars": 476
+},
+{
+"call": "terminal",
+"args": "{\"command\":\"printf '%s' 'OS417138'\",\"timeout\":10}"
+},
+{
+"result": "terminal",
+"head": "{\"output\": \"OS417138\", \"exit_code\": 0, \"error\": null}",
+"chars": 53
+},
+{
+"assistant": "OS417138"
+}
+]

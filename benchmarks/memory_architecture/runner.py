@@ -385,7 +385,7 @@ def main():
     stage_dir = HERE / "results" / a.stage
     stage_dir.mkdir(parents=True, exist_ok=True)
     rows_path = stage_dir / "rows.jsonl"
-    meta = {"stage": a.stage, "started_at": CR.now(), "args": vars(a), "fork_head": CR.git_rev(C.ROOT), "baseline_head": CR.git_rev(C.BASELINE_SRC), "model": C.MODEL, "provider": C.PROVIDER, "review_request": os.environ.get("MA_REVIEW_REQUEST", "lean"), "main_guard": os.environ.get("MA_MAIN_GUARD", "capacity"), "review_statements": os.environ.get("MA_REVIEW_STATEMENTS", "first_person"),
+    meta = {"stage": a.stage, "started_at": CR.now(), "args": vars(a), "fork_head": CR.git_rev(C.ROOT), "baseline_head": CR.git_rev(C.BASELINE_SRC), "model": C.MODEL, "provider": C.PROVIDER, "review_request": os.environ.get("MA_REVIEW_REQUEST", "lean"), "main_guard": os.environ.get("MA_MAIN_GUARD", "capacity"), "review_statements": os.environ.get("MA_REVIEW_STATEMENTS", "first_person"), "memory_capacity_multiple": os.environ.get("MA_MEM_CAP", "1"),
             "max_turns": C.MAX_TURNS, "config_A": C.CONFIG_A, "config_B": C.CONFIG_B, "int8_sha256_expected": C.INT8_SHA256}
     (stage_dir / f"meta-{a.suite}.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     jobs = []
