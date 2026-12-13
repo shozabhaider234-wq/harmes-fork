@@ -19,11 +19,11 @@ import psutil
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
 from benchmarks.complete_architecture import common as C  # noqa: E402
-from benchmarks.memory_architecture import world  # noqa: E402
+from benchmarks.memory_architecture import world, world_decoupled  # noqa: E402
 
 C.TAP = HERE / "tap"
 RUNROOT = Path(os.environ.get("MA_RUNROOT", str(Path(os.environ.get("TEMP", "C:/Temp")) / "ma_runs")))
-Q = next(q for h in world.build_histories() if h.id == "H3" for q in h.questions if q.comp == "B1")
+Q = next(q for h in world_decoupled.build_heldout6() if h.id == "U3" for q in h.questions if q.comp == "D1")   # a question the representative U3 profile can answer
 
 
 def mem_of(p):
@@ -37,11 +37,12 @@ def mem_of(p):
             return 0, 0
 
 
-def run_config(arm, n, topo, out_rows):
-    base = RUNROOT / "ram_base" / arm
+def run_config(tag, n, topo, out_rows):
+    arm = "A" if tag == "A" else "B"      # a tag names the ingested profile: A, or a variant of arm B (frozen, capacity2, decoupled)
+    base = RUNROOT / "ram_base" / tag
     if not base.exists():
         raise SystemExit(f"missing {base}: run static rep1 H3 ingestion first")
-    cfg = RUNROOT / "ram_test" / f"{arm}-{topo}-{n}"
+    cfg = RUNROOT / "ram_test" / f"{tag}-{topo}-{n}"
     shutil.rmtree(cfg, ignore_errors=True)
     homes = []
     for i in range(1 if topo == "shared" else n):
@@ -112,7 +113,7 @@ def run_config(arm, n, topo, out_rows):
             u = C.norm(rec.get("usage")) if "usage" in rec else None
             tokens += (u or {}).get("total_tokens", 0) or 0
     ok = sum(1 for ws in wss if (ws / "answer.txt").exists())
-    row = {"arm": arm, "n_agents": n, "topology": topo, "wall_s": round(wall, 1), "answers_written": ok, "tokens": tokens, **{k: (round(v / 2**20, 1) if k != "n_daemons" and k != "t" else v) for k, v in peak.items() if k != "t"},
+    row = {"arm": tag, "n_agents": n, "topology": topo, "wall_s": round(wall, 1), "answers_written": ok, "tokens": tokens, **{k: (round(v / 2**20, 1) if k != "n_daemons" and k != "t" else v) for k, v in peak.items() if k != "t"},
            "mb_per_agent_rss": round(peak["rss_total"] / 2**20 / n, 1), "mb_per_agent_uss": round(peak["uss_total"] / 2**20 / n, 1), "series_every_s": peak["t"][::5]}
     out_rows.append(row)
     for h in homes:

@@ -81,6 +81,13 @@ def _eligible(hit: dict) -> bool:
     return not any(word in label for label in labels for word in ("sensitive", "secret", "credential", "token"))
 
 
+def _retrievable(row: dict) -> bool:
+    """A semantic memory kept outside the standing tier: searchable and editable, never listed at startup."""
+    entry = row.get("entry") if isinstance(row.get("entry"), dict) else row
+    metadata = entry.get("metadata") if isinstance(entry.get("metadata"), dict) else {}
+    return str(metadata.get("tier") or "").lower() == "retrievable"
+
+
 def _one_line(row: dict) -> str:
     """One line per record: stored text cannot add its own header or status line."""
     return " ".join(str(row.get("content") or "").split())
@@ -112,7 +119,7 @@ def updates_since(client, scope: dict, snapshot_text: str, snapshot_time: float,
             content, written = _one_line(row), _timestamp(row.get("updated_at"))
             key = (str(row.get("id")), content)
             if content and written > snapshot_time and key not in delivered and content not in listed and content not in conversation \
-                    and _eligible(row):
+                    and _eligible(row) and not _retrievable(row):
                 changed.append((written, content, key))
     builder = ContextBuilder(token_counter=token_counter)
 
@@ -151,8 +158,9 @@ def _ranking_fields(row: dict) -> dict:
     return {key: row[key] for key in ("id", "content", "updated_at", "importance") if key in row}
 
 
-def _candidates(client, scope: dict, limit: int) -> tuple[list[tuple[str, str]], bool, int]:
-    """``(facts, listed_all, total)``: eligible ``(id, one-line content)`` pairs, most useful first.
+def _candidates(client, scope: dict, limit: int) -> tuple[list[tuple[str, str]], bool, int, int]:
+    """``(facts, listed_all, total, retrievable)``: eligible standing ``(id, one-line content)`` pairs, most useful
+    first, and how many eligible facts the retrievable tier holds (stored and searchable, never listed).
 
     A daemon that can select returns the first ``limit`` of ``total``; more than that cannot fit
     the token budget the limit comes from.
@@ -160,19 +168,23 @@ def _candidates(client, scope: dict, limit: int) -> tuple[list[tuple[str, str]],
     select = getattr(client, "snapshot_candidates", None)
     selected = select([{**scope, "namespace": namespace} for namespace in _namespaces(scope)], limit) if select else None
     if selected is not None:
-        return [(row["id"], row["content"]) for row in selected["entries"]], True, selected["total"]
+        return ([(row["id"], row["content"]) for row in selected["entries"]], True, selected["total"],
+                int(selected.get("retrievable") or 0))
     try:
         # Filtered while paging, so records that cannot be listed are never all held at once.
         groups = [[_ranking_fields(row) for row in client.inventory_records({**scope, "namespace": namespace})
-                   if _eligible(row)] for namespace in _namespaces(scope)]
+                   if _eligible(row) and not _retrievable(row)] for namespace in _namespaces(scope)]
+        retrievable = sum(1 for namespace in _namespaces(scope)
+                          for row in client.inventory_records({**scope, "namespace": namespace})
+                          if _eligible(row) and _retrievable(row))
         listed_all = True
     except ConnectionError:
         # A listing that breaks off still yields a partial snapshot; in a real outage the
         # retrieval below raises as well.
         logger.warning("memd inventory failed; building a partial snapshot from retrieval", exc_info=True)
-        groups = [[{**hit.get("entry", {}), "id": hit.get("id")} for hit in hits]
+        groups = [[{**hit.get("entry", {}), "id": hit.get("id")} for hit in hits if not _retrievable(hit)]
                   for hits in _retrieve(client, scope)]
-        listed_all = False
+        listed_all, retrievable = False, 0
     facts: list[tuple[str, str]] = []
     seen: set[str] = set()
     for rows in groups:
@@ -185,14 +197,18 @@ def _candidates(client, scope: dict, limit: int) -> tuple[list[tuple[str, str]],
             if content and content.casefold() not in seen:
                 seen.add(content.casefold())
                 facts.append((str(row["id"]), content))
-    return facts, listed_all, len(facts)
+    return facts, listed_all, len(facts), retrievable
 
 
 def _build_lines(client, scope: dict, builder: ContextBuilder, token_budget: int,
                  updates_delivered: bool, list_only: bool, memd_only: bool) -> tuple[str, dict]:
     # Every listed line costs at least a token, so no budget holds more facts than it has tokens.
-    facts, listed_all, total = _candidates(client, scope, max(token_budget, PARTIAL_TOKEN_BUDGET))
+    facts, listed_all, total, retrievable = _candidates(client, scope, max(token_budget, PARTIAL_TOKEN_BUDGET))
     not_listed = _NOT_LISTED_UPDATES_DELIVERED if updates_delivered else _NOT_LISTED
+
+    # With a retrievable tier the list is complete for the standing facts only: say that more are stored.
+    more = (f" {retrievable} more saved facts are not listed; find them with memd_memory.recall."
+            if retrievable else "")
 
     def render(status: str, shown: list[tuple[str, str]], header: str = _HEADER) -> str:
         return (header + not_listed + status + "\nKnown facts:\n"
@@ -208,13 +224,13 @@ def _build_lines(client, scope: dict, builder: ContextBuilder, token_budget: int
     shown = facts
     complete = False
     if listed_all and total == len(facts):
-        text = render(f"Complete: all {len(facts)} eligible durable facts are listed.", facts)
+        text = render(f"Complete: all {len(facts)} eligible durable facts are listed." + more, facts)
         complete = builder._count(text) <= token_budget
     marker = ""
-    if (list_only or memd_only) and complete and updates_delivered:
+    if (list_only or memd_only) and complete and updates_delivered and not (list_only and retrievable):
         header, wanted = ((_HEADER_MEMD_ONLY, MEMD_ONLY_MARKER) if memd_only
                           else (_HEADER_LIST_ONLY, LIST_ONLY_MARKER))
-        candidate = render(f"Complete: all {len(facts)} eligible durable facts are listed.", facts, header)
+        candidate = render(f"Complete: all {len(facts)} eligible durable facts are listed." + more, facts, header)
         if builder._count(candidate) <= token_budget:
             text, marker = candidate, wanted
     if not complete:
@@ -232,6 +248,7 @@ def _build_lines(client, scope: dict, builder: ContextBuilder, token_budget: int
         "generation_method": (("memd_inventory" if listed_all else "memd_retrieval")
                               + marker + "+plain"),
         "retrieved_count": total,
+        "retrievable_count": retrievable,
         "selected_count": len(shown),
         "truncated": not complete,
         "complete": complete,

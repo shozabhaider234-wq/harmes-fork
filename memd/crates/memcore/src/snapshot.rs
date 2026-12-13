@@ -24,6 +24,8 @@ pub struct Snapshot {
     pub entries: Vec<SnapshotFact>,
     /// How many eligible distinct facts there are, listed or not.
     pub total: usize,
+    /// Eligible distinct facts of the retrievable tier: stored and searchable, never listed.
+    pub retrievable: usize,
 }
 
 struct Row {
@@ -39,12 +41,13 @@ impl SqliteStore {
         let mut db = self.db()?;
         let tx = db.transaction()?;
         let now = Utc::now().timestamp();
-        let (mut entries, mut total, mut bytes, mut seen) = (Vec::new(), 0, 0, HashSet::new());
+        let (mut entries, mut total, mut retrievable, mut bytes, mut seen) = (Vec::new(), 0, 0, 0, HashSet::new());
         for scope in scopes {
             let owner = owner(scope)?;
             let mut statement = tx.prepare(
                 "SELECT id,content,tags,coalesce(json_extract(payload,'$.category'),''),
-                    coalesce(json_extract(payload,'$.importance'),0.5),coalesce(json_extract(payload,'$.updated_at'),'')
+                    coalesce(json_extract(payload,'$.importance'),0.5),coalesce(json_extract(payload,'$.updated_at'),''),
+                    coalesce(json_extract(payload,'$.metadata.tier'),'')
                  FROM memories WHERE namespace=?1 AND access_scope=?2 AND agent_id=?3 AND kind='semantic'
                     AND superseded_by IS NULL AND coalesce(json_extract(payload,'$.metadata.superseded_by'),'')=''
                     AND (expires_at IS NULL OR expires_at>?4)",
@@ -57,6 +60,10 @@ impl SqliteStore {
                     continue;
                 }
                 let content = row.get::<_, String>(1)?.split_whitespace().collect::<Vec<_>>().join(" ");
+                if row.get::<_, String>(6)? == "retrievable" {
+                    if !content.is_empty() && seen.insert(format!("r:{}", content.to_lowercase())) { retrievable += 1; }
+                    continue;
+                }
                 if !content.is_empty() {
                     found.push(Row { importance: row.get(4)?, updated_at: row.get(5)?,
                         fact: SnapshotFact { id: row.get(0)?, content } });
@@ -75,6 +82,6 @@ impl SqliteStore {
                 }
             }
         }
-        Ok(Snapshot { entries, total })
+        Ok(Snapshot { entries, total, retrievable })
     }
 }

@@ -69,6 +69,10 @@ pub struct NativeEdit {
     pub dry_run: bool,
     /// A committed record carrying this review receipt means the edit has already been applied.
     pub operation_id: Option<String>,
+    /// Character budget for ALL semantic entries of the owner, standing and retrievable together.
+    /// `limit` then covers the standing tier alone. Absent: retrievable entries are not counted at all.
+    #[serde(default)]
+    pub total_limit: Option<usize>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -97,6 +101,11 @@ pub struct NativeOutcome {
     /// Distinct entries and their joined length after the edit (before it, when nothing changed).
     pub count: usize,
     pub chars: usize,
+    /// Semantic entries held outside the standing tier, and the joined length of every semantic entry.
+    #[serde(default)]
+    pub retrievable: usize,
+    #[serde(default)]
+    pub total_chars: usize,
     /// Per operation: the entry a replace or remove selected, and the record it left behind.
     pub previous: Vec<Option<String>>,
     pub ids: Vec<Option<String>>,
@@ -108,6 +117,9 @@ pub struct NativeOutcome {
 #[derive(Default)]
 struct Slot {
     kind: MemoryKind,
+    /// False for a semantic entry of the retrievable tier: stored and searched, never listed at startup
+    /// and not counted against the standing budget.
+    standing: bool,
     content: String,
     stored: Option<String>,
     ids: Vec<String>,
@@ -115,8 +127,23 @@ struct Slot {
     changes: Vec<Map<String, Value>>,
 }
 
+const RETRIEVABLE: &str = "retrievable";
+
+fn is_standing(metadata: Option<&Value>) -> bool {
+    metadata.and_then(|m| m.get("tier")).and_then(Value::as_str) != Some(RETRIEVABLE)
+}
+
+/// Entries and joined length of the entries of `kind` that count against its `limit`: for the semantic
+/// kind that is the standing tier.
 fn measure(slots: &[Slot], kind: MemoryKind) -> (usize, usize) {
-    let (count, text) = slots.iter().filter(|slot| slot.kind == kind)
+    let (count, text) = slots.iter().filter(|slot| slot.kind == kind && slot.standing)
+        .fold((0, 0), |(count, text), slot| (count + 1, text + slot.content.chars().count()));
+    (count, text + usize::saturating_sub(count, 1) * DELIMITER_CHARS)
+}
+
+/// Every semantic entry, standing or retrievable.
+fn measure_total(slots: &[Slot]) -> (usize, usize) {
+    let (count, text) = slots.iter().filter(|slot| slot.kind == MemoryKind::Semantic)
         .fold((0, 0), |(count, text), slot| (count + 1, text + slot.content.chars().count()));
     (count, text + usize::saturating_sub(count, 1) * DELIMITER_CHARS)
 }
@@ -134,17 +161,18 @@ pub(crate) fn owner(scope: &RetrievalScope) -> Result<[&str; 3]> {
 }
 
 fn entries(db: &Connection, owner: [&str; 3]) -> Result<Vec<Slot>> {
-    let mut statement = db.prepare(&format!("SELECT id,content,kind FROM memories WHERE {SCOPE_FILTER} ORDER BY rowid"))?;
+    let mut statement = db.prepare(&format!("SELECT id,content,kind,coalesce(json_extract(payload,'$.metadata.tier'),'') FROM memories WHERE {SCOPE_FILTER} ORDER BY rowid"))?;
     let rows = statement.query_map(params![owner[0], owner[1], owner[2]], |row| {
-        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, String>(2)?))
+        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, String>(2)?, row.get::<_, String>(3)?))
     })?;
     let mut slots: Vec<Slot> = Vec::new();
     let mut seen: HashMap<(bool, String), usize> = HashMap::new();
     for row in rows {
-        let (id, content, kind) = row?;
+        let (id, content, kind, tier) = row?;
         let kind = kind_of(&kind);
+        let standing = tier != RETRIEVABLE;
         let index = *seen.entry((kind == MemoryKind::Episodic, content.clone())).or_insert_with(|| {
-            slots.push(Slot { kind, stored: Some(content.clone()), content, ..Slot::default() });
+            slots.push(Slot { kind, standing, stored: Some(content.clone()), content, ..Slot::default() });
             slots.len() - 1
         });
         slots[index].ids.push(id);
@@ -257,7 +285,10 @@ impl SqliteStore {
         let before = measure(&slots, edit.kind);
         let mut previous = vec![None; edit.ops.len()];
         let mut ids = vec![None; edit.ops.len()];
-        let outcome = |status, (count, chars), previous, ids| NativeOutcome { status, count, chars, previous, ids, near: Vec::new() };
+        let (total_count, total_chars) = measure_total(&slots);
+        let retrievable = total_count - slots.iter().filter(|s| s.kind == MemoryKind::Semantic && s.standing).count();
+        let outcome = |status, (count, chars), previous, ids| NativeOutcome {
+            status, count, chars, retrievable, total_chars, previous, ids, near: Vec::new() };
         if edit.dry_run {
             let mut near = Vec::with_capacity(edit.ops.len());
             for op in &edit.ops {
@@ -296,6 +327,7 @@ impl SqliteStore {
         let mut removed = Vec::new();
         let index_of = |kind: MemoryKind| usize::from(kind == MemoryKind::Episodic);
         let mut touched = [false; 2];
+        let mut touched_total = false;
         touched[index_of(edit.kind)] = edit.batch;
         for (index, op) in edit.ops.iter().enumerate() {
             match op {
@@ -307,14 +339,21 @@ impl SqliteStore {
                         continue;
                     }
                     ids[index] = record.get("id").and_then(Value::as_str).map(str::to_owned);
-                    slots.push(Slot { kind, content: content.to_owned(), fresh: Some(record.clone()), ..Slot::default() });
-                    touched[index_of(kind)] = true;
+                    let standing = is_standing(record.get("metadata"));
+                    slots.push(Slot { kind, standing, content: content.to_owned(), fresh: Some(record.clone()), ..Slot::default() });
+                    if standing || kind == MemoryKind::Episodic { touched[index_of(kind)] = true; }
+                    touched_total = true;
                 }
                 NativeOp::Replace { old_text, matched_entry, record } => {
                     let Some(found) = locate(&slots, old_text, matched_entry.as_deref(), edit.kind) else {
                         return Ok(outcome(NativeStatus::Rejected, before, previous, ids));
                     };
+                    let slot = &mut slots[found];
+                    if let Some(metadata) = record.get("metadata") {
+                        if metadata.get("tier").is_some() { slot.standing = is_standing(Some(metadata)); }
+                    }
                     touched[index_of(slots[found].kind)] = true;
+                    touched_total = true;
                     let slot = &mut slots[found];
                     let content = op.new_content()?.unwrap_or_default().to_owned();
                     previous[index] = Some(std::mem::replace(&mut slot.content, content));
@@ -338,11 +377,14 @@ impl SqliteStore {
             }
         }
         let after = measure(&slots, edit.kind);
+        let after_total = measure_total(&slots);
+        let standing_after = slots.iter().filter(|s| s.kind == MemoryKind::Semantic && s.standing).count();
         let over = [MemoryKind::Semantic, MemoryKind::Episodic].into_iter().any(|kind| {
             let limit = if kind == edit.kind { edit.limit } else { edit.other_limit };
             touched[index_of(kind)] && limit.is_some_and(|limit| measure(&slots, kind).1 > limit)
         });
-        if over || (edit.batch && before.0 > 0 && after.0 == 0) {
+        let over_total = touched_total && edit.total_limit.is_some_and(|limit| measure_total(&slots).1 > limit);
+        if over || over_total || (edit.batch && before.0 > 0 && after.0 == 0) {
             return Ok(outcome(NativeStatus::Rejected, before, previous, ids));
         }
         let mut writes = Vec::new();
@@ -354,7 +396,7 @@ impl SqliteStore {
                     return Err(invalid("batch ID already exists outside inventory"));
                 }
                 writes.push(record);
-            } else if slot.stored.as_deref() != Some(slot.content.as_str()) {
+            } else if slot.stored.as_deref() != Some(slot.content.as_str()) || !slot.changes.is_empty() {
                 let mut copies = slot.ids.into_iter();
                 let id = copies.next().ok_or_else(|| invalid("entry has no stored record"))?;
                 removed.extend(copies);
@@ -391,6 +433,9 @@ impl SqliteStore {
             Self::validate_supersession(&tx, record)?;
         }
         tx.commit()?;
-        Ok(outcome(NativeStatus::Committed, after, previous, ids))
+        let mut committed = outcome(NativeStatus::Committed, after, previous, ids);
+        committed.total_chars = after_total.1;
+        committed.retrievable = after_total.0 - standing_after;
+        Ok(committed)
     }
 }

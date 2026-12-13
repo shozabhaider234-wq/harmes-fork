@@ -6,7 +6,7 @@ import threading
 from uuid import uuid4
 
 from tools.memory_tool_store import MemoryStore
-from . import write_checks
+from . import tier_policy, write_checks
 from .memory_client import MemdClient, MemoryServiceError
 
 # The daemon refuses an edit that no longer applies; the current entries then say why. If they
@@ -30,8 +30,15 @@ def _not_among(result):
 class RustMemoryStore(MemoryStore):
     uses_markdown = False
 
-    def __init__(self, *, endpoint, scope, home, episodic_char_limit=EPISODIC_CHAR_LIMIT, write_checks=True, **kwargs):
+    def __init__(self, *, endpoint, scope, home, episodic_char_limit=EPISODIC_CHAR_LIMIT, write_checks=True,
+                 semantic_storage_limit=None, user_storage_limit=None, **kwargs):
         super().__init__(**kwargs)
+        # Decoupled storage: with these set, the standing limits (memory_char_limit / user_char_limit) bound only what the
+        # startup snapshot may list, and a fact that does not fit is kept as a retrievable memory up to this much storage.
+        self.storage_limits = {"memory": semantic_storage_limit, "user": user_storage_limit}
+        self.tiered = semantic_storage_limit is not None or user_storage_limit is not None
+        self._tier_override = ContextVar("memd_tier_override", default=None)
+        self._tier_view = ContextVar("memd_tier_view", default=None)
         self.endpoint, self.scope, self.home = endpoint, scope, home
         self.write_checks = write_checks
         self.episodic_char_limit = episodic_char_limit
@@ -65,11 +72,33 @@ class RustMemoryStore(MemoryStore):
         result = super().resolve_entry(target, old_text, verb)
         if result.get("success") or not _not_among(result):
             return result
-        token = self._working_kind.set("episodic" if self._working_kind.get() == "semantic" else "semantic")
+        for kind, view in self._other_views():
+            with self._view(kind, view):
+                result = super().resolve_entry(target, old_text, verb)
+            if result.get("success") or not _not_among(result):
+                break
+        return result
+
+    @contextmanager
+    def _view(self, kind, tier):
+        """Look at one kind (and, for standing memory under decoupled storage, one tier)."""
+        kinds, tiers = self._working_kind.set(kind), self._tier_view.set(tier)
         try:
-            return super().resolve_entry(target, old_text, verb)
+            yield
         finally:
-            self._working_kind.reset(token)
+            self._tier_view.reset(tiers)
+            self._working_kind.reset(kinds)
+
+    def _other_views(self):
+        """What to look at when the entry is not among the current entries: standing, then retrievable, then past events."""
+        kind = self._working_kind.get()
+        if not self.tiered:
+            return [("episodic" if kind == "semantic" else "semantic", None)]
+        if kind == "episodic":
+            return [("semantic", tier_policy.STANDING), ("semantic", tier_policy.RETRIEVABLE)]
+        current = self._tier_view.get() or tier_policy.STANDING
+        other = tier_policy.RETRIEVABLE if current == tier_policy.STANDING else tier_policy.STANDING
+        return [("semantic", other), ("episodic", None)]
 
     def resolve_batch_entries(self, target, operations):
         """A batch may reach into past events, so both kinds are in view."""
@@ -112,6 +141,12 @@ class RustMemoryStore(MemoryStore):
             wire.update(old_text=op.get("old_text") or "", matched_entry=op.get("matched_entry"))
         if action != "remove":
             changes = self._changes(target, op["content"])
+            if action == "add" and self.tiered and changes.get("kind", "semantic") != "episodic":
+                tier = self._tier_override.get() or tier_policy.tier_for(
+                    target, op["content"], changes["metadata"], changes)
+                changes["metadata"] = {**changes["metadata"], "tier":tier}
+            elif action == "replace" and self.tiered and self._tier_override.get():
+                changes["metadata"] = {**changes["metadata"], "tier":self._tier_override.get()}
             if action == "add":
                 changes = {"id":"mem_" + uuid4().hex, "created_at":changes["updated_at"],
                            "category":"preference" if target == "user" else "fact", "tags":[], "kind":"semantic",
@@ -140,14 +175,19 @@ class RustMemoryStore(MemoryStore):
 
     def _read_entries(self, client, target):
         kind, everything = self._working_kind.get(), self._view_all.get()
+        view = self._tier_view.get() if self.tiered else None
         self._set_entries(target, list(dict.fromkeys(
-            r["content"] for r in client.inventory_records(self._scope(target)) if everything or _kind(r) == kind)))
+            r["content"] for r in client.inventory_records(self._scope(target))
+            if everything or (_kind(r) == kind and (view is None or kind != "semantic"
+                                                    or tier_policy.is_retrievable(r) == (view == tier_policy.RETRIEVABLE))))))
         return self._entries_for(target)
 
     def _send(self, client, target, ops, *, limit, batch=False, dry_run=False):
         edit = {"ops":[self._wire(target, op) for op in ops], "limit":limit, "batch":batch, "dry_run":dry_run,
                 "kind":self._working_kind.get(), "other_limit":None if limit is None else self._other_char_limit(target),
                 "operation_id":self._provenance.get().get("review_operation_id")}
+        if self.tiered and self.storage_limits.get(target) and limit is not None:
+            edit["total_limit"] = self.storage_limits[target]
         return client.edit_native(self._scope(target), edit)
 
     def _saved(self, target, outcome, message, extra):
@@ -155,6 +195,10 @@ class RustMemoryStore(MemoryStore):
         # Counted by the daemon: the entries held here may be older than the store.
         response["usage"] = self._usage_pct(target, outcome["chars"])
         response["entry_count"] = outcome["count"]
+        if outcome.get("overflow"):
+            response["stored_as"] = "retrievable"
+            response["message"] = (f"{response.get('message') or 'Entry saved.'} Standing memory is full, so it is kept as a "
+                                   "retrievable memory: searchable with recall, not listed at startup.")
         return response
 
     def _committed(self, target, ops, outcome, batch):
@@ -285,18 +329,27 @@ class RustMemoryStore(MemoryStore):
                             outcome = self._send(client, target, ops, limit=self._char_limit(target), batch=batch)
                             if outcome["status"] != "rejected":
                                 return self._committed(target, ops, outcome, batch)
+                            if (self.tiered and not batch and self._tier_override.get() is None
+                                    and self._working_kind.get() == "semantic"
+                                    and any(op["action"] in ("add", "replace") for op in ops)):
+                                # Standing memory has no room: keep it searchable instead of refusing it.
+                                token = self._tier_override.set(tier_policy.RETRIEVABLE)
+                                try:
+                                    outcome = self._send(client, target, ops, limit=self._char_limit(target))
+                                finally:
+                                    self._tier_override.reset(token)
+                                if outcome["status"] != "rejected":
+                                    outcome["overflow"] = True
+                                    return self._committed(target, ops, outcome, batch)
                         # Refused: the inherited operation explains why against the current entries; an
                         # entry the standing ones do not hold is looked for among the past events.
                         result = mutate(self._read_entries(client, target), self._char_limit(target))
                         if _not_among(result):
-                            other = "episodic" if self._working_kind.get() == "semantic" else "semantic"
-                            token = self._working_kind.set(other)
-                            try:
-                                second = mutate(self._read_entries(client, target), self._char_limit(target))
-                            finally:
-                                self._working_kind.reset(token)
-                            if isinstance(second, dict) and not _not_among(second):
-                                return second
+                            for kind, view in self._other_views():
+                                with self._view(kind, view):
+                                    second = mutate(self._read_entries(client, target), self._char_limit(target))
+                                if isinstance(second, dict) and not _not_among(second):
+                                    return second
                         if isinstance(result, dict):
                             return result
                     return {"success":False, "error":_CONFLICT}
@@ -336,6 +389,17 @@ class RustMemoryStore(MemoryStore):
             consider((1, place, 0), found)
         return [found for _, found in sorted(ranked.values(), key=lambda item: item[0])]
 
+    def _send_tiered_write(self, client, send_one, write, operation):
+        """One write; a standing add or replace the standing budget refuses is retried as retrievable."""
+        status = send_one(client, [write], operation)["status"]
+        if status == "rejected" and self.tiered and write["action"] in ("add", "replace") and write.get("kind") != "episodic":
+            token = self._tier_override.set(tier_policy.RETRIEVABLE)
+            try:
+                status = send_one(client, [write], operation)["status"]
+            finally:
+                self._tier_override.reset(token)
+        return status
+
     def reconcile_apply(self, target, writes, receipt):
         """Apply a review's checked writes to *target* as they are (no ``write_checks``): all in one
         transaction, or, if the daemon refuses that, one by one. Returns a status per write: ``committed``,
@@ -354,9 +418,11 @@ class RustMemoryStore(MemoryStore):
                         wire.append(self._wire(target, write))
                     finally:
                         self._explicit_record.reset(explicit)
-                return client.edit_native(self._scope(target), {
-                    "ops":wire, "kind":"semantic", "limit":MemoryStore._char_limit(self, target),
-                    "other_limit":self.episodic_char_limit, "operation_id":operation})
+                edit = {"ops":wire, "kind":"semantic", "limit":MemoryStore._char_limit(self, target),
+                        "other_limit":self.episodic_char_limit, "operation_id":operation}
+                if self.tiered and self.storage_limits.get(target):
+                    edit["total_limit"] = self.storage_limits[target]
+                return client.edit_native(self._scope(target), edit)
             finally:
                 self._provenance.reset(token)
 
@@ -371,7 +437,7 @@ class RustMemoryStore(MemoryStore):
             statuses = []
             for number, write in enumerate(writes):
                 try:
-                    status = send(client, [write], f"{receipt}:{number}")["status"]
+                    status = self._send_tiered_write(client, send, write, f"{receipt}:{number}")
                 except MemoryServiceError as error:
                     if "duplicate" not in str(error):
                         raise

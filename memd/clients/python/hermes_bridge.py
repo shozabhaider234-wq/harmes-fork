@@ -536,6 +536,9 @@ class MemdMemoryProvider(MemoryProvider):
         config = self._config(home)
         if "episodic_char_limit" in config:
             kwargs.setdefault("episodic_char_limit", int(config["episodic_char_limit"]))
+        if config.get("decoupled_storage"):
+            kwargs.setdefault("semantic_storage_limit", int(config.get("semantic_storage_chars", 200_000)))
+            kwargs.setdefault("user_storage_limit", int(config.get("user_storage_chars", 100_000)))
         if "write_checks" in config:
             kwargs.setdefault("write_checks", bool(config["write_checks"]))
         return RustMemoryStore(endpoint=endpoint_options(config["endpoint"]), scope=self._scope(home, config),

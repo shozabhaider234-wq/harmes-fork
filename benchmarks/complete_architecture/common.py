@@ -27,6 +27,8 @@ HX = {"A": ENVS / "upstream-py3140" / "Scripts" / "hermes.exe", "B": ENVS / "for
 BASELINE_SRC = Path(r"E:\AI_Project_Sem3\hermes-baseline")
 PLUGIN = ROOT / "memd" / "clients" / "python"
 MEMD_EXE = ROOT / "memd" / "target-gnu" / "release" / "memd.exe"
+MEMD_FROZEN_EXE = ROOT / "memd" / "target-gnu" / "memd-frozen.exe"   # the daemon of the frozen architecture a59ebfd243 (no storage tiers)
+DECOUPLED = {"decoupled_storage": True, "semantic_storage_chars": 200_000, "user_storage_chars": 100_000}
 INT8_DIR = Path(r"E:\AI_Project_Sem3\bench-tmp\quant-models\int8")
 INT8_SHA256 = "afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1"
 ORT = ROOT / "memd" / "onnxruntime" / "onnxruntime-win-x64-1.31.1" / "lib" / "onnxruntime.dll"
@@ -75,7 +77,7 @@ def make_home(arm: str, home: Path) -> None:
         shutil.copytree(PLUGIN, home / "plugins" / "hermes-memd", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         runtime = home / "memd"
         (runtime / "lib").mkdir(parents=True)
-        shutil.copy2(MEMD_EXE, runtime / "memd.exe")
+        shutil.copy2(MEMD_EXE if os.environ.get("MA_DECOUPLED") == "1" else MEMD_FROZEN_EXE, runtime / "memd.exe")
         shutil.copy2(ORT, runtime / "lib" / "onnxruntime.dll")
         # INT8 embedding model installed the way `hermes memd reembed --apply` leaves a profile (memd/model.json pointer, revision = sha256 prefix)
         if hashlib.sha256((INT8_DIR / "model.onnx").read_bytes()).hexdigest() != INT8_SHA256:
@@ -87,7 +89,7 @@ def make_home(arm: str, home: Path) -> None:
             shutil.copy2(INT8_DIR / name, dest / name)
         (runtime / "model.json").write_text(json.dumps({"model_dir": f"models/{rev}", "revision": rev, "store": f"memories-{rev}-fresh.db"}), encoding="utf-8")
         # memd/optimized/memd.json: deterministic task prefetch on. Endpoint, store and runtime paths are the profile defaults.
-        (home / "memd.json").write_text(json.dumps({"task_prefetch": True, **({"search_note_asks_only": True} if os.environ.get("MA_MAIN_GUARD", "capacity") in ("1", "capacity") else {})}, indent=2), encoding="utf-8")
+        (home / "memd.json").write_text(json.dumps({"task_prefetch": True, **({"search_note_asks_only": True} if os.environ.get("MA_MAIN_GUARD", "capacity") in ("1", "capacity") else {}), **(DECOUPLED if os.environ.get("MA_DECOUPLED") == "1" else {})}, indent=2), encoding="utf-8")
     shutil.copy2(REAL_HOME / "auth.json", home / "auth.json")
 
 

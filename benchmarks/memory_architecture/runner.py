@@ -26,7 +26,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
 from benchmarks.complete_architecture import common as C  # noqa: E402
 from benchmarks.complete_architecture import runner as CR  # noqa: E402
-from benchmarks.memory_architecture import world, scoring  # noqa: E402
+from benchmarks.memory_architecture import world, world_decoupled, scoring  # noqa: E402
 
 C.TAP = HERE / "tap"
 RUNROOT = Path(os.environ.get("MA_RUNROOT", str(Path(os.environ.get("TEMP", "C:/Temp")) / "ma_runs")))
@@ -227,6 +227,37 @@ def export_trace(home: Path, session_ids, out: Path):
     out.write_text(json.dumps(trace, ensure_ascii=False, indent=0), encoding="utf-8")
 
 
+def tier_stats(home: Path) -> dict:
+    """What the memory store holds after ingestion: semantic records by tier and target, characters, duplicates, parked proposals."""
+    import sqlite3
+    out = {"standing": 0, "retrievable": 0, "user_standing": 0, "user_retrievable": 0, "standing_chars": 0, "retrievable_chars": 0, "episodic": 0,
+           "duplicates": 0, "superseded": 0}
+    seen = set()
+    for db in sorted((home / "memd").glob("memories-*.db")):
+        try:
+            conn = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True, timeout=10)
+            rows = conn.execute("SELECT namespace, kind, content, coalesce(json_extract(payload,'$.metadata.tier'),'standing'), superseded_by FROM memories").fetchall()
+            conn.close()
+        except sqlite3.Error:
+            continue
+        for namespace, kind, content, tier, superseded in rows:
+            if kind == "episodic":
+                out["episodic"] += 1
+            elif superseded:
+                out["superseded"] += 1
+            else:
+                user = namespace.endswith(":user")
+                key = ("user" if user else "memory", " ".join(content.lower().split()))
+                out["duplicates"] += key in seen
+                seen.add(key)
+                out[("user_" if user else "") + tier] += 1
+                out[tier + "_chars"] += len(content)
+    pending = list((home / "pending" / "memory").glob("*.json")) if (home / "pending" / "memory").is_dir() else []
+    out["pending_total"] = len(pending)
+    out["pending_capacity_overflow"] = sum(1 for f in pending if f.read_text(encoding="utf-8", errors="replace").find('"summary": "memory full:') >= 0)
+    return out
+
+
 def persistence_scan(arm, home: Path, h) -> dict:
     """Diagnostic step 1-3: was each gold evidence token (a) written to the architecture's own memory store, (b) kept in the session history?
     Text search over the profile's memory files / sqlite files (lower-cased bytes); the harness never writes into either."""
@@ -315,10 +346,10 @@ def run_static(arm: str, h, rep: int, stage_dir: Path, rows_path: Path, todo_q: 
         row.update({"arm": arm, "arm_name": ARMNAME[arm], "history": h.id, "scale": h.scale, "rep": rep, "phase": "ingest-final", "status": "ok", "n_sessions": len(h.sessions),
                     "history_chars": sum(len(s["text"]) for s in h.sessions), "history_tokens_est": h.history_tokens_est,
                     "profile_stats": CR.snapshot_stats(home, arm), "native_memory": CR.native_memory_files(home), "feature_audit": C.feature_audit(arm, home, ing_total),
-                    "persistence": persistence_scan(arm, home, h), "finished_at": CR.now()})
+                    "persistence": persistence_scan(arm, home, h), "memory_tiers": tier_stats(home), "finished_at": CR.now()})
         finish(run_id + "-ingest", run_dir, home, stage_dir)
-        if h.id == "H3" and rep == 1:                       # representative medium-history profile for the later concurrent-agent RAM test (never committed)
-            dst = RUNROOT / "ram_base" / arm
+        if (h.id == "H3" and rep == 1) or (h.id == "U3" and os.environ.get("MA_RAMTAG")):   # representative medium-history profile for the later concurrent-agent RAM test (never committed)
+            dst = RUNROOT / "ram_base" / (os.environ.get("MA_RAMTAG") or arm)
             shutil.rmtree(dst, ignore_errors=True)
             shutil.copytree(home, dst, ignore=shutil.ignore_patterns("*.lock", "auth.json", "auth.lock"))
         CR.append_row(rows_path, row)
@@ -326,7 +357,7 @@ def run_static(arm: str, h, rep: int, stage_dir: Path, rows_path: Path, todo_q: 
     done_q = CR.done_cells(rows_path, ("arm", "qid", "rep")) if rows_path.exists() else set()
     base_print = fingerprint(home) if any((arm, q.id, rep) not in done_q for q in h.questions) else None
     for q in h.questions:
-        if (arm, q.id, rep) in done_q or (todo_q and q.id not in todo_q):
+        if q.warmup or (arm, q.id, rep) in done_q or (todo_q and q.id not in todo_q):
             continue
         qdir = run_dir / f"q-{q.id}"
         shutil.rmtree(qdir, ignore_errors=True)
@@ -336,6 +367,17 @@ def run_static(arm: str, h, rep: int, stage_dir: Path, rows_path: Path, todo_q: 
         shutil.copy2(C.REAL_HOME / "auth.json", qhome / "auth.json")
         check_clone(arm, home, qhome, base_print)
         usage_log = qdir / "usage.jsonl"
+        if q.after:      # an earlier, separate session of the same profile asks about the same fact first; its cost is recorded as eval-warmup
+            wq = next(x for x in h.questions if x.id == q.after)
+            wt0 = time.time()
+            wres, winv, wtot, watt, wbad = invoke(arm, qhome, ws, wq.prompt, wq.budget_s, qdir / "usage-warm.jsonl")
+            wok, wdetail = scoring.score_static(wq, ws)
+            wrow = dict(CR.result_fields(arm, None, qdir, qhome, [wres["session"]], winv, wtot, time.time() - wt0, wok, wdetail, {}))
+            wrow.update({"arm": arm, "arm_name": ARMNAME[arm], "history": h.id, "scale": h.scale, "rep": rep, "phase": "eval-warmup", "qid": wq.id, "comp": wq.comp, "suite": wq.suite,
+                         "status": "success" if wok else ("infra_failure" if wbad else "failure"), "retries": watt, **tool_counts(wrow["tool_names"])})
+            if not wbad:
+                CR.append_row(rows_path, wrow)
+            (ws / wq.file).unlink(missing_ok=True)
         ev = qdir / "evidence.json"
         ev.write_text(json.dumps({"gold": q.gold, "distract": q.distract}), encoding="utf-8")
         _tls.evidence = ev
@@ -380,17 +422,17 @@ def main():
     ap.add_argument("--histories", nargs="*", default=[])
     ap.add_argument("--questions", nargs="*", default=[])
     ap.add_argument("--concurrency", type=int, default=2)
-    ap.add_argument("--set", choices=["dev", "heldout", "heldout2", "heldout3", "heldout4", "heldout5"], default="dev", help="static suite only: the original 6 histories or the fresh held-out ones")
+    ap.add_argument("--set", choices=["dev", "heldout", "heldout2", "heldout3", "heldout4", "heldout5", "heldout6"], default="dev", help="static suite only: the original 6 histories or the fresh held-out ones")
     a = ap.parse_args()
     stage_dir = HERE / "results" / a.stage
     stage_dir.mkdir(parents=True, exist_ok=True)
     rows_path = stage_dir / "rows.jsonl"
-    meta = {"stage": a.stage, "started_at": CR.now(), "args": vars(a), "fork_head": CR.git_rev(C.ROOT), "baseline_head": CR.git_rev(C.BASELINE_SRC), "model": C.MODEL, "provider": C.PROVIDER, "review_request": os.environ.get("MA_REVIEW_REQUEST", "lean"), "main_guard": os.environ.get("MA_MAIN_GUARD", "capacity"), "review_statements": os.environ.get("MA_REVIEW_STATEMENTS", "first_person"), "memory_capacity_multiple": os.environ.get("MA_MEM_CAP", "1"),
+    meta = {"stage": a.stage, "started_at": CR.now(), "args": vars(a), "fork_head": CR.git_rev(C.ROOT), "baseline_head": CR.git_rev(C.BASELINE_SRC), "model": C.MODEL, "provider": C.PROVIDER, "review_request": os.environ.get("MA_REVIEW_REQUEST", "lean"), "main_guard": os.environ.get("MA_MAIN_GUARD", "capacity"), "review_statements": os.environ.get("MA_REVIEW_STATEMENTS", "first_person"), "memory_capacity_multiple": os.environ.get("MA_MEM_CAP", "1"), "decoupled_storage": os.environ.get("MA_DECOUPLED", "0"),
             "max_turns": C.MAX_TURNS, "config_A": C.CONFIG_A, "config_B": C.CONFIG_B, "int8_sha256_expected": C.INT8_SHA256}
     (stage_dir / f"meta-{a.suite}.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     jobs = []
     if a.suite == "static":
-        hs = [h for h in ({"heldout": world.build_heldout, "heldout2": world.build_heldout2, "heldout3": world.build_heldout3, "heldout4": world.build_heldout4, "heldout5": world.build_heldout5}.get(a.set, world.build_histories))() if not a.histories or h.id in a.histories]
+        hs = [h for h in ({"heldout": world.build_heldout, "heldout2": world.build_heldout2, "heldout3": world.build_heldout3, "heldout4": world.build_heldout4, "heldout5": world.build_heldout5, "heldout6": world_decoupled.build_heldout6}.get(a.set, world.build_histories))() if not a.histories or h.id in a.histories]
         for rep in a.reps:
             for i, h in enumerate(hs):
                 for arm in (a.arms if (i + rep) % 2 == 0 else list(reversed(a.arms))):

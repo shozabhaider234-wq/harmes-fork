@@ -55,6 +55,8 @@ class Question:
     evidence_sessions: list = field(default_factory=list)
     budget_s: int = 420
     abstain: str = ""    # "unanswerable" | "answerable-uncertain" | ""
+    after: str = ""      # id of a warm-up question asked first, in a separate session of the same profile clone
+    warmup: bool = False # asked only as that warm-up; not one of the scored objectives
 
 
 class History:
