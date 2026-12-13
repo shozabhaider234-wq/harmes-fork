@@ -13,6 +13,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--sizes", type=int, nargs="+", default=[100, 1000, 10000])
 ap.add_argument("--archs", nargs="+", default=["frozen", "decoupled"])
 ap.add_argument("--queries", type=int, default=60)
+ap.add_argument("--total-chars", type=int, default=0, help="diagnostic only: override semantic_storage_chars in the throwaway profile (production default stays 200000)")
 ap.add_argument("--out", default=str(HERE / "storage_scaling.json"))
 a = ap.parse_args()
 
@@ -60,13 +61,16 @@ def run(arch, n):
     svcs = [f"svc{i:05d}" for i in range(n)]
     ports = {s: 5000 + rng.randrange(4000) for s in svcs}
     regions = {s: rng.choice(PLACES) for s in svcs}
+    stored = sum(len(x) for x in STANDING)
     t0 = time.time()
     with MemdClient(**endpoint_options(config["endpoint"])) as client:
         for i, text in enumerate(STANDING):
             client.store(record(scope["namespace"], f"std{i}", text, "standing"))
         for i, s in enumerate(svcs):
             tier = "standing" if arch == "frozen" else "retrievable"
-            client.store(record(scope["namespace"], f"m{i}", f"The ops notes record that {s} listens on port {ports[s]} and runs in {regions[s]}.", tier))
+            text_ = f"The ops notes record that {s} listens on port {ports[s]} and runs in {regions[s]}."
+            stored += len(text_)
+            client.store(record(scope["namespace"], f"m{i}", text_, tier))
         ingest_s = time.time() - t0
         db_files = list(Path(home).rglob("*.db"))
         db_bytes = sum(f.stat().st_size for f in db_files)
@@ -95,18 +99,48 @@ def run(arch, n):
         t = time.perf_counter()
         found = store.reconcile_candidates([f"{svcs[i]} now listens on port 9999"])
         cand.append((time.perf_counter() - t) * 1000)
-    mut, mut_ok = [], 0
-    for i in targets[:10]:
-        t = time.perf_counter()
-        r = store.replace("memory", svcs[i], f"The ops notes record that {svcs[i]} listens on port 9999 and runs in {regions[svcs[i]]}.")
-        mut.append((time.perf_counter() - t) * 1000)
-        mut_ok += bool(r.get("success"))
+    def mutations(cap, base_index):
+        """Attempted/accepted/rejected counts per operation kind against the store as configured with total cap `cap` (0 = production default)."""
+        if cap and arch == "decoupled":
+            mj = home / "memd.json"
+            cfg = json.loads(mj.read_text(encoding="utf-8"))
+            cfg["semantic_storage_chars"] = cap
+            mj.write_text(json.dumps(cfg), encoding="utf-8")
+        st_ = provider.create_native_store(memory_char_limit=2200, user_char_limit=1375)
+        t_ = targets[base_index:base_index + 25]
+        result, lat_ = {}, []
+
+        def attempt(kind, ids, fn):
+            ok, why = 0, set()
+            for i in ids:
+                t = time.perf_counter()
+                r = fn(i)
+                lat_.append((time.perf_counter() - t) * 1000)
+                if r.get("success"):
+                    ok += 1
+                else:
+                    why.add(str(r.get("error") or r.get("message") or r)[:120])
+            result[kind] = {"attempted": len(ids), "accepted": ok, "rejected": len(ids) - ok, "reasons": sorted(why)}
+
+        attempt("replace_same_size", t_[:10], lambda i: st_.replace("memory", svcs[i], f"The ops notes record that {svcs[i]} listens on port 9999 and runs in {regions[svcs[i]]}."))
+        attempt("replace_longer", t_[10:15], lambda i: st_.replace("memory", svcs[i], f"The ops notes record that {svcs[i]} listens on port 9999 and runs in {regions[svcs[i]]}, owned by the platform team since 2024."))
+        attempt("add_new", list(range(5)), lambda i: st_.add("memory", f"The ops notes record that svcnew{i:02d} listens on port 6{i:03d} and runs in us-east-1."))
+        attempt("remove", t_[15:20], lambda i: st_.remove("memory", svcs[i]))
+        return {"total_cap_chars": cap or "production default (200000)", "operations": result, "latency_ms_p50": round(st.median(lat_), 1)}
+
+    mut_default = mutations(0, 0)
+    mut_large = mutations(a.total_chars, 25) if a.total_chars else None
+    mut = [mut_default["latency_ms_p50"]]
+    mut_ok = sum(v["accepted"] for v in mut_default["operations"].values())
+    rejected = []
+    rem_ok = mut_default["operations"]["remove"]["accepted"]
+    stored_chars = stored
     out = {"arch": arch, "records": n, "ingest_s": round(ingest_s, 1), "db_bytes": db_bytes, "daemon_rss_mb": round(daemon_rss(home), 1),
            "retrieve_ms_p50": round(st.median(lat), 1), "retrieve_ms_p95": round(pct(lat, .95), 1), "recall_at_1": round(hit1 / len(targets), 3), "recall_at_5": round(hit5 / len(targets), 3),
            "recall_at_10": round(hit10 / len(targets), 3), "irrelevant_in_top5": round(st.mean(noise), 2), "snapshot_ms_p50": round(st.median(snap), 1),
            "snapshot_tokens": receipt["token_count"], "snapshot_listed": receipt["selected_count"], "snapshot_complete": receipt["complete"], "snapshot_method": receipt["generation_method"],
            "snapshot_retrievable_count": receipt.get("retrievable_count"), "reviewer_candidates_ms_p50": round(st.median(cand), 1), "reviewer_candidates_returned": len(found),
-           "mutation_ms_p50": round(st.median(mut), 1), "mutations_accepted": f"{mut_ok}/{len(mut)}"}
+           "mutation_at_production_cap": mut_default, "mutation_at_diagnostic_cap": mut_large, "stored_chars": stored_chars}
     print(json.dumps(out), flush=True)
     C.stop_memd(home)
     C.purge_credentials(home)

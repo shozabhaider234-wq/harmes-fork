@@ -1,7 +1,52 @@
 # Team A: persistent memory and context architecture
 
-**The memory architecture is frozen (December 2026).** The first six sections below describe what is retained and how
-to run it. The sections after "Stage history" record earlier stages and are out of date where they differ.
+**The memory architecture is frozen (December 2026), with decoupled storage as the final configuration.** The first six
+sections below describe what is retained and how to run it; section 0 states what the last validation changed. The
+sections after "Stage history" record earlier stages and are out of date where they differ.
+
+## 0. Final architecture: decoupled storage (validated December 2026)
+
+Semantic memory has two tiers in one table. **Standing** facts (rules, preferences, constraints, the user profile, pinned
+facts) are small, count against the unchanged 2,200 / 1,375 character budgets and are the only ones listed in the 1,500
+token startup snapshot. **Retrievable** facts are stored and searched by every path (prefetch, hybrid recall,
+`memd_memory` recall/list/history, reviewer candidates) but never listed at startup. A write that does not fit the
+standing budget is stored as retrievable instead of being parked as a "memory full" proposal. The tier is `metadata.tier`
+on the same record, so changing it is a metadata operation that keeps the ID. Details, schema, policy and results:
+`docs/research/decoupled-memory-storage-architecture.md`.
+
+| Setting | Value | Where |
+|---|---|---|
+| `decoupled_storage` | `true` | `memd/optimized/memd.json` |
+| standing semantic / user budget | 2,200 / 1,375 characters (unchanged) | `memory.memory_char_limit`, `user_char_limit` defaults |
+| total semantic / user storage | 200,000 / 100,000 characters | `semantic_storage_chars`, `user_storage_chars` |
+| startup snapshot | 1,500 tokens (unchanged) | `compact_initial_context` |
+| prefetch, explicit retrieval, lean review, FTS5 history, procedural learning | unchanged | |
+
+**Measured** (4 matched arms, 4 held-out histories, 2 repetitions, 48 objectives per arm, `gpt-6-luna`): decoupled 43/48
+correct, frozen 41/48, capacity x2 43/48, original 35/48; total tokens 8.73M against 9.98M frozen; tokens per success
+203k against 243k frozen; startup snapshot 282 tokens on average (307 at most) and the single tool kept in 8/8
+histories; 0 parked capacity proposals against 191 frozen. **With four distinct histories none of the differences between
+decoupled, frozen and capacity x2 is statistically established** (exact sign-flip over histories, smallest possible
+p = 0.125; the token difference has the same sign in 3 of 4 histories). The adoption rests on reliability, bounded
+startup and no regression, not on a demonstrated accuracy gain. RAM equals frozen within 1 to 3% (1, 5 and 10 agents,
+isolated and shared daemon, all agents completing).
+
+**Reliability findings** (`docs/research/decoupled-memory-storage-architecture.md`, section 14): the agents that did not
+finish in the shared-profile RAM test failed on the provider's credentials (a shared rotating `auth.json`: 401 and
+`PermissionError`), also without memd; ten processes attaching to one profile at once start exactly one daemon and all
+succeed (no-LLM test, 5 rounds). Mutations at 10,000 records were rejected by the 200,000-character total cap as designed,
+except that the cap also refused edits that did not grow the store; that is fixed (it now refuses growth only).
+
+**Rollback.** Frozen checkpoint: commit `a59ebfd243` (tag `team-a-frozen-a59ebfd243`). To go back without changing code,
+set `"decoupled_storage": false` (or delete the three storage keys) in `memd.json`: the daemon then behaves as the frozen
+one (tested). Records already marked retrievable stay stored and searchable; list them with `memd_memory list`, or run
+`memd/scripts/migrate_overflow.py --rollback <ledger>` for those the migration created. To restore the old binary as well,
+check out `a59ebfd243` and rebuild.
+
+**Regression tests:** `memd/tests/test_decoupled_storage.py` (10) and `memd/tests/test_decoupled_regression.py` (23).
+**Remaining limitations:** four histories; one model and one synthetic workload family; the standing policy is lexical
+(it misses imperatives with no cue word, such as "Use tabs, not spaces", and treats cue words in temporary or technical
+notes as durable); retrieval time grows linearly with record count (about 0.3 s per query at 10,000 records, about 1.4 s at 50,000); the error text for a total-cap rejection still quotes the standing limit.
 
 ## 1. Retained architecture
 
@@ -57,7 +102,8 @@ memory:
 ```
 
 ```json
-{ "task_prefetch": true }
+{ "task_prefetch": true, "search_note_asks_only": true, "decoupled_storage": true,
+  "semantic_storage_chars": 200000, "user_storage_chars": 100000 }
 ```
 
 `memory.write_approval` is not set by it: your approval setting stays.
@@ -180,7 +226,7 @@ From the checkout, with Hermes and `hermes-memd` stopped:
    `<HERMES_HOME>/plugins/hermes-memd/`.
 2. `hermes memory setup`, choose `hermes-memd`. It builds the daemon and installs the 32-bit model.
 3. Merge `memd/optimized/config.yaml` into `<HERMES_HOME>/config.yaml`.
-4. Add `"task_prefetch": true` to `<HERMES_HOME>/memd.json`.
+4. Copy `memd/optimized/memd.json` to `<HERMES_HOME>/memd.json` (prefetch, search note, decoupled storage and its total budgets; set `"decoupled_storage": false` to roll back).
 5. For int8 embeddings, put `model.onnx` (the `model_int8` variant of `Xenova/all-MiniLM-L6-v2`, SHA-256
    `afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1`) and its tokenizer files in one folder, then:
 

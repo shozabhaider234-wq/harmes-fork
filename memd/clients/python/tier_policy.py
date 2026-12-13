@@ -14,7 +14,7 @@ RETRIEVABLE = "retrievable"
 
 # Phrases that make a fact apply beyond the topic it names.
 _DURABLE = re.compile(
-    r"\b(prefer\w*|always|never|must(?: not)?|should(?: not)?|do not|don't|from now on|by default|defaults? to|"
+    r"\b(prefer\w*|always|never|must(?: not)?|should(?: not)?|do not|don't|forbidden|prohibited|not allowed|disallowed|from now on|by default|defaults? to|"
     r"going forward|house rule|convention|policy|requires?|required|constraint|guideline|standing (?:rule|instruction)|"
     r"keep (?:it|answers|replies|responses)|call (?:me|them)|my name|timezone|time zone|working hours|language)\b", re.I)
 _NEVER_STANDING = re.compile(r"\b(sensitive|secret|credential|token)\b", re.I)

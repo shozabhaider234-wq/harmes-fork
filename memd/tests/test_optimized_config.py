@@ -96,3 +96,12 @@ def test_the_optimized_configuration_carries_the_main_agent_overhead_flags():
     shipped = YAML(typ="safe").load((OPTIMIZED / "config.yaml").read_text(encoding="utf-8"))
     assert shipped["memory"]["background_save_guard"] == "capacity"
     assert json.loads((OPTIMIZED / "memd.json").read_text(encoding="utf-8"))["search_note_asks_only"] is True
+
+
+def test_the_optimized_configuration_enables_decoupled_storage_with_total_budgets_above_the_standing_ones():
+    shipped = json.loads((OPTIMIZED / "memd.json").read_text(encoding="utf-8"))
+    memory = YAML(typ="safe").load((OPTIMIZED / "config.yaml").read_text(encoding="utf-8"))["memory"]
+    assert shipped["decoupled_storage"] is True
+    # total storage is a separate, larger budget than the standing (startup) one, which keeps its inherited defaults
+    assert shipped["semantic_storage_chars"] > 2200 and shipped["user_storage_chars"] > 1375
+    assert "memory_char_limit" not in memory and "user_char_limit" not in memory and "initial_context_token_budget" not in memory

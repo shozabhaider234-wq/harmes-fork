@@ -155,22 +155,26 @@ print("\n### Paired differences, cluster bootstrap over (history, repetition), 1
 random.seed(5)
 
 
-def clusters(letter):
+def key(r, level):
+    return (r["history"],) if level == "h" else (r["history"], r["rep"])
+
+
+def clusters(letter, level="hr"):
     d = data[letter]
     out = collections.defaultdict(lambda: {"s": 0, "n": 0, "tok": 0})
     for r in d["ev"]:
-        c = out[(r["history"], r["rep"])]
+        c = out[key(r, level)]
         c["s"] += ok(r); c["n"] += 1; c["tok"] += T(r)["total_tokens"]
     for r in d["warm"]:
-        out[(r["history"], r["rep"])]["tok"] += T(r)["total_tokens"]
+        out[key(r, level)]["tok"] += T(r)["total_tokens"]
     for r in d["fin"]:
-        out[(r["history"], r["rep"])]["tok"] += T(r)["total_tokens"]
+        out[key(r, level)]["tok"] += T(r)["total_tokens"]
     return out
 
 
-def boot(x, y):
-    keys = [k for k in clusters(x) if k in clusters(y)]
-    cx, cy = clusters(x), clusters(y)
+def boot(x, y, level="hr"):
+    cx, cy = clusters(x, level), clusters(y, level)
+    keys = [k for k in cx if k in cy]
     stats = []
     for _ in range(10000):
         pick = [random.choice(keys) for _ in keys]
@@ -194,3 +198,26 @@ for x, y in (("D", "B"), ("D", "C"), ("C", "B")):
         by = {(r["qid"], r["rep"]): ok(r) for r in data[y]["ev"]}
         common = bx.keys() & by.keys()
         print(f"  {name[x]} vs {name[y]}: {sum(bx[k] and not by[k] for k in common)} / {sum(by[k] and not bx[k] for k in common)} of {len(common)}")
+
+
+# the same comparison with ONE cluster per distinct history (repetitions of a history stay together): the honest unit of independence
+print("\n### Paired differences, cluster bootstrap over DISTINCT HISTORIES (repetitions kept together), 10,000 resamples\n")
+print("| Pair | clusters | accuracy difference | total tokens per objective difference | tokens per success difference |\n|---|---:|---|---|---|")
+for x, y in (("D", "B"), ("D", "C"), ("C", "B"), ("D", "A"), ("B", "A")):
+    if x in data and y in data:
+        n, (a, t, s_) = boot(x, y, "h")
+        print(f"| {name[x]} - {name[y]} | {n} | {a[0]:+.1%} [{a[1]:+.1%}, {a[2]:+.1%}] | {t[0]:+,.0f} [{t[1]:+,.0f}, {t[2]:+,.0f}] | {s_[0]:+,.0f} [{s_[1]:+,.0f}, {s_[2]:+,.0f}] |")
+print("\nPer-history paired differences (rep-pooled) and the exact sign-flip test over histories (two-sided; with 4 histories the smallest possible p is 0.125):")
+import itertools
+for x, y in (("D", "B"), ("D", "C"), ("C", "B"), ("D", "A"), ("B", "A")):
+    if x in data and y in data:
+        cx, cy = clusters(x, "h"), clusters(y, "h")
+        keys = sorted(k for k in cx if k in cy)
+        acc = [cx[k]["s"] / cx[k]["n"] - cy[k]["s"] / cy[k]["n"] for k in keys]
+        tps = [cx[k]["tok"] / max(1, cx[k]["s"]) - cy[k]["tok"] / max(1, cy[k]["s"]) for k in keys]
+
+        def p_flip(v):
+            obs = abs(sum(v))
+            tot = sum(abs(sum(sg * a for sg, a in zip(signs, v))) >= obs - 1e-12 for signs in itertools.product((1, -1), repeat=len(v)))
+            return tot / 2 ** len(v)
+        print(f"  {name[x]} - {name[y]}: accuracy by history {[f'{a:+.0%}' for a in acc]} (p={p_flip(acc):.3f}); tokens/success by history {[f'{t:+,.0f}' for t in tps]} (p={p_flip(tps):.3f})")

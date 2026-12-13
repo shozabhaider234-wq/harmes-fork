@@ -37,7 +37,13 @@ def mem_of(p):
             return 0, 0
 
 
-def run_config(tag, n, topo, out_rows):
+def wss_dir(cfg):
+    d = cfg / "ws-warm"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def run_config(tag, n, topo, out_rows, warm=False):
     arm = "A" if tag == "A" else "B"      # a tag names the ingested profile: A, or a variant of arm B (frozen, capacity2, decoupled)
     base = RUNROOT / "ram_base" / tag
     if not base.exists():
@@ -50,6 +56,15 @@ def run_config(tag, n, topo, out_rows):
         shutil.copytree(base, h)
         shutil.copy2(C.REAL_HOME / "auth.json", h / "auth.json")
         homes.append(h)
+    if arm == "B":      # a profile whose plugin directory is incomplete silently runs without memory (seen after ram_base was damaged): refuse to measure it
+        plug = {f.name for f in C.PLUGIN.iterdir() if f.is_file()}
+        missing = plug - {f.name for f in (homes[0] / "plugins" / "hermes-memd").iterdir()}
+        if missing:
+            raise SystemExit(f"{base} plugin directory is missing {sorted(missing)}")
+    if warm:      # one serial request first: with a rotating refresh token, N processes refreshing the shared auth.json at once is a credential race, not a memory property
+        import subprocess as _sp
+        w = _sp.run([str(C.HX[arm]), "chat", "-q", "Reply with the single word OK."], cwd=wss_dir(cfg), env=C.clean_env(homes[0], cfg / "usage-warm.jsonl"), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
+        print(f"warm-up exit {w.returncode}", flush=True)
     procs, wss = [], []
     for i in range(n):
         ws = cfg / f"ws{i}"
@@ -99,12 +114,16 @@ def run_config(tag, n, topo, out_rows):
         env = C.clean_env(home, cfg / f"usage{i}.jsonl")
         procs.append(subprocess.Popen([str(C.HX[arm]), "chat", "-q", Q.prompt], cwd=wss[i], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace"))
     th.start()
+    outs, ends = [], []
     for p in procs:
         try:
-            p.communicate(timeout=900)
+            outs.append(p.communicate(timeout=900)[0] or "")
         except Exception:
             p.kill()
+            outs.append((p.communicate()[0] or "") + "\n[ram_scale: killed at 900s timeout]")
+        ends.append(round(time.time() - t0, 1))
     wall = time.time() - t0
+    diag = [{"agent": i, "returncode": procs[i].returncode, "finished_s": ends[i], "answer": (wss[i] / "answer.txt").exists(), "tail": outs[i][-600:]} for i in range(n)]
     stop.set()
     th.join(5)
     tokens = 0
@@ -114,13 +133,17 @@ def run_config(tag, n, topo, out_rows):
             tokens += (u or {}).get("total_tokens", 0) or 0
     ok = sum(1 for ws in wss if (ws / "answer.txt").exists())
     row = {"arm": tag, "n_agents": n, "topology": topo, "wall_s": round(wall, 1), "answers_written": ok, "tokens": tokens, **{k: (round(v / 2**20, 1) if k != "n_daemons" and k != "t" else v) for k, v in peak.items() if k != "t"},
-           "mb_per_agent_rss": round(peak["rss_total"] / 2**20 / n, 1), "mb_per_agent_uss": round(peak["uss_total"] / 2**20 / n, 1), "series_every_s": peak["t"][::5]}
+           "mb_per_agent_rss": round(peak["rss_total"] / 2**20 / n, 1), "mb_per_agent_uss": round(peak["uss_total"] / 2**20 / n, 1), "series_every_s": peak["t"][::5], "agents": diag}
     out_rows.append(row)
+    for h in homes[:1]:
+        for sub in ("logs",):
+            if (h / sub).exists():
+                shutil.copytree(h / sub, HERE / "results" / "ram_diag" / f"{tag}-{topo}-{n}" / sub, dirs_exist_ok=True)
     for h in homes:
         C.stop_memd(h)
         C.purge_credentials(h)
     shutil.rmtree(cfg, ignore_errors=True)
-    print(json.dumps({k: v for k, v in row.items() if k != "series_every_s"}), flush=True)
+    print(json.dumps({k: v for k, v in row.items() if k not in ("series_every_s", "agents")}), flush=True)
 
 
 def main():
@@ -129,6 +152,7 @@ def main():
     ap.add_argument("--ns", type=int, nargs="+", default=[1, 5, 10])
     ap.add_argument("--topologies", nargs="+", default=["isolated", "shared"])
     ap.add_argument("--out", default="ram_scale")
+    ap.add_argument("--warm", action="store_true", help="one serial warm-up request before the N concurrent agents (refreshes the shared token once)")
     a = ap.parse_args()
     rows = []
     out = HERE / "results" / f"{a.out}.json"
@@ -137,7 +161,7 @@ def main():
             for arm in a.arms:
                 if topo == "shared" and n == 1:
                     continue
-                run_config(arm, n, topo, rows)
+                run_config(arm, n, topo, rows, warm=a.warm)
                 out.write_text(json.dumps(rows, indent=1), encoding="utf-8")
 
 

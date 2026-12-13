@@ -1,6 +1,6 @@
 # Decoupled persistent memory storage: design and evaluation
 
-Branch `memd/decoupled-storage` (commit `3eee38b843`, based on `72d3d0c539`; rollback checkpoint is the frozen architecture `a59ebfd243`, tag `decoupled-storage-base` marks the base). Status: **experimental**. Nothing here is enabled in `memd/optimized/*`.
+Branch `memd/decoupled-storage` (commit `3eee38b843`, based on `72d3d0c539`; rollback checkpoint is the frozen architecture `a59ebfd243`, tag `decoupled-storage-base` marks the base). Status: **adopted as the final Team A configuration after the reliability validation in sections 14 and 15** (the sections up to 13 are the original evaluation and are kept as written; where section 14 corrects them it says so). The frozen architecture `a59ebfd243` (tag `team-a-frozen-a59ebfd243`) remains the rollback.
 
 ## 1. Previous architecture and its limits
 
@@ -206,3 +206,109 @@ $env:MEMD_BIN = "memd/target-gnu/release/memd.exe"
 ```
 
 Raw rows, manifests (`meta-static.json` with config and flags), usage taps and fixtures: `benchmarks/memory_architecture/results/dp1-*`, `dp2-*`, `ram_scale.json`; workload `world_decoupled.py`; analysis `rca/decoupled_summary.py`, `rca/storage_scaling.py`. Rollback: checkout `a59ebfd243` or leave `decoupled_storage` unset.
+
+
+## 14. Final reliability validation (no new comparative benchmark)
+
+### 14.1 Why some agents did not finish in the shared-daemon RAM test
+
+Evidence kept in `results/ram_diag/` (per-agent exit code, finish time, output tail, `agent.log`/`errors.log` of the shared profile), `results/ram_diag_shared.json`, `results/ram_shared_warm.json`, and `rca/concurrent_attach.json`.
+
+| Hypothesis | Finding |
+|---|---|
+| Provider/credential errors | **Cause of the incomplete agents.** Reproduced with the original-Hermes arm (no memd at all): shared profile, 10 agents, 8 completed twice (once in the first run, once in the diagnostic run). The two failed agents exited with code 1 after 54 to 57 s with 0 tool calls: `AuthenticationError ... 401 token expired`, `Codex OAuth refresh token is terminally invalid (... already consumed by another client)` and `PermissionError: ... home0\auth.json`. All agents of a shared profile read and rewrite one `auth.json`, and a rotating refresh token can be used by one process only. |
+| Daemon contention, connection handling, timeouts, locking, embedding serialization | Not the cause. Ten processes attaching to one profile at the same instant (provider load, startup snapshot, one hybrid retrieval each; no model calls), 5 rounds over both architectures: 50 of 50 succeeded, exactly one daemon each round, slowest attach 14.1 s (`rca/concurrent_attach.py`). No agent log shows a daemon timeout or SQLite lock. |
+| Host suspension, background draining | No evidence: every agent that started exited normally or with the auth error above; wall times were 115 to 260 s. |
+| Benchmark runner defects | **Found and fixed, a second, separate harness defect.** The saved base profiles (`ram_base/<tag>`) were found with 11 plugin files and `memd/lib/onnxruntime.dll` missing. Agents started from them silently ran **without memory** ("Native memory store initialization failed ... could not be loaded", 0 daemons), so the diagnostic decoupled N=10 run in `ram_diag_shared.json` is invalid (10/10 answers, no daemon) and is kept only as evidence. I could not establish what removed the files (they did not disappear again during three later full runs and 15 attach rounds); `ram_scale.py` now refuses to measure a memory arm whose plugin directory is incomplete. |
+| Cause of the earlier frozen N=10 (9/10) and decoupled N=5 (4/5) shared rows | Their logs were not kept. The same signature was reproduced on the arm without memd, so I attribute them to the credential race, but this is inference, not observation. |
+
+Mitigation used for the final measurement (and the only change to the protocol): one serial warm-up request in the shared profile refreshes the token once before the N agents start (`ram_scale.py --warm`). No product code changed for this.
+
+**Final RAM table** (U3 profile, same question; peak over the whole run of agent processes plus memd daemons; MB; every row's agents all completed):
+
+| N | Topology | Arm | Completed | Wall s | RSS total | USS total | Daemons |
+|---:|---|---|---:|---:|---:|---:|---:|
+| 1 | isolated | original | 1/1 | 69 | 277 | 221 | 0 |
+| 1 | isolated | frozen | 1/1 | 97 | 420 | 323 | 1 |
+| 1 | isolated | decoupled | 1/1 | 85 | 423 | 326 | 1 |
+| 5 | isolated | original | 5/5 | 102 | 1,375 | 1,107 | 0 |
+| 5 | isolated | frozen | 5/5 | 134 | 2,005 | 1,595 | 5 |
+| 5 | isolated | decoupled | 5/5 | 123 | 2,070 | 1,618 | 5 |
+| 10 | isolated | original | 10/10 | 151 | 2,629 | 2,182 | 0 |
+| 10 | isolated | frozen | 10/10 | 260 | 4,088 | 3,188 | 10 |
+| 10 | isolated | decoupled | 10/10 | 190 | 4,112 | 3,228 | 10 |
+| 5 | shared | original | 5/5 | 115 | 1,355 | 1,097 | 0 |
+| 5 | shared | frozen | 5/5 | 126 | 1,397 | 1,147 | 1 |
+| 5 | shared | decoupled | 5/5 | 125 | 1,375 | 1,141 | 1 |
+| 10 | shared | original | 10/10 | 164 | 2,647 | 2,177 | 0 |
+| 10 | shared | frozen | 10/10 | 186 | 2,709 | 2,233 | 1 |
+| 10 | shared | decoupled | 10/10 | 193 | 2,724 | 2,225 | 1 |
+
+Isolated rows come from the first run (all agents completed, memory arms with their daemons); shared rows are the warm-up runs. Windows differ with N and arm because each run lasts as long as its slowest agent; the peaks are not averages over a common window. The earlier shared rows with fewer completions (section 10) are superseded by this table. Decoupled stays within 1 to 3% of frozen at every N and topology.
+
+### 14.2 Mutations at large stores
+
+Raw data: `rca/storage_scaling_mutations.json` (this run, patched binary) and `rca/storage_scaling.json` (the original run, which produced the 0/10 rows). Database written directly through the daemon (bypassing the write path), so the stores start above the 200,000-character cap on purpose.
+
+**Cause of the original 0/10.** At 10,000 records the store holds 792,045 characters and at 50,000 records 3,959,324, against the 200,000-character total cap (`semantic_storage_chars`). At 1,000 records (about 85,000 characters) the same mutations were accepted 10/10. So the rejection was the cap, not a failure of the tier logic. The rule as first written was nevertheless too strict: it refused **any** semantic edit on a store already above the cap, including a same-size replace and a removal, so such a store could never be repaired or shrunk. That is an implementation defect (a store gets above the cap through a lowered limit or an imported database), not intended enforcement. Fix: `native.rs` now refuses an edit only when it adds characters and the result is above the cap. Test: `test_total_cap_refuses_growth_but_never_blocks_shrinking_an_over_cap_store`. The 0/10 figure was measured with the old binary; the table below uses the patched one.
+
+Attempted / accepted / rejected, 5 or 10 operations each (new daemon, decoupled layout):
+
+| Records | Cap | Same-size replace | Longer replace | Add new | Remove |
+|---:|---|---|---|---|---|
+| 10,000 | production 200,000 | 10 / 10 / 0 | 5 / 0 / 5 | 5 / 0 / 5 | 5 / 5 / 0 |
+| 10,000 | diagnostic 20,000,000 | 10 / 10 / 0 | 5 / 5 / 0 | 5 / 5 / 0 | 5 / 5 / 0 |
+| 50,000 | production 200,000 | 10 / 10 / 0 | 5 / 0 / 5 | 5 / 0 / 5 | 5 / 5 / 0 |
+| 50,000 | diagnostic 20,000,000 | 10 / 10 / 0 | 5 / 5 / 0 | 5 / 5 / 0 | 5 / 5 / 0 |
+
+Expected capacity enforcement: the 20 rejected growth operations at the production cap (an over-cap store refuses growth). Implementation failures: none remaining; the diagnostic cap (used on throwaway profiles only, production limits unchanged) accepts all 40 of 40. One cosmetic defect remains: the rejection text for a total-cap refusal says "would put memory at 822,105/2,200 chars" and the standing "consolidation failed N times" message, which names the standing limit rather than the total cap.
+
+Other scale figures from the same run (machine not otherwise loaded for most of it): 10,000 records: database 29.1 MB, daemon 80.7 MB, retrieval 297 ms p50, recall@5 1.0, snapshot 422 tokens and complete; 50,000 records: database 146.2 MB, daemon 93.8 MB, retrieval 1,377 ms p50, recall@5 1.0, snapshot 422 tokens and complete; reviewer candidates 28 at both sizes (bounded). This replaces the loaded-machine 50,000 figures in section 9.
+
+### 14.3 Regression tests added
+
+`memd/tests/test_decoupled_regression.py` (23 tests, all passing, plus the 10 of `test_decoupled_storage.py`): profile relocation and restore from a backup (retrievable memories survive both); cloning with isolated writes; one shared daemon serving two profiles and six concurrent writers (no cross-visibility); `memd_memory list` paging over both tiers (7 pages, 45 records, no repeats or gaps, `count_only` agrees); update of a retrievable memory keeps its ID and tier; removal leaves every other ID untouched; an unrelated task receives no prefetch context with 120 retrievable memories stored; the snapshot is complete for the standing set, keeps the unified tool and stays at 1,500 tokens or less with 0, 3 and 150 retrievable memories, and a partial snapshot is never labelled complete; an invalid or stale review write is never turned into a retrievable add; a pending approval is neither searchable nor touched by overflow handling; migration and rollback (existing test); decoupled storage disabled is the frozen behaviour (no tier metadata, standing limit still refuses, no "more saved facts" note); tier policy cases; the total cap refuses growth but not shrinking.
+
+Results: `memd/tests`: **284 passed, 7 skipped, 1 failed** (the same pre-existing `test_write_checks.py::test_repeat_correction_conflict_and_event_are_told_apart`, which also fails on the base commit and on the frozen daemon). `cargo test`: 22 + 16 + 3 passed. Frozen unaffected when disabled: the whole pre-existing suite passes against the new daemon with default configuration, and the disabled-mode test above pins the behaviour.
+
+### 14.4 Standing classification
+
+Only 2 of 807 records were standing because the workload consists of service notes (ports, regions, owners), which are incidental by design; it contains almost no durable instructions. To test the classifier itself, I wrote 31 labelled statements first (`rca/tier_classification.py`, labels fixed before the first run): permanent user preferences, explicit persistent instructions, project-wide constraints, pinned facts (expected standing), temporary facts, incidental notes, sensitive values and an episodic record (expected retrievable). Four items are marked `edge` (the label is a judgement call).
+
+| | Result |
+|---|---|
+| Clear cases (27) | 25 correct. Standing found: preferences 5/5, instructions 4/5, constraints 4/5, pinned 2/2. Retrievable kept: temporary 3/3, incidental 4/4, sensitive 2/2, episodic 1/1 |
+| Misses | "Use tabs, not spaces, in Go files." (an imperative with no cue word) and "Production deploys are forbidden on Fridays." (prohibition synonym) |
+| Edge cases (4) | all four classified standing (a flight time for the user target; "Today we must finish ... by 5pm"; "The nightly batch job requires 8 GB"; "defaults to the Spanish language"). The policy is lexical and cannot tell a temporary or technical use of a cue word from a durable one |
+
+Decision: the policy is otherwise correct and was **not tuned toward more standing records**. One clear defect: the cue list included "never", "must not" and "do not" but not their ordinary written synonyms, so a durable prohibition was retrievable. The smallest correction adds `forbidden`, `prohibited`, `not allowed` and `disallowed` to the cue list (`tier_policy.py`, one line). Independent validation: 8 further statements written before the change (4 prohibitions, 4 neutral sentences containing similar words such as "allowed", "blocked", "forbade"): 8/8 correct. The bare imperative and the four edge cases are left as documented limitations: adding "use" or dropping cue words would trade one error for another and would move records into the 2,200-character standing budget without evidence of benefit. A wrongly standing record costs budget, never data: when the budget is full the write is stored as retrievable.
+
+### 14.5 Statistical conclusions, recomputed
+
+Section 10 bootstrapped over eight (history, repetition) clusters, which treats the two repetitions of a history as independent. There are **four distinct histories**. `rca/decoupled_summary.py` now also bootstraps over histories (repetitions kept together) and runs an exact sign-flip test over the four per-history differences.
+
+| Pair (4 clusters, bootstrap 95% interval) | Accuracy difference | Total tokens per objective | Tokens per success |
+|---|---|---|---|
+| Decoupled - Frozen | +4.2% [-4.2, +12.5] | -25,929 [-40,458, -16,212] | -40,550 [-71,114, -14,462] |
+| Decoupled - Capacity x2 | +0.1% [-8.3, +10.4] | -18,776 [-28,478, -5,791] | -21,137 [-58,672, +11,757] |
+| Capacity x2 - Frozen | +4.1% [0.0, +12.5] | -7,345 [-26,068, +11,272] | -19,768 [-57,274, +12,297] |
+| Decoupled - Original | +16.6% [0.0, +29.2] | -7,674 [-28,764, +12,139] | -60,135 [-105,264, -32,572] |
+
+Exact sign-flip over the four histories (two-sided; with 4 histories the smallest possible p is 0.125): decoupled - frozen accuracy by history +0, +8, -8, +17 points (p = 0.75); tokens per success -20k, -84k, +0.5k, -61k (p = 0.25); decoupled - original tokens per success negative in 4 of 4 histories (p = 0.125). A percentile bootstrap over four clusters is too narrow to trust for the intervals that exclude zero. **Conclusion: no accuracy improvement over the frozen architecture is established; the token-per-success reduction versus frozen is consistent in direction (3 of 4 histories) but not statistically established; the accuracy advantage over original Hermes is directional (3 of 4 histories) with an interval that touches zero.** Section 11 answers 1, 2 and 3 should be read with this correction: "improved accuracy" is not shown, and the token reductions are estimates, not demonstrated effects.
+
+## 15. Adoption decision
+
+Gate: reliability checks pass and no substantial regression. Result:
+
+| Check | Outcome |
+|---|---|
+| Concurrent-agent failures | explained (credential race, also without memd; harness damage); with the warm-up all 5 and 10 shared and isolated agents complete; 50 of 50 simultaneous attaches succeed with one daemon |
+| Large-store mutations | explained by the 200,000-character cap, plus one implementation defect (cap refused non-growing edits) found and fixed; works with a larger diagnostic cap |
+| Regression tests | 23 added, all passing; full suite shows only the pre-existing failure |
+| Standing classification | correct on the clear cases; one lexical gap fixed and validated; limits documented |
+| Statistics | no accuracy gain claimed; efficiency direction consistent, not established |
+| Regressions | none substantial: accuracy 89.6% against 85.4% frozen (not significant), tokens lower, startup 282 tokens against 550, RAM +1 to 3% |
+
+Decision: **decoupled storage is adopted** in the optimized Team A configuration (`memd/optimized/memd.json`: `decoupled_storage: true`, `semantic_storage_chars: 200000`, `user_storage_chars: 100000`). Unchanged: standing budgets 2,200 and 1,375 characters, startup snapshot 1,500 tokens, prefetch and retrieval budgets, lean review, FTS5 history, procedural learning, Team B's AVO. The code default stays `decoupled_storage` off, so every other profile keeps the frozen behaviour; the benchmark harness selects the final architecture with `MA_DECOUPLED=1`. Rollback: section 13 and `TEAM_A_README.md`, section 0; frozen checkpoint `a59ebfd243`, tag `team-a-frozen-a59ebfd243`; the final architecture is the commit tagged `team-a-final-decoupled`.
+
+Remaining limitations: four histories and one model; a lexical standing policy; linear retrieval time (about 0.3 s per query at 10,000 records, about 1.4 s per query at 50,000); the total-cap rejection message still quotes the standing limit; the cause of the damaged saved profiles is unknown (detected, not explained); the multi-session objectives remain the weakest category in every arm.

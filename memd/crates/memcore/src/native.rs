@@ -383,7 +383,9 @@ impl SqliteStore {
             let limit = if kind == edit.kind { edit.limit } else { edit.other_limit };
             touched[index_of(kind)] && limit.is_some_and(|limit| measure(&slots, kind).1 > limit)
         });
-        let over_total = touched_total && edit.total_limit.is_some_and(|limit| measure_total(&slots).1 > limit);
+        // The total cap refuses growth, not repair: an edit that does not add characters (a same-size or shorter replace, a removal) must still
+        // work on a store that is already over the cap (a lowered limit, an imported database), or its owner could never shrink it.
+        let over_total = touched_total && edit.total_limit.is_some_and(|limit| after_total.1 > limit && after_total.1 > total_chars);
         if over || over_total || (edit.batch && before.0 > 0 && after.0 == 0) {
             return Ok(outcome(NativeStatus::Rejected, before, previous, ids));
         }

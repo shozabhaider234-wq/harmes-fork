@@ -74,3 +74,20 @@ Discordant objectives (only the first arm correct / only the second correct):
   Decoupled vs Frozen: 4 / 2 of 48
   Decoupled vs Capacity x2: 2 / 2 of 48
   Capacity x2 vs Frozen: 5 / 3 of 48
+
+### Paired differences, cluster bootstrap over DISTINCT HISTORIES (repetitions kept together), 10,000 resamples
+
+| Pair | clusters | accuracy difference | total tokens per objective difference | tokens per success difference |
+|---|---:|---|---|---|
+| Decoupled - Frozen | 4 | +4.2% [-4.2%, +12.5%] | -25,929 [-40,458, -16,212] | -40,550 [-71,114, -14,462] |
+| Decoupled - Capacity x2 | 4 | +0.1% [-8.3%, +10.4%] | -18,776 [-28,478, -5,791] | -21,137 [-58,672, +11,757] |
+| Capacity x2 - Frozen | 4 | +4.1% [+0.0%, +12.5%] | -7,345 [-26,068, +11,272] | -19,768 [-57,274, +12,297] |
+| Decoupled - Original Hermes | 4 | +16.6% [+0.0%, +29.2%] | -7,674 [-28,764, +12,139] | -60,135 [-105,264, -32,572] |
+| Frozen - Original Hermes | 4 | +12.4% [-8.3%, +29.2%] | +18,464 [+8,396, +28,620] | -18,960 [-89,385, +31,654] |
+
+Per-history paired differences (rep-pooled) and the exact sign-flip test over histories (two-sided; with 4 histories the smallest possible p is 0.125):
+  Decoupled - Frozen: accuracy by history ['+0%', '+8%', '-8%', '+17%'] (p=0.750); tokens/success by history ['-20,394', '-83,667', '+456', '-61,049'] (p=0.250)
+  Decoupled - Capacity x2: accuracy by history ['+0%', '-8%', '-8%', '+17%'] (p=1.000); tokens/success by history ['-26,085', '-3,463', '+28,977', '-81,273'] (p=0.500)
+  Capacity x2 - Frozen: accuracy by history ['+0%', '+17%', '+0%', '+0%'] (p=1.000); tokens/success by history ['+5,691', '-80,204', '-28,521', '+20,224'] (p=0.500)
+  Decoupled - Original Hermes: accuracy by history ['+17%', '-8%', '+25%', '+33%'] (p=0.250); tokens/success by history ['-43,144', '-24,861', '-138,800', '-80,112'] (p=0.125)
+  Frozen - Original Hermes: accuracy by history ['+17%', '-17%', '+33%', '+17%'] (p=0.500); tokens/success by history ['-22,749', '+58,805', '-139,256', '-19,063'] (p=0.625)
