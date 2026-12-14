@@ -28,6 +28,7 @@ def main():
         return 2
     os.environ["MNEMOS_LAUNCH"] = "1"
     os.environ["MNEMOS_HOME"] = os.environ["HERMES_HOME"] = str(root)
+    os.environ.pop("HERMES_INSTALL_ROOT", None)
     from hermes_cli.main import main as run_cli
 
     return run_cli()

@@ -24,7 +24,7 @@ def prepare(*, start=True):
     from memd.clients.python.profile_storage import runtime_paths
     from scripts.mnemos_assets import MODEL_REVISION, copy_if_changed, verify_runtime
     from utils import atomic_json_write
-    import yaml
+    import hermes_yaml as yaml
 
     source = Path(__file__).resolve().parents[1]
     runtime = source / "mnemos-runtime"

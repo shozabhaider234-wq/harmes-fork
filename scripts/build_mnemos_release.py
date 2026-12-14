@@ -112,7 +112,9 @@ def build(args):
         tree = Path(scratch) / "app"
         tree.mkdir()
         snapshot = Path(scratch) / "source.tar"
-        subprocess.run(["git", "archive", "--format=tar", "-o", str(snapshot), commit],
+        subprocess.run(["git", "archive", "--format=tar", "-o", str(snapshot), commit, ".",
+                        ":(exclude)benchmarks", ":(exclude)evals", ":(exclude)tests",
+                        ":(exclude).github", ":(exclude)memd/tests"],
                        cwd=source, check=True)
         with tarfile.open(snapshot) as archive:
             excluded = {"benchmarks", "evals", "tests", ".github"}
@@ -135,12 +137,13 @@ def build(args):
         (tree / "mnemos-release.json").write_text(
             json.dumps({"platform": key, "commit": commit, "version": args.version}), encoding="utf-8")
         out = args.out / f"mnemos-{args.version}-{key}.zip"
-        with ZipFile(out, "w", compression=ZIP_DEFLATED) as bundle:
+        with ZipFile(out, "w", compression=ZIP_DEFLATED, compresslevel=3) as bundle:
             for path in sorted(tree.rglob("*")):
-                if path.is_file():
+                if path.is_file() and "__pycache__" not in path.parts:
                     bundle.write(path, Path("app") / path.relative_to(tree))
         out.with_suffix(".zip.sha256").write_text(f"{digest(out)}  {out.name}\n", encoding="utf-8")
         shutil.copy2(source / "scripts/install_mnemos.py", args.out / "install_mnemos.py")
+        shutil.copy2(source / "scripts/install_mnemos.ps1", args.out / "install_mnemos.ps1")
         print(out)
 
 

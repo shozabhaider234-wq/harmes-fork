@@ -279,7 +279,8 @@ class MemdMemoryProvider(MemoryProvider):
         if path.is_file():
             try:
                 previous = json.loads(path.read_text(encoding="utf-8-sig"))
-                preserved = dict(previous)
+                preserved = {key: value for key, value in previous.items()
+                             if key not in profile_storage.SAVED_LOCATION_KEYS}
                 if profile_storage.is_saved_default(preserved.get("endpoint")):
                     del preserved["endpoint"]
                 elif "endpoint" in preserved:

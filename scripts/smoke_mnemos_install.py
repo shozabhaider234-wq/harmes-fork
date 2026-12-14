@@ -17,8 +17,13 @@ def main():
     (archive,) = dist.glob(f"mnemos-*-{platform_id()}.zip")
     checksum = archive.with_suffix(".zip.sha256").read_text().split()[0]
     installer = dist / "install_mnemos.py"
-    with tempfile.TemporaryDirectory(prefix="mnemos-install-") as task:
+    retained = os.environ.get("MNEMOS_SMOKE_ROOT")
+    from contextlib import nullcontext
+    location = nullcontext(retained) if retained else tempfile.TemporaryDirectory(
+        prefix="mnemos-install-", ignore_cleanup_errors=True)
+    with location as task:
         root = Path(task)
+        root.mkdir(parents=True, exist_ok=True)
         prefix = root / "app"
         home = root / "profile"
         env = dict(os.environ, MNEMOS_HOME=str(home), HERMES_HOME=str(root / "other-hermes"))

@@ -916,13 +916,16 @@ def _build_compact_banner() -> str:
     title_color = _color("banner_title", "#FFBF00")
     dim_color = _color("banner_dim", "#B8860B")
 
-    if (getattr(_skin, "name", "default") if _skin else "default") == "default":
+    from hermes_cli.mnemos import enabled
+    if enabled():
+        tiny_line = "MNEMOS AGENT"
+    elif (getattr(_skin, "name", "default") if _skin else "default") == "default":
         tiny_line = "☤ NOUS HERMES"
     else:
         tiny_line = _skin.get_branding("agent_name", "Hermes Agent") if _skin else "Hermes Agent"
     line1 = t("cli.render.banner_tagline", name=tiny_line)
 
-    if os.environ.get("HERMES_FAST_STARTUP_BANNER") == "1":
+    if not enabled() and os.environ.get("HERMES_FAST_STARTUP_BANNER") == "1":
         from hermes_cli import __release_date__ as _release_date
         from hermes_cli.version_info import get_version_info
 
