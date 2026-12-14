@@ -1,7 +1,14 @@
-# Team A: integration into `main`
+# Team A: integration and release report
 
-Integration of the final decoupled memory architecture into `main`. No architecture change or benchmark tuning was
-made here; the changes added during integration are listed in section 4.
+**Status (2026-12-14): not ready to publish as-is.** The code is verified; the unpublished history contains the local
+Windows user name and `origin` is a public repository. See section 8 for the decision needed. Nothing has been pushed. An empty untracked file named `2` appeared there during release checks; its origin is unknown and it was left in place.
+
+| Item | Value |
+|---|---|
+| Merge commit and release tag | `1c8bcda366`, `team-a-v1.0` |
+| `main` | the tag, plus one commit that updates only this report |
+| Daemon | 64-bit, built from that source; SHA-256 `a684a34b943f7b8f14e2b202152f9d20010e6a6f83bae37840f12821e257a94f` |
+| Smoke test | 22 of 23 checks passed; the one failure was an error in the check (section 7) |
 
 ## 1. Manifest
 
@@ -26,8 +33,10 @@ whole architecture and the completed benchmark. No cherry-pick was needed. The f
 | `origin/b1/week1-setup` | Two docs/interface commits by another team member; not Team A work |
 | `origin/b2/week1-contract-and-mock-scorer` | One decision-log commit by another team member |
 
-`adding_skills_as_an_artifact` does not exist locally or on `origin`. Nothing from Team B's work was merged, and no
-branch was modified or deleted.
+`adding_skills_as_an_artifact` was not found: not in local or remote-tracking refs, the 16 heads on `origin`, stashes,
+reflogs, commit messages, tracked files (other than this report) or the neighbouring `hermes-baseline` clone. It may
+exist only in another person's clone or fork. AVO is not implemented on `main` (`docs/PRIME_LEARNING.md`), no AVO
+provider is registered, and nothing from Team B's work was merged. No branch was modified or deleted.
 
 ## 2. What was verified
 
@@ -36,7 +45,7 @@ branch was modified or deleted.
 | Shared Rust daemon, NDJSON protocol, SQLite, concurrency | Rust tests; smoke: one daemon, two agents on the same process |
 | Profile identity and isolation | memd profile tests; ordinary profile started no daemon |
 | Decoupled standing and retrievable tiers, overflow | memd tests; smoke: overflow fact retrieved in a new session, standing rule followed |
-| Compact startup snapshot | Smoke: 282 tokens; the stored snapshot holds the standing rule and not the plain fact |
+| Compact startup snapshot | Smoke: 297 tokens; the stored snapshot holds the standing rule and not the plain fact |
 | Lean background review and durable queue | Smoke: no tool schemas sent, 3 jobs completed, correction applied |
 | Ranked history search (FTS5) | Smoke: `memd_memory` `history` call. The `memd/fix-history-search` change is in the final branch |
 | Procedural learning (Prime) | Smoke: evaluation ran with one learning call |
@@ -81,56 +90,119 @@ suppression, the broad review selector, cross-session review batching and unvali
 
 ## 6. Test results
 
-Windows 11, Python 3.14. `main` means `origin/main` in its own worktree and environment.
+Windows 11, Python 3.14. `main` in this section means `origin/main`, in its own worktree and environment.
 
 | Check | Result |
 |---|---|
-| Rust tests | 39 passed, 2 ignored (ONNX) |
+| Rust tests, 64-bit, from the merged source, ignored tests included | 41 passed, 0 failed, 0 ignored |
 | `ruff check .` | clean |
 | Windows footgun check | clean, 1,867 files |
 | Python: `memd/tests` and 360 files importing changed modules | first run 3,866 passed, 81 failed (most memd failures: daemon not built in the new worktree) |
 | Re-run of the 48 failing or uncollected files | 1,246 passed, 60 failed |
 | Same files that exist on `main` (35) | 1,114 passed, 58 failed |
 
-The whole suite (about 28,600 tests) was not run: it was too slow on this machine.
+### Failures by kind
 
-Nine tests failed on the integration tree and not in the `main` run:
+| Kind | What | State |
+|---|---|---|
+| Pre-existing | 52 test names that fail on both trees (turn leases, liveness watchdog, subdirectory hints, relay metrics, logging, config and plugin command tests, among others). Root causes were not investigated | open, not from Team A |
+| Environment | daemon not built in a new worktree (first run; six memd tests in the `main` run); MiniLM model directory absent (one Rust test, passes with `MEMD_MODEL_DIR` set); two files that collect no tests on either tree | resolved for memd and Rust |
+| Timing | `test_authorization_gate`, `test_background_review`, `test_sequential_tool_interrupt` pass serially; `test_delegate_capacity_interrupt` and `test_inline_edit_persistence` are flaky on `main` too | open |
+| Integration regression | `test_refine_focus`: a mock agent received the review addendum | fixed (section 4) |
+| Stale Team A tests | `test_core_profile_benchmark`, `test_model_recall_dataset` | fixed |
+| Team A limitation | `memd/tests/test_write_checks.py::test_repeat_correction_conflict_and_event_are_told_apart` | **still failing** |
 
-| Test | Explanation |
+**Semantic duplicates (known limitation).** A reworded repeat ("primary" for "main") is stored again instead of being
+reported as already stored. Both smoke runs also produced a pair: a plain "leaves on Fridays" entry and a second entry
+that repeats it with the pager tool name. The code is that of the benchmarked build. Reconciliation was not redesigned.
+
+### Not tested
+
+The whole suite (about 28,600 tests; too slow on this machine), an MSVC build, Linux and macOS, model providers other
+than `openai-codex`, the gateway and desktop surfaces end to end, and long-running or large-store use. The Python run
+was not repeated in full after the last fixes; the affected files were.
+
+## 7. Daemon build and smoke test
+
+**Build.** No MSVC build tools are installed. The repository's own GNU toolchain was used: rustc 1.100.0
+`x86_64-pc-windows-gnu` (`memd/.rustup-test`) with MinGW-w64 GCC (`memd/msys2`), through
+`memd/scripts/windows.ps1 -Action build -Release`. The result is a PE x86-64 executable that imports only Windows
+system DLLs. It is not byte-identical to the benchmark binary and is not committed.
+
+**Smoke test.** Real Hermes, `openai-codex` / `gpt-6-luna`, the shipped optimized configuration, INT8 embeddings, the
+freshly built daemon, disposable profiles. Run after all integration changes.
+
+| Verified | Evidence |
 |---|---|
-| `test_authorization_gate`, `test_background_review`, `test_sequential_tool_interrupt` | Timing under load; pass when run serially |
-| `test_delegate_capacity_interrupt` | Flaky; also failed 3 of 3 serial runs on `main` |
-| `test_inline_edit_persistence[replace-concurrent]` | Flaky; other parameters of the same test fail on `main` |
-| `test_refine_focus` | Fixed (section 4) |
-| `test_core_profile_benchmark`, `test_model_recall_dataset` | Stale expectations in Team A tests; fixed |
-| `memd/tests/test_write_checks.py::test_repeat_correction_conflict_and_event_are_told_apart` | **Still failing.** A reworded repeat ("primary" for "main") is stored again instead of being reported as already stored |
+| Decoupled standing and retrievable tiers | 26 facts: 1 standing rule, 25 retrievable; the snapshot (297 tokens) holds the rule only |
+| Retrieval and persistence across sessions | retrievable fact answered in a new process |
+| Correction | release day changed from Monday to Friday |
+| FTS5 history search | `memd_memory` `history` call answered with the session |
+| Lean review | no tool schemas sent; 3 review jobs completed |
+| Unified tool | `memd_memory` offered, no native `memory` tool beside it |
+| Procedural learning | enabled; one learning call, jobs ended `empty` (nothing worth a procedure) |
+| Shared daemon | two concurrent agents, one process |
+| Stable identity | after renaming the profile directory, the profile ID and all 27 records' namespace were unchanged and recall worked |
+| No native fallback | no `MEMORY.md`, no memory provider errors in the logs |
+| Ordinary profile | native memory files, no daemon, no `memd_memory` (3 of 3) |
 
-The write-check failure is in code identical to the benchmarked `a00e4d7e0b` and was known from the earlier
-reliability validation. It means near-duplicate entries can accumulate; the smoke test saw one such pair. It is
-recorded as a limitation, not fixed, so that the merged behaviour is the benchmarked behaviour.
+The failing check compared the whole `identity.json`; its `last_home` field is meant to change when a profile moves.
+The corrected comparison was confirmed from the files the run left, not by running it again. Copied credentials were
+removed afterwards.
 
-The other failures also occur on `main` (turn leases, liveness watchdog, subdirectory hints, relay metrics,
-logging, config and plugin command tests). Six memd client and bridge tests fail on `main` and pass here. Two test
-files collect no tests on either tree.
+## 8. Privacy audit
 
-## 7. Smoke test
+Scope: every object that pushing `main` and `team-a-v1.0` would add (4,469 files, 213 MB, in the 62 commits not yet on
+any remote branch), scanned with a pattern script and TruffleHog (no online verification).
 
-Real `openai-codex` / `gpt-6-luna`, the shipped optimized configuration, INT8 embeddings, a disposable
-`HERMES_HOME`. The 468-objective benchmark was not rerun.
+| Looked for | Found |
+|---|---|
+| API keys, tokens, JWTs, private keys, auth files | none (one TruffleHog hit is a random hex ID in a list of IDs) |
+| Email addresses in file contents | placeholders only |
+| Model binaries | none |
+| Windows user name, mostly in absolute paths | **1,865 files**: benchmark JSON and logs (tracebacks, temp and Python paths), 10 `learning.db`, a few reports and scripts |
+| Project drive paths (`E:\AI_Project...`) | 872 files; project folder names only |
+| SQLite databases | 40 `learning.db`, 16 review queues; synthetic benchmark tasks |
+| Temporary files | one `learning.db-shm` |
 
-Seeding, one shared daemon, new memory stored, correction applied, configuration loaded, startup snapshot, lean
-review without tool schemas, `memd_memory` offered, overflow retrieval in a new session, persistence across
-processes, history search, learning evaluated, token capture, two agents sharing the daemon, and no silent native
-fallback all behaved as intended. An ordinary profile without the optimized settings used native memory files with no
-daemon. The first script's two failures were errors in the script's expectations and were rechecked.
+Already public: a few files containing the user name are on `origin/main` and `origin/memd/single-memd-tool`, and 14 of
+the merge's commits are already on a remote branch. Commit author name and email are those of the published commits.
 
-Limits of this run:
+### Proposed cleanup (needs approval; not run on this repository)
 
-- The 64-bit release daemon could not be rebuilt here (no 64-bit linker). The smoke test used the benchmark build;
-  `memd/crates` is identical between `a00e4d7e0b` and the integration tree. Rust tests were built for 32-bit GNU.
-- The smoke test ran before the one-line `_selective_review` change.
+Rewrite only the commits that are on no remote, replacing the user name with `bench`. Both are five characters, so
+file sizes, SQLite records and every measurement stay the same. No published commit changes and no force-push is needed.
 
-## 8. Benchmark results (unchanged from the sealed run)
+Rehearsed on a throwaway clone: 1,867 files differ, lines added equal lines removed (15,804), the only remaining
+occurrences are in two files already public on `origin/main`, and the tag stays annotated. In memory, all 997 JSON
+files that changed parse to the same values apart from the name, and the databases pass `integrity_check` with the same
+rows. No committed file pins the SHA-256 of a changed file.
+
+```powershell
+cd E:\AI_Project_Sem3\harmes-fork
+git tag backup/main-pre-sanitize main
+git tag backup/team-a-v1.0-unsanitized "team-a-v1.0^{}"
+$published = git for-each-ref --format='%(objectname)' refs/remotes | Sort-Object -Unique
+python E:\AI_Project_Sem3\bench-tmp\release-prep\rewrite.py . $published
+git diff --shortstat backup/main-pre-sanitize main
+```
+
+`main` must not be checked out in any worktree while this runs. Commit hashes after the published ones will change,
+including those quoted in this report and in the benchmark documents; the originals stay reachable locally through the
+existing tags. Do not push those tags or `memd/decoupled-storage`, which keep the old contents.
+
+## 9. Publishing
+
+After the decision above, and only with authorization:
+
+```powershell
+git push --atomic origin refs/heads/main:refs/heads/main refs/tags/team-a-v1.0
+```
+
+Never use `--tags`, `--all` or `--mirror` here. The same command applies if the user name is judged acceptable and no
+rewrite is done.
+
+## 10. Benchmark results (unchanged from the sealed run)
 
 | Measure | Original Hermes | Team A |
 |---|---|---|
@@ -143,15 +215,14 @@ No RAM reduction was demonstrated. Absolute token savings are not established on
 The group-level difference is not significant at p < 0.05. These are synthetic evaluations, not official leaderboard
 scores. See `docs/research/memory-architecture-benchmark.md`.
 
-## 9. Open items and limitations
+## 11. Known limitations
 
-- The reworded-repeat failure above.
+- Semantic duplicates, above.
 - `hermes memory setup` does not keep `decoupled_storage`, `semantic_storage_chars`, `user_storage_chars` or
   `search_note_asks_only`; merge the optimized keys again after running it.
-- Committed benchmark results (part of `a00e4d7e0b`) contain local Windows user paths and `learning.db` files. No
-  credentials or auth files were found. Decide whether that is acceptable **before pushing**.
+- INT8 embeddings are a manual install step.
 
-## 10. Rollback
+## 12. Rollback
 
 ```bash
 git reset --hard backup/main-local-pre-team-a    # local main as it was
@@ -160,8 +231,8 @@ git reset --hard backup/main-origin-pre-team-a   # origin/main as it was
 
 To turn the architecture off for one profile, remove the optimized keys from its `config.yaml` and `memd.json`.
 
-## 11. Working tree
+## 13. Working tree
 
 The original checkout stays on `memd/decoupled-storage`. Its uncommitted change to
 `website/docs/user-guide/features/skills.md` and its untracked `bench/` directory were not touched. Nothing was
-pushed.
+pushed. An empty untracked file named `2` appeared there during release checks; its origin is unknown and it was left in place.
