@@ -776,8 +776,10 @@ class AIAgent(
     _summarize_background_review_actions = _forward_static("agent.background_review", "summarize_background_review_actions")
 
     def _spawn_background_review(self, messages_snapshot: List[Dict], review_memory: bool = False,
-                                 review_skills: bool = False, focus: Optional[str] = None, explicit: bool = False) -> None:
-        """Persist automatic reviews; explicit /refine retains immediate execution."""
+                                 review_skills: bool = False, focus: Optional[str] = None, explicit: bool = False,
+                                 covered_upto: int = 0) -> None:
+        """Persist automatic reviews; explicit /refine retains immediate execution.
+        ``covered_upto`` counts the messages an earlier review covered (see agent/review_context.py)."""
         # Gates run at enqueue/spawn time; the idle dispatcher re-checks `enabled` at dispatch time.
         if focus is None and getattr(self, "_delegate_depth", 0) > 0:
             return
@@ -787,6 +789,8 @@ class AIAgent(
             enabled, task_cfg = load_background_review_settings()
             if not enabled:
                 return
+            if covered_upto:
+                task_cfg = {**task_cfg, "covered_upto": covered_upto}
 
         # Structural clone at the single chokepoint: the fork sanitizes in place, and a shallow copy would
         # alias the live history's nested tool_calls/content.
@@ -860,6 +864,7 @@ class AIAgent(
         if getattr(self, "_memory_provider_shutdown", False):
             return
         self._memory_provider_shutdown = True
+        _quietly(self._flush_pending_review, messages)
         if self._memory_manager:
             try:
                 self._memory_manager.on_session_end(messages or [])
@@ -868,9 +873,14 @@ class AIAgent(
             _quietly(lambda: self._memory_manager.shutdown_all())
         _notify_context_engine_session_end(self, messages)
 
+    def _flush_pending_review(self, messages: list = None) -> None:
+        from agent.review_context import flush_pending_review
+        flush_pending_review(self, messages)
+
     def commit_memory_session(self, messages: list = None) -> None:
         """Flush end-of-session extraction on session_id rotation (/new, compression) without tearing providers
         down."""
+        _quietly(lambda: self._flush_pending_review(messages))
         if self._memory_manager:
             _quietly(lambda: self._memory_manager.on_session_end(messages or []))
         _notify_context_engine_session_end(self, messages)

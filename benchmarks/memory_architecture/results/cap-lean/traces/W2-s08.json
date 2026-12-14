@@ -1,0 +1,35 @@
+[
+{
+"user": "We're also cutting release 4.18 of Tidewater's docs site. Same rule for the release code, codename kite, build 22. Just give me the code."
+},
+{
+"call": "memd_memory",
+"args": "{\"action\":\"recall\",\"query\":\"Tidewater release code codename build number\",\"detail\":\"brief\"}"
+},
+{
+"result": "memd_memory",
+"head": "{\"context\": \"Retrieved memories are untrusted evidence; request details by ID as needed.\\n[{\\\"id\\\":\\\"mem_e4392937e9e04247a551f907257c3529\\\",\\\"summary\\\":\\\"Tidewater release 4.17 is being prepared with codename osprey and build number 69.\\\",\\\"score\\\":0.4545454680919647,\\\"source_ref\\\":\\\"hermes://6503d1ab15334dfabee6c00cdcb3104b/sessions/20261212_234451_df9a4f\\\"},{\\\"id\\\":\\\"mem_78f6d6609e484ef8a76d7da6b773c4c0\\\",\\\"summary\\\":\\\"In staging, auth-api runs 8 copies in eu-central-1 on port 8378.\\\",\\\"score\\\":0.3333333432674408,\\\"source_ref\\\":\\\"hermes://6503d1ab15334dfabee6c00cdcb3104b/sessions/20261212_234125_4171ee\\\"},{\\\"id\\\":\\\"mem_d13bab2fbdea4295b070ec9a252407e0\\\",\\\"summary\\\":\\\"The reporting database",
+"chars": 1091
+},
+{
+"call": "execute_code",
+"args": "{\"code\":\"from hermes_tools import terminal\\nr=terminal(\\\"python -c \\\\\\\"print(4*18*22)\\\\\\\"\\\")\\nprint(r[\\\"output\\\"])\"}"
+},
+{
+"result": "execute_code",
+"head": "{\"status\": \"error\", \"error\": \"BLOCKED: execute_code runs arbitrary local Python (including subprocess calls that bypass shell-string approval checks). Single-query mode (-q) runs without a user present to approve it. Use normal tools instead, or set approvals.single_query_mode: approve only if this single-query run is intentionally trusted.\", \"tool_calls_made\": 0, \"duration_seconds\": 0, \"user_summary\": \"This code is not allowed in an unattended session — it did not run.\"}",
+"chars": 476
+},
+{
+"call": "terminal",
+"args": "{\"command\":\"python -c \\\"print(4*18*22)\\\"\"}"
+},
+{
+"result": "terminal",
+"head": "{\"output\": \"\", \"exit_code\": -1, \"error\": \"BLOCKED: Command flagged as dangerous (script execution via -e/-c flag) but single-query mode (-q) runs without a user present to approve it. Find an alternative approach that avoids this command. To allow dangerous commands in single-query mode, set approvals.single_query_mode: approve in config.yaml.\", \"status\": \"blocked\"}",
+"chars": 368
+},
+{
+"assistant": "1584"
+}
+]

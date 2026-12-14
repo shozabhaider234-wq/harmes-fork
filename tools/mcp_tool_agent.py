@@ -302,9 +302,16 @@ def _reinject_post_build_tools(agent, tools_list: list, name_set: set) -> set:
             if memory_provider_tools_enabled(
                     enabled, getattr(agent, "disabled_toolsets", None), memory_tool_present="memory" in name_set):
                 for schema in get_mem_schemas():
-                    _add(schema)
+                    if not (schema.get("name") == "memd_memory"
+                            and getattr(agent, "_memd_tool_hidden", False) is True):
+                        _add(schema)
     except Exception:
         logger.debug("Memory-provider tool re-injection skipped", exc_info=True)
+
+    if getattr(agent, "_builtin_memory_hidden", False) is True:
+        from agent.compact_initial_context import shape_memory_tools
+        tools_list[:] = shape_memory_tools(agent, tools_list)
+        name_set.discard("memory")
 
     # The `context_engine` toolset is intentionally empty, so lcm_* tools exist only via this
     # append. Honor the enabled_toolsets gate agent_init uses, or a restricted-toolset platform

@@ -1287,6 +1287,23 @@ def validate_config_structure(config: Optional[Dict[str, Any]] = None) -> List["
                 if not isinstance(prime.get("scope", "global"), str) or not prime.get("scope", "global").strip():
                     _issue(issues, "error", "learning.prime.scope must be a non-empty string",
                            "Set a scope name such as global")
+                trajectory = prime.get("trajectory", {})
+                if not isinstance(trajectory, dict):
+                    _issue(issues, "error", "learning.prime.trajectory must be a mapping",
+                           "Use enabled, triggers, validation and context keys")
+                else:
+                    if not isinstance(trajectory.get("enabled", False), bool):
+                        _issue(issues, "error", "learning.prime.trajectory.enabled must be a boolean", "Set it to true or false")
+                    triggers = trajectory.get("triggers", {})
+                    period = triggers.get("periodic_turns", 10) if isinstance(triggers, dict) else None
+                    if period is None or isinstance(period, bool) or not isinstance(period, int) or period < 0:
+                        _issue(issues, "error", "learning.prime.trajectory.triggers.periodic_turns must be an integer of 0 or more",
+                               "Use 0 to turn periodic review off")
+                    for key in ("max_review_input_tokens", "session_token_budget"):
+                        value = trajectory.get(key, 1)
+                        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                            _issue(issues, "error", f"learning.prime.trajectory.{key} must be a positive integer",
+                                   "Set a token budget of 1 or more")
     _validate_voice(config, issues)
     _validate_timezone(config, issues)
     cp = config.get("custom_providers")

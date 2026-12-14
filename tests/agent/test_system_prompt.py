@@ -397,6 +397,19 @@ class TestExecutionGuidanceInjection:
         assert "Execution discipline" not in self._prompt(
             "deepseek/deepseek-v4-pro", valid_tool_names=())
 
+    def test_orders_to_use_a_tool_only_name_tools_the_session_has(self):
+        """A memory-only session told to use `terminal` for arithmetic searched memory for a calculator."""
+        from agent.prompt_builder import OPENAI_MODEL_EXECUTION_GUIDANCE
+
+        memory_only = self._prompt("openai/gpt-5.5", valid_tool_names=("memory",))
+        assert "Execution discipline" in memory_only
+        for order in ("- Arithmetic", "- Hashes", "- Current time", "- System state", "- File contents",
+                      "- Git history"):
+            assert order not in memory_only
+        code_only = self._prompt("openai/gpt-5.5", valid_tool_names=("execute_code",))
+        assert "- Arithmetic" in code_only and "- Git history" not in code_only
+        assert OPENAI_MODEL_EXECUTION_GUIDANCE in self._prompt("openai/gpt-5.5", valid_tool_names=("terminal",))
+
 
 class TestAsyncDelegationHandoffGuidance:
     """A background child cannot re-enter until the parent yields its current turn (#124072)."""

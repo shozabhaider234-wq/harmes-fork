@@ -17,7 +17,9 @@ import queue
 import threading
 import time
 from agent.i18n import t
+from agent.message_metadata import typed_user_text, user_text_metadata
 from agent.session_activity import format_iteration_progress
+from agent.skill_commands import wrap_auto_loaded_skills
 from agent.turn_failure_copy import FAILED_TURN_DISPLAY_KIND, FAILED_TURN_NOTICE, PARTIAL_FAILED_TURN_NOTICE
 from contextlib import nullcontext, suppress
 from contextvars import copy_context
@@ -574,8 +576,8 @@ class GatewayTurnMixin:
         # was_auto_reset was consumed in _hmwa_open_session; only the reason needs clearing.
         session_entry.auto_reset_reason = None
 
-    def _hmwa_auto_load_skills(self, event, _auto, _quick_key, session_key):
-        """Prepend topic/channel-bound skill payload(s) to ``event.text`` on a new session."""
+    def _hmwa_auto_load_skills(self, _auto, _quick_key, session_key) -> list:
+        """The topic/channel-bound skill payload(s) to put in front of a new session's message."""
         _skill_names = [_auto] if isinstance(_auto, str) else list(_auto)
         try:
             from agent.skill_commands import _load_skill_payload, _build_skill_message
@@ -596,11 +598,11 @@ class GatewayTurnMixin:
                     _combined_parts.append(_part)
                     _loaded_names.append(_sname)
             if _combined_parts:
-                _combined_parts.append(event.text)  # user's original text after the payloads
-                event.text = "\n\n".join(_combined_parts)
                 logger.info("[Gateway] Auto-loaded skill(s) %s for session %s", _loaded_names, session_key)
+            return _combined_parts
         except Exception as e:
             logger.warning("[Gateway] Failed to auto-load skill(s) %s: %s", _skill_names, e)
+            return []
 
     async def _hmwa_acquire_turn_lease(self, _quick_key, run_generation, session_entry, _session_env_tokens):
         """Serialize [load history → run → flush] per resolved SESSION_ID so another routing key on
@@ -1813,8 +1815,11 @@ class GatewayTurnMixin:
         }
         if prepared.persist_user_display_kind:
             _user_entry["display_kind"] = prepared.persist_user_display_kind
+        metadata = dict(prepared.user_text_metadata or {})
         if prepared.persistence_owner:
-            _user_entry["display_metadata"] = {"gateway_input_owner": prepared.persistence_owner}
+            metadata["gateway_input_owner"] = prepared.persistence_owner
+        if metadata:
+            _user_entry["display_metadata"] = metadata
         if getattr(event, "message_id", None):
             _user_entry["message_id"] = str(event.message_id)
         return _user_entry
@@ -2041,6 +2046,7 @@ class GatewayTurnMixin:
         persistence_session_id: Optional[str] = None
         persistence_owner: Optional[str] = None
         title_user_message: Optional[str] = None
+        user_text_metadata: Optional[dict] = None
 
     async def _hmwa_prepare_turn(self, event, source, session_entry, session_key, _quick_key, run_generation):
         """Everything between session resolution and the agent run: session open, task-local env,
@@ -2076,11 +2082,7 @@ class GatewayTurnMixin:
         # Keep human text separate from skills, sender metadata, and other model context.
         # With no text (e.g. voice-only), retain the existing enriched-message title fallback.
         title_user_message = event.text or None
-
-        # Auto-load bound skill(s) only on NEW sessions; ongoing ones carry the content in history.
-        _auto = getattr(event, "auto_skill", None)
-        if _is_new_session and _auto:
-            self._hmwa_auto_load_skills(event, _auto, _quick_key, session_key)
+        typed_text = typed_user_text(event)
 
         await self._hmwa_acquire_turn_lease(_quick_key, run_generation, session_entry, _session_env_tokens)
 
@@ -2118,6 +2120,15 @@ class GatewayTurnMixin:
             self._hmwa_apply_message_timestamp(event, message_text)
         )
 
+        # Auto-load bound skill(s) only on NEW sessions; ongoing ones carry the content in history.
+        # Applied after every other prefix, so the scaffold stays outermost on the wire and stored row.
+        _auto = getattr(event, "auto_skill", None)
+        if _is_new_session and _auto:
+            if payloads := self._hmwa_auto_load_skills(_auto, _quick_key, session_key):
+                message_text = wrap_auto_loaded_skills(payloads, message_text)
+                if persist_user_message is not None:
+                    persist_user_message = wrap_auto_loaded_skills(payloads, persist_user_message)
+
         # Stage the notes (one-shot; consumed in run_sync) AFTER the early-out so an aborted turn
         # cannot leak them into the next turn.
         if turn_sidecar_notes and session_key:
@@ -2137,6 +2148,8 @@ class GatewayTurnMixin:
             history, context_prompt, message_text, persist_user_message, persist_user_timestamp,
             persist_user_display_kind, session_entry.session_id, owner,
             title_user_message=title_user_message,
+            user_text_metadata=user_text_metadata(
+                typed_text, message_text if persist_user_message is None else persist_user_message),
         ), _session_env_tokens
 
     async def _handle_message_with_agent(self, event, source, _quick_key: str, run_generation: int):
@@ -2204,7 +2217,7 @@ class GatewayTurnMixin:
                 persist_user_display_kind=prepared.persist_user_display_kind,
                 reply_expected=event.reply_expected,
                 persist_user_display_metadata={
-                    "gateway_input_owner": prepared.persistence_owner,
+                    "gateway_input_owner": prepared.persistence_owner, **(prepared.user_text_metadata or {}),
                     **reply_expected_metadata(event.reply_expected), **diagnostic_metadata(event)},
                 message_type=event.message_type,
                 scheduled_heartbeat=bool(getattr(event, "_heartbeat_session_id", None)),
@@ -3816,7 +3829,7 @@ class GatewayTurnMixin:
         # topic turns with the same text would collide on one obligation id (queued-final-ledger).
         next_inbound_id = None
         # Queued Discord turns carry the same routing note as first turns; persist the authored text.
-        next_persist_message = None
+        next_persist_message = next_user_text_metadata = None
         next_display_kind = display_kind_for_event(pending_event)
         next_reply_expected = pending_event.reply_expected if pending_event is not None else None
         # See #60671.
@@ -3837,6 +3850,7 @@ class GatewayTurnMixin:
                     "Queued follow-up session-key resolution failed; reusing %s",
                     session_key or "?", exc_info=True,
                 )
+            next_typed_text = typed_user_text(pending_event)
             next_message = await self._prepare_profile_scoped_inbound_message_text(
                 event=pending_event, source=next_source, history=updated_history, session_key=next_session_key,
             )
@@ -3844,6 +3858,7 @@ class GatewayTurnMixin:
                 return result
             from gateway.run_inbound import strip_discord_triggering_note
             next_persist_message = strip_discord_triggering_note(pending_event, next_message)
+            next_user_text_metadata = user_text_metadata(next_typed_text, next_persist_message)
             next_message_id = self._reply_anchor_for_event(pending_event)
             next_inbound_id = str(pending_event.message_id) if getattr(pending_event, "message_id", None) else None
             next_channel_prompt, next_source = self._pinned_channel_inputs(
@@ -3906,6 +3921,7 @@ class GatewayTurnMixin:
                 persist_user_display_kind=next_display_kind,
                 reply_expected=next_reply_expected,
                 persist_user_display_metadata={
+                    **(next_user_text_metadata or {}),
                     **reply_expected_metadata(next_reply_expected), **diagnostic_metadata(pending_event)} or None,
             )
         except asyncio.CancelledError:

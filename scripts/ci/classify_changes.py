@@ -35,6 +35,8 @@ Lanes:
 * ``rust``        — ``cargo test`` for the Tauri bootstrap installer. ``.rs``
   lives under ``apps/``, so without this lane a Rust change matched ``frontend``
   and only the TypeScript matrix ran.
+* ``memd``        — memd's cargo tests plus ``memd/tests`` (outside pytest's
+  ``testpaths``). Those tests import core modules, so product Python re-arms it.
 * ``mcp_catalog`` — bundled MCP catalog / installer review.
 
 Docker is not a lane — it builds on push-to-main and release only,
@@ -254,6 +256,7 @@ def classify(files: list[str]) -> dict[str, bool]:
         ),
         "desktop_updater": any(_is_desktop_updater(f) for f in files),
         "rust": any(_is_rust(f) for f in files),
+        "memd": python_prod or any(f.startswith("memd/") for f in files),
         "mcp_catalog": any(_is_mcp_catalog(f) for f in files),
         "ci_review": any(_is_ci_review(f) for f in files),
         "nix": python_prod or frontend or any(_is_nix(f) for f in files)
@@ -272,6 +275,7 @@ def classify(files: list[str]) -> dict[str, bool]:
         ret["bootstrap"] = True
         ret["desktop_updater"] = True
         ret["rust"] = True
+        ret["memd"] = True
         ret["nix"] = True
         ret["ci_review"] = True
 

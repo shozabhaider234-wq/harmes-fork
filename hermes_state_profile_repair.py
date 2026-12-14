@@ -17,16 +17,37 @@ routing index in memory, and the JSON files outside ``state.db`` are the orchest
 Moving a session between two stores is two single-store transactions — copy into the target, then
 delete from the source — because a crash between them leaves a *duplicate*, which the next run
 settles idempotently (:meth:`import_moved_session` reports ``present``; the delete only proceeds when
-the target holds at least as many messages). The reverse order would lose the row.
+every session-owned source row is represented in the target). The reverse order would lose the row.
 """
 from __future__ import annotations
 
 import logging
+from collections import Counter
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 from hermes_state_common import _id_chunks, _placeholders as _session_ids_placeholders
+from hermes_state_session_graph import count_dependents, delete_dependents, export_dependents, insert_dependents
 
 logger = logging.getLogger(__name__)
+
+# Saved once and never replaced, so a row the target already holds for the session stands.
+_WRITE_ONCE_TABLES = frozenset({"initial_context_snapshots", "initial_context_snapshot_diagnostics"})
+# Not content: ``id`` / ``display_order`` are reassigned by the receiving store, ``display_identity`` is
+# derived from other columns, and ``message_uid`` is minted per store for a row that arrives without one.
+_STORE_ASSIGNED_COLUMNS = {"messages": {"id", "display_order", "display_identity", "message_uid"}}
+
+
+def _unrepresented(table: str, source: List[Dict[str, Any]], target: List[Dict[str, Any]]) -> bool:
+    """Whether some *source* row has no counterpart of its own among the *target* rows."""
+    if table in _WRITE_ONCE_TABLES:
+        return len(target) < len(source)
+    if not source:
+        return False
+    columns = sorted(set(source[0]) - _STORE_ASSIGNED_COLUMNS.get(table, set()))
+
+    def _content(rows):
+        return Counter(tuple(row.get(column) for column in columns) for row in rows)
+    return bool(_content(source) - _content(target))
 
 
 def session_key_profile(session_key: Any) -> Optional[str]:
@@ -49,13 +70,6 @@ def _stored_profile(value: Any) -> Optional[str]:
 
 def _table_columns(conn, table: str) -> List[str]:
     return [row[1] for row in conn.execute(f"PRAGMA table_info('{table}')")]
-
-
-# Columns a moved message must NOT carry over verbatim: ``id`` is reassigned by the target's
-# AUTOINCREMENT and ``display_order`` points at a message id of the SOURCE store — left NULL, the
-# ``messages_display_order_insert`` trigger recomputes it from ``display_identity`` (a content hash,
-# store-independent) or the new id.
-_MESSAGE_MOVE_SKIP = frozenset({"id", "display_order"})
 
 
 class SessionProfileRepairMixin:
@@ -123,10 +137,6 @@ class SessionProfileRepairMixin:
                 out.append({**row, "key_profile": key_profile})
         return out
 
-    def count_messages_all(self, session_id: str) -> int:
-        row = self._read_one("SELECT COUNT(*) FROM messages WHERE session_id = ?", (session_id,))
-        return int(row[0]) if row else 0
-
     # ── in-store fixers ───────────────────────────────────────────────────────
 
     def relabel_sessions_to_key_profile(self, ids: Iterable[str]) -> int:
@@ -179,8 +189,8 @@ class SessionProfileRepairMixin:
 
     def export_session_for_move(self, session_id: str) -> Optional[Dict[str, Any]]:
         """Everything the target store needs to hold *session_id* as its own: the row (every column),
-        the resolved system prompt, EVERY message row (inactive and compacted generations included —
-        a move is not an export) and its usage rows."""
+        the resolved system prompt and every session-owned row (inactive and compacted message
+        generations included — a move is not an export)."""
         def _read(conn):
             session = conn.execute("SELECT * FROM sessions WHERE id = ?", (session_id,)).fetchone()
             if session is None:
@@ -191,17 +201,14 @@ class SessionProfileRepairMixin:
             prompt = _stored(session["system_prompt_hash"]) if session["system_prompt_hash"] else None
             # The tools[] pin is content-addressed the same way; a legacy inline list resolves to None.
             tool_pin = _stored(session["tool_names"]) if session["tool_names"] else None
-            messages = [dict(r) for r in conn.execute(
-                "SELECT * FROM messages WHERE session_id = ? ORDER BY id", (session_id,))]
-            usage = [dict(r) for r in conn.execute(
-                "SELECT * FROM session_model_usage WHERE session_id = ?", (session_id,))]
-            return {"session": dict(session), "system_prompt": prompt, "tool_pin": tool_pin, "messages": messages,
-                    "usage": usage}
+            return {"session": dict(session), "system_prompt": prompt, "tool_pin": tool_pin,
+                    "dependents": export_dependents(conn, [session_id])[session_id]}
         return self._read_retrying_ioerr(_read)
 
     def import_moved_session(self, payload: Dict[str, Any], *, profile_name: str) -> str:
         """Insert a moved session into THIS store as *profile_name*'s. ``present`` when the id already
-        exists (an earlier run copied but did not delete), else ``imported``. The parent link survives
+        exists (an earlier run copied but did not delete) — only tables holding none of its rows are
+        then filled, so nothing is duplicated or replaced — else ``imported``. The parent link survives
         only when the parent is already here — a moved row must never point across stores or at a
         row of another profile. Columns the target schema lacks are dropped, never invented. Titles
         are unique per store only, so a title an unrelated row here already holds gets the moved
@@ -209,9 +216,14 @@ class SessionProfileRepairMixin:
         name, since it is the one this profile's clients resolve by title."""
         session = dict(payload["session"])
         session_id = session["id"]
+        dependents = payload["dependents"]
+        if "telegram_dm_topic_bindings" in dependents:
+            self.apply_telegram_topic_migration()  # lazily created: a binding moves with its session
 
         def _do(conn) -> str:
             if conn.execute("SELECT 1 FROM sessions WHERE id = ?", (session_id,)).fetchone():
+                have = count_dependents(conn, session_id)
+                insert_dependents(conn, session_id, {t: rows for t, rows in dependents.items() if not have.get(t)})
                 return "present"
             session["profile_name"] = profile_name
             parent_id = session.get("parent_session_id")
@@ -225,35 +237,37 @@ class SessionProfileRepairMixin:
             if payload.get("tool_pin") is not None or len(session.get("tool_names") or "") == 64:
                 # A pin hash means nothing in this store: re-store the pin, or drop an unresolvable ref.
                 session["tool_names"] = self._store_system_prompt(conn, payload.get("tool_pin"))
-            self._insert_row(conn, "sessions", session, skip=frozenset())
-            for message in payload.get("messages") or []:
-                self._insert_row(conn, "messages", {**message, "session_id": session_id}, skip=_MESSAGE_MOVE_SKIP)
-            for usage in payload.get("usage") or []:
-                self._insert_row(conn, "session_model_usage", {**usage, "session_id": session_id}, skip=frozenset())
+            columns = [c for c in _table_columns(conn, "sessions") if c in session]
+            conn.execute(
+                f"INSERT INTO sessions ({', '.join(columns)}) VALUES ({', '.join('?' for _ in columns)})",
+                [session[c] for c in columns])
+            insert_dependents(conn, session_id, dependents)
             return "imported"
         return self._execute_write(_do)
 
-    @staticmethod
-    def _insert_row(conn, table: str, values: Dict[str, Any], *, skip: frozenset) -> None:
-        columns = [c for c in _table_columns(conn, table) if c in values and c not in skip]
-        conn.execute(
-            f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({', '.join('?' for _ in columns)})",
-            [values[c] for c in columns])
+    def short_moved_tables(self, payload: Dict[str, Any]) -> List[str]:
+        """Session-owned tables in which some row *payload* carries is not represented here (a table
+        this store lacks counts as empty). The source may be deleted only when there are none. Compares
+        content, not counts: after a crash between copy and delete, both copies may have new turns."""
+        session_id = payload["session"]["id"]
+        have = self._read_retrying_ioerr(lambda conn: export_dependents(conn, [session_id]))[session_id]
+        return sorted(t for t, rows in payload["dependents"].items() if _unrepresented(t, rows, have.get(t, [])))
 
     def delete_moved_session(self, session_id: str) -> bool:
-        """Remove a session this store no longer owns after the target confirmed it. Children left
-        behind are detached (same FK rule as :meth:`delete_session`); topic bindings on the row
-        cascade with it."""
+        """Remove a session this store no longer owns after the target confirmed it, with every row
+        it owns. Child sessions left behind are detached (same FK rule as :meth:`delete_session`)."""
         def _do(conn) -> bool:
             if conn.execute("SELECT 1 FROM sessions WHERE id = ?", (session_id,)).fetchone() is None:
                 return False
             conn.execute("UPDATE sessions SET parent_session_id = NULL WHERE parent_session_id = ?", (session_id,))
-            conn.execute("DELETE FROM messages WHERE session_id = ?", (session_id,))
-            conn.execute("DELETE FROM session_model_usage WHERE session_id = ?", (session_id,))
+            delete_dependents(conn, session_id)
             conn.execute("DELETE FROM sessions WHERE id = ?", (session_id,))
             self._delete_unreferenced_system_prompts(conn)
             return True
-        return bool(self._execute_write(_do))
+        deleted = bool(self._execute_write(_do))
+        if deleted:
+            self._forget_removed_sessions(None, [session_id])
+        return deleted
 
     # ── routing index ─────────────────────────────────────────────────────────
 

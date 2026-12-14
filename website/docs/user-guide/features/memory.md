@@ -19,20 +19,43 @@ Two files make up the agent's memory:
 
 ### Rust-backed compact initial context
 
-With the `hermes-memd` Rust provider, you can replace these full prompt snapshots with one deterministic, lineage-scoped selection:
+With the `hermes-memd` Rust provider, you can replace these full prompt snapshots with one deterministic, lineage-scoped snapshot:
 
 ```yaml
 memory:
   provider: hermes-memd
   compact_initial_context:
     enabled: true
-    token_budget: 800
+    token_budget: 1500    # ceiling for a complete list; a partial list stops at 800
     extract_on_compaction: true
+    single_tool_when_complete: false  # true: a session with a complete list gets one memory tool
+    single_tool: memory               # which one it keeps: memory or memd_memory
 ```
 
-Hermes selects durable records from the Rust memory and user namespaces with the existing retrieval and `ContextBuilder` pipeline. The resulting snapshot is persisted per session id and reused byte-for-byte on resume and ordinary calls. In-place compaction keeps it; a compression that creates a child lineage takes a fresh snapshot. `memd_memory.recall` remains a separate, task-specific path. The budget defaults to 800 tokens; Hermes uses the active tokenizer if one is provided, otherwise its padded rough estimator, so the estimate is approximate. Set `enabled: false` or omit this block to retain the legacy prompt snapshots. This setting does not migrate or delete memory data.
+Hermes lists the eligible records in the Rust memory and user namespaces, one fact per line, user facts first, then by importance and recency. Eligible records are durable ones that are not expired, replaced, or tagged as sensitive (secret, credential, token). When they all fit the budget the snapshot says the list is complete. Otherwise it says how many of the eligible facts it shows and that others may be stored; it only ever includes whole facts. Neither statement covers episodic records, past transcripts, or facts written later. If a namespace is too large for memd to list in one response (around a thousand records, fewer if they are long), Hermes builds a partial snapshot from a few broad searches and gives no total.
 
-At a published compression child boundary, Hermes first finishes its existing conversation summary, then runs a bounded deterministic extraction over explicitly labeled statements in user messages (`Decision:`, `Preference:`, `Constraint:`, `Goal:`, `Correction:`, `Project progress:`, or `Lesson:`). Assistant and tool messages are ignored. Credential-like and unsafe candidates are rejected. Exact duplicates are skipped; related conflicting claims are retained with provenance rather than replacing prior records. Extraction receipts are keyed by the parent lineage so a retry reuses the recorded outcome and does not repeat writes. An incomplete receipt is not automatically retried for that same compaction; existing durable memories remain available and later successful child boundaries can learn new information. This high-precision rule-based extractor does not make an additional model call and may miss useful information that was not explicitly labeled. Set `extract_on_compaction: false` to disable it. If Rust is unavailable or extraction fails, Hermes logs and persists an incomplete receipt, then continues with existing memories and the preserved compaction summary.
+With `single_tool_when_complete: true`, a new session whose list is complete is not given `memd_memory`: it keeps the built-in `memory` tool for saving facts and answers from the list. This removes that tool's text from every request, and the lookups with it. It also means the session cannot use memd to search episodic records, replaced facts, past transcripts or sources. A session with a partial list keeps both tools. The choice is saved with the snapshot, so resuming a session does not change its tools. With `single_tool: memd_memory` the session instead keeps `memd_memory`, which then also has `replace` and `remove` actions (subject to the same write approval as the `memory` tool) and can still search events, past conversations and sources. The built-in memory guidance and the periodic background memory review depend on the `memory` tool, so such a session has neither. Later writes are still delivered, with room for about 1,500 tokens per message, and any left over follow with the next one.
+
+The snapshot is frozen when created, persisted per session id, and reused byte-for-byte on resume and ordinary calls, even while memd is down. In-place compaction keeps it; a compression that creates a new session id can take a fresh one. `memd_memory.recall` remains a separate, task-specific path.
+
+A frozen snapshot cannot show a later correction, so facts written to memd after it was created are added to your next message, once each, up to about 200 tokens (newest first; the block says how many were left out). They are saved with that message and replayed unchanged, so the cached prompt prefix is not rewritten, and nothing is added when memory has not changed. After a compression they are added again. A deleted record is not announced, and resuming a session in a new process can repeat earlier updates once. Subagents do not receive them.
+
+The budget is a ceiling and defaults to 1,500 tokens, enough to list a store filled to the default memory character limits. Only a complete list may use more than 800 tokens: when the facts do not all fit, the partial list stops at 800, because longer partial lists cost more on every request without reducing memory lookups in testing. If you set a lower value or raise the character limits, the snapshot may be partial. Hermes uses the active tokenizer if one is provided, otherwise its padded rough estimator, so the count is approximate. Set `enabled: false` or omit this block to retain the legacy prompt snapshots. This setting does not migrate or delete memory data.
+
+If no valid snapshot can be used or created (memd outage, load error, missing or invalid `memd.json`, or an invalid saved row), the conversation continues. Hermes warns you once per cause, logs the details, and shows the model this notice instead of any memory block (the two recall sentences are omitted when `memd_memory` is not available):
+
+```text
+COMPACT MEMORY SNAPSHOT: unavailable.
+This does not mean a fact was never recorded. If you need historical information that is not in this conversation, use `memd_memory.recall`. If recall fails, say that memory is unavailable. Do not guess.
+```
+
+Failures are never saved as snapshots and a saved entry is never replaced. A missing snapshot is created at the next prompt rebuild that happens anyway, such as a model switch or compression; Hermes does not rebuild just to add it, so a running conversation keeps its prompt after memd recovers. If reloading memd memory before a rebuild fails, the memory this profile last loaded is kept.
+
+At every compression commit, in place (the default) or with a child lineage, Hermes first finishes its conversation summary. Then it runs a deterministic extraction over explicitly labelled lines in text you typed (`Decision:`, `Preference:`, `Constraint:`, `Goal:`, `Correction:`, `Project progress:`, `Lesson:`). This includes `/steer` messages and the instruction after a skill command. Compaction summaries, skill bodies, assistant and tool messages, and internal notices are ignored. Newest statements are considered first. Credential-like and unsafe candidates are rejected, and exact duplicates of stored memories are skipped. Conflicting claims are kept with provenance. This high-precision rule-based extractor does not make an additional model call and may miss useful information that was not explicitly labelled.
+
+Learned memories are stored through the native memory limits (`memory.memory_char_limit` / `memory.user_char_limit`). A candidate that does not fit, or whose store is disabled, is skipped and counted in the extraction record. They are available at once through `memd_memory.recall` and in the compact snapshot of the next new session or child lineage. An in-place compaction keeps the current session's snapshot bytes unchanged.
+
+Each compaction has its own extraction record. If the same compaction is retried, a complete record is reused and an incomplete one is run again, and exact duplicates are never written twice. **Known gap:** if a committed compaction's extraction could not finish, for example because the memory daemon was down, it is not retried later and its statements are not learned. They remain in the compaction summary and in the searchable session history. Extraction never blocks compression. Set `extract_on_compaction: false` to turn it off.
 
 The setting takes effect when Hermes builds a prompt for a new session. A session with an already-persisted prompt resumes those exact prompt bytes; existing lineages are not rewritten just because configuration changed.
 
@@ -309,6 +332,44 @@ guidance for a narrower profile-only block. The tool schema advertises only the
 `user` target, and direct or staged writes to disabled `MEMORY.md` are rejected.
 The inverse configuration advertises only `memory` and rejects `USER.md` writes.
 
+## Optimized setup with hermes-memd
+
+The `hermes-memd` provider (this fork, `memd/`) stores memory in a local Rust daemon. `memd/optimized/config.yaml`
+and `memd/optimized/memd.json` hold the settings that were validated together:
+
+```yaml
+memory:
+  provider: hermes-memd
+  save_mode: background        # only the background review writes
+  selective_review: true       # review only when there is something unsaved, and once at session end
+  nudge_interval: 5
+  review_reconcile: llm        # one model call decides insert / update / enrich / skip / conflict
+  review_stop: single          # applies when review_reconcile is heuristic
+  compact_initial_context:
+    enabled: true              # frozen startup list of durable facts instead of the memory blocks
+    single_tool_when_complete: true
+    single_tool: memd_memory   # one memory tool, when the list holds every fact
+```
+
+`memd.json` adds `"task_prefetch": true`, which attaches memories matching a message to that message.
+
+| Setting | Roll back to |
+|---|---|
+| `review_reconcile: llm` | `heuristic` (the session then keeps both the `memory` and `memd_memory` tools) |
+| `save_mode: background`, `selective_review: true`, `nudge_interval: 5` | `model`, `false`, `10` (original review behaviour) |
+| `compact_initial_context.enabled: true` | `false` (memory blocks in the system prompt, as in original Hermes) |
+| `memory.provider: hermes-memd` | `''` (original file memory; records stay in the daemon's database) |
+
+How this differs from original Hermes:
+
+- The model is told not to save during ordinary turns; a review saves afterwards. It is an instruction, not a block:
+  the model sometimes saves anyway.
+- An unattended review **applies** corrections (the earlier text is kept in the record's history). Original Hermes
+  stages an unattended `replace` for approval. Set `write_approval: true` to have every write wait for you.
+- Past events are not in the system prompt; they are found by prefetch or `memd_memory` recall.
+- `single_tool: memd_memory` without `review_reconcile: llm` or background saving drops the `memory` tool that the
+  periodic review needs, so no periodic review runs.
+
 ## Controlling memory writes (`write_approval`)
 
 By default the agent saves memory freely — including from the background
@@ -406,6 +467,46 @@ A review using the same model as the parent **always inherits the parent's reaso
 Reasoning settings, the system prompt, the full conversation snapshot, and tool definitions stay byte-identical to the parent at fork birth so the review can reuse its prompt-cache prefix. Changing only the review's thinking level would break that parity. There is no independent-effort switch for same-model reviews.
 
 To reduce review work without changing the main conversation's effort, adjust `memory.nudge_interval` / `skills.creation_nudge_interval`, disable automatic reviews as described below, or route reviews to a different model. A different-model route uses a digest and does not share the parent's warm prefix; on that route `auxiliary.background_review.reasoning_effort` IS honored (unset = the routed provider's default). A one-time warning is printed when the key is set but the review stays on the main model. These frequency and routing controls do not decouple same-model reasoning.
+
+### Selective review (`memory.selective_review`)
+
+By default the review counter restarts whenever the model itself saves a memory, so a model that saves often
+never triggers a review. With `memory.selective_review: true` the counter counts user turns since the last
+check whether or not the model saved, and when it is due the review runs only if the messages since the last
+check hold a declarative statement about the user, their team or their project (not a question or an
+instruction) in a turn where the model made no memory call. Otherwise the review is skipped and costs nothing.
+Default `false`.
+
+### When a review stops (`memory.review_stop`)
+
+Applies to selective, memory-only automatic reviews; skill reviews and `/refine` are unaffected.
+
+- `reply` (default): the review keeps going until the model replies without a tool call.
+- `batch`: it also stops after an applied batch of two or more writes, which saves the closing reply.
+- `single`: it gets one reply, is asked to put every write in it, and stops whatever that reply does. A write that
+  fails in that reply is not retried, except when the memory daemon could not be reached.
+
+### How a review reconciles with stored memory (`memory.review_reconcile`)
+
+Needs the `hermes-memd` provider and `selective_review: true`.
+
+- `heuristic` (default): the review writes entries and the store decides from word overlap and embedding distance
+  whether each one repeats, corrects or conflicts with a stored entry.
+- `llm`: the review is shown the user messages not yet processed and the stored memories retrieved for them, and
+  answers once with a list of operations: insert, update, enrich, skip or conflict. `review_stop` is ignored.
+
+With `llm`:
+
+- The review cannot remove a memory. An update or enrichment replaces the text of one memory it was shown, only if
+  that memory has not changed in the meantime, and the earlier text stays in the record's history.
+- This applies updates without asking, unlike a tool-calling review, whose `replace` is staged for approval. With
+  `memory.write_approval: true` every operation is staged (`/memory pending`) and nothing is written.
+- A contradiction the conversation does not settle is stored as a second entry starting `Unconfirmed:`.
+- A write that does not fit within the memory limit is kept as a pending proposal.
+- Messages count as processed only after their operations are persisted. An unusable reply repeats the review,
+  within `auxiliary.background_review.max_retries`; the messages are also picked up by the next review.
+
+The model's judgement of what is the same fact can be wrong; only the structure of its answer is checked.
 
 ### Disabling automatic reviews (`enabled`)
 

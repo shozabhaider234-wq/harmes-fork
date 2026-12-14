@@ -273,7 +273,8 @@ def main():
     if not (home / "auth.json").is_file():
         print("No Hermes-owned Codex login in the isolated profile. Run `hermes -p harmes-harness auth add openai-codex`; expected confirmation: `Login successful!`.")
         return 2
-    endpoint = args.endpoint or json.loads((home / "memd.json").read_text(encoding="utf-8-sig"))["endpoint"]
+    from memd.clients.python.hermes_bridge import MemdMemoryProvider
+    endpoint = args.endpoint or MemdMemoryProvider()._config(home)["endpoint"]
     config = {"endpoint": endpoint, "namespace": f"parent-child-e2e-{run_id}", "token_budget": 1000}
     evidence.write_text(json.dumps({"event": "test_started", "marker": marker, "query": query}) + "\n", encoding="utf-8")
     cleanup_ok = False

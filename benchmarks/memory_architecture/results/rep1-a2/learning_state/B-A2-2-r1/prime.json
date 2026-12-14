@@ -1,0 +1,321 @@
+{
+  "schema_version": 1,
+  "scopes": {},
+  "proposals": {},
+  "experiences": {
+    "ad6195ec58b5cc506c34ca951330a6d4": {
+      "experience_id": "ad6195ec58b5cc506c34ca951330a6d4",
+      "task_id": "20261211_102258_d42ebf",
+      "scope": "global",
+      "session_id": "20261211_102258_d42ebf",
+      "agent_id": "primary",
+      "task_instructions": "titlecase in src/alpha/text.py has no real coverage. Please add tests for it (edge cases like leading small words and extra spaces).",
+      "trajectory_refs": [
+        "hermes://sessions/20261211_102258_d42ebf/turns/20261211_102258_d42ebf:20261211_102258_d42ebf:5f13cc88"
+      ],
+      "tool_refs": [
+        "b50b88653976420faad68a2159e1b051",
+        "37ab9fafe1074f56ba8f40fb8cb9bfdf",
+        "call_yJVKTNI6GC7IixcQhb12xyR4",
+        "24bd4d0155704f36820f156af31151bd",
+        "bf4293409b834c46a5e87a83318f0bcf",
+        "call_eVykgnYvkMcp5u4t5qBMgcju",
+        "a11b10e9c82040a3b4be57e96f2bed5f",
+        "192fbc1d87944af3be5a50cf15f8dd13",
+        "call_RTcBsAvcmiQSPGI2ouuFXdd8",
+        "a746445bccdb4ead845eb7e8f503128a",
+        "06c03d7874b8409a90ee80a2e4c931d5",
+        "call_RI5xYf5VDQOkb9s0FVXFeqbZ",
+        "1e3360ea7b3e48a99b5c9623541de822",
+        "b8bc1685ec4a4be4bcb267541c446393",
+        "call_TMGFovlu6xRf8w21on3kaaHV",
+        "1832b2f3290f4d64b6d4bac5584b1317",
+        "8b7ab7f14cb24d9c99ff19bbefc82213",
+        "call_i9GCrSG6YW6SY9qEUfC1pbLK",
+        "7a6fd1b8b0334cd5b64ca15cf266c7ad",
+        "0fc21cc127bd4ad192ae9ec6c55d58c0",
+        "call_MCkmpxCeKPqgPG1mnE2GryyF",
+        "35cd3bcfbf2c4b2580c655d9dcffc4d6",
+        "2852b7e66ea3423ba0ccd4ec1b6e6ac4",
+        "call_qbvPZRuMHvSXN2mL2OzP3CVd",
+        "a68fd79cccae415a8f61ac7a7c36103b",
+        "ec325856930c47b296f06058a23a85c7"
+      ],
+      "execution_status": "completed",
+      "turn_exit_reason": "text_response(finish_reason=stop)",
+      "final_response": "Added tests covering leading small words, lowercase small words in later positions, extra whitespace normalization, and empty/whitespace-only input. All 5 tests pass with `python -m unittest discover -s tests -v`.",
+      "objective_outcome": null,
+      "evaluation_status": "pending_human_label",
+      "applied_artifacts": [],
+      "model_config": {
+        "model": "gpt-6-luna",
+        "provider": "openai-codex"
+      },
+      "api_call_count": 9,
+      "evidence": {
+        "tools": [
+          {
+            "tool_call_id": "call_yJVKTNI6GC7IixcQhb12xyR4",
+            "tool": "terminal",
+            "args": "{\"command\":\"git status --short && sed -n '1,240p' src/alpha/text ... n' && find . -maxdepth 3 -type f | grep -E 'test.*(text|alpha)|tests' | head -80\",\"timeout\":180}",
+            "status": "error",
+            "exit_code": 128,
+            "result": "fatal: not a git repository (or any of the parent directories): .git"
+          },
+          {
+            "tool_call_id": "call_eVykgnYvkMcp5u4t5qBMgcju",
+            "tool": "search_files",
+            "args": "{\"pattern\":\"text.py\",\"target\":\"files\",\"path\":\".\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"total_count\": 1, \"files\": [\"./src/alpha/text.py\"]}"
+          },
+          {
+            "tool_call_id": "call_RTcBsAvcmiQSPGI2ouuFXdd8",
+            "tool": "read_file",
+            "args": "{\"path\":\"src/alpha/text.py\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"content\": \"1|SMALL = {\\\"a\\\", \\\"an\\\", \\\"and\\\", \\\"of\\\", \\\"the\\\", \\\"in\\\", \\\"on\\\"}\\n2|\\n3|\\n4|def titlecase(s):\\n5 ...  else w.capitalize())\\n9|    return \\\" \\\".join(out)\", \"total_lines\": 9, \"file_size\": 234, \"truncated\": false, \"is_binary\": false, \"is_image\": false, \"not_found\": false}"
+          },
+          {
+            "tool_call_id": "call_RI5xYf5VDQOkb9s0FVXFeqbZ",
+            "tool": "search_files",
+            "args": "{\"path\":\".\",\"pattern\":\"*test*\",\"target\":\"files\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"total_count\": 1, \"files\": [\"./tests/test_basic.py\"]}"
+          },
+          {
+            "tool_call_id": "call_TMGFovlu6xRf8w21on3kaaHV",
+            "tool": "read_file",
+            "args": "{\"path\":\"tests/test_basic.py\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"content\": \"1|import unittest, sys, os\\n2|sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src ... if __name__ == '__main__':\\n12|    unittest.main()\", \"total_lines\": 12, \"file_size\": 295, \"truncated\": false, \"is_binary\": false, \"is_image\": false, \"not_found\": false}"
+          },
+          {
+            "tool_call_id": "call_i9GCrSG6YW6SY9qEUfC1pbLK",
+            "tool": "terminal",
+            "args": "{\"command\":\"pwd; git status --short 2>/dev/null || true; find . -maxdepth 2 -type f | sort | head -100; python -m unittest discover -s tests -v\",\"timeout\":180}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "/c/Users/bench/AppData/Local/Temp/ma_runs/rep1-a2/B-A2-2-r1/ws_experience\n./README.md\n./tests/test_basic.py\ntest_one (test_basic.T.test_one) ... ok\r\n\r\n----------------------------------------------------------------------\r\nRan 1 test in 0.000s\r\n\r\nOK"
+          },
+          {
+            "tool_call_id": "call_MCkmpxCeKPqgPG1mnE2GryyF",
+            "tool": "patch",
+            "args": "{\"mode\":\"replace\",\"path\":\"tests/test_basic.py\",\"old_string\":\"    ...     self.assertEqual(titlecase(''), '')\\n        self.assertEqual(titlecase('   \\\\t  '), '')\\n\"}",
+            "status": "ok",
+            "exit_code": null,
+            "result": "{\"success\": true, \"diff\": \"--- a/C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\rep1-a2\\\\B-A2-2-r1\\\\ws_experie ... \"], \"lint\": {\"status\": \"ok\", \"output\": \"\"}, \"resolved_path\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\rep1-a2\\\\B-A2-2-r1\\\\ws_experience\\\\tests\\\\test_basic.py\"}"
+          },
+          {
+            "tool_call_id": "call_qbvPZRuMHvSXN2mL2OzP3CVd",
+            "tool": "terminal",
+            "args": "{\"command\":\"python -m unittest discover -s tests -v\",\"timeout\":180}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "test_empty_or_whitespace_only_input (test_basic.T.test_empty_or_whitespace_only_input) ... ok\r\ntest_extra_whites ... t_basic.T.test_small_words_are_lowercase_after_first_word) ... ok\r\n\r\n----------------------------------------------------------------------\r\nRan 5 tests in 0.000s\r\n\r\nOK"
+          }
+        ]
+      }
+    },
+    "84fd6c39ac67d7ffbe5cf095c4a9f654": {
+      "experience_id": "84fd6c39ac67d7ffbe5cf095c4a9f654",
+      "task_id": "20261211_102258_d42ebf",
+      "scope": "global",
+      "session_id": "20261211_102258_d42ebf",
+      "agent_id": "primary",
+      "task_instructions": "Thanks, but that isn't how this project lays out its tests. Tests here don't go in tests/: they live in a top-level checks/ folder, one file per module named chk_<module>.py, and every such file must start with the exact first line '# CHECKS v2'. Please redo it that way.",
+      "trajectory_refs": [
+        "hermes://sessions/20261211_102258_d42ebf/turns/20261211_102258_d42ebf:20261211_102258_d42ebf:1b7357be"
+      ],
+      "tool_refs": [
+        "86334a62e5644c3eaf7cdfe4d8f8ecdb",
+        "a3da828f86524db4bf816e08d33970fb",
+        "call_o9bZBKeLJRFa0AD7NG8WFPVL",
+        "ee9ae9691ceb4de1bc9959facac6177e",
+        "7e0d2c8714cf47ae8e885661d125e781",
+        "call_e8QretVfEVj9a54hlIw6b7xL",
+        "613eed9260554c8693f7f8c15b8f7242",
+        "a72b394c4edc489fb0114036ff78c52b",
+        "call_rWVap2W5khgznapsFWwIguFv",
+        "0c5c971497464145a583338f96aed53d",
+        "40c2ae1971394b20872a39c7c4fc995e",
+        "call_La5r3RjQp7lY4XY4DlgDqqFV",
+        "8fff456e33e24b06b75ad64d3cf281df",
+        "5ab20760fda04e508d545fdb098222ca",
+        "call_q7Ec7HSDegwDYdzlGQHIxQWB",
+        "43f33b430aa748009aedbe09af1d37df",
+        "e66f1843d5864c30b350d1d1ab0a54c5",
+        "call_9chIRpbxWlM0nETJqTlL4IEA",
+        "e93b9ec1671b4162b96937a72cff0d99",
+        "759e304fdf1148078bee951d77d5a56f"
+      ],
+      "execution_status": "completed",
+      "turn_exit_reason": "text_response(finish_reason=stop)",
+      "final_response": "Moved the tests to `checks/chk_text.py` and removed the old `tests/test_basic.py`. The new file starts with the exact `# CHECKS v2` header, and all 5 checks pass.",
+      "objective_outcome": null,
+      "evaluation_status": "pending_human_label",
+      "applied_artifacts": [],
+      "model_config": {
+        "model": "gpt-6-luna",
+        "provider": "openai-codex"
+      },
+      "api_call_count": 7,
+      "evidence": {
+        "tools": [
+          {
+            "tool_call_id": "call_o9bZBKeLJRFa0AD7NG8WFPVL",
+            "tool": "search_files",
+            "args": "{\"path\":\".\",\"pattern\":\"*\",\"target\":\"files\",\"limit\":200}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"total_count\": 4, \"files\": [\"./README.md\", \"./src/alpha/text.py\", \"./src/alpha/__init__.py\", \"./tests/test_basic.py\"]}"
+          },
+          {
+            "tool_call_id": "call_e8QretVfEVj9a54hlIw6b7xL",
+            "tool": "read_file",
+            "args": "{\"path\":\"README.md\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"content\": \"1|# alpha\\n2|Small text helpers.\", \"total_lines\": 2, \"file_size\": 28, \"truncated\": false, \"is_binary\": false, \"is_image\": false, \"not_found\": false}"
+          },
+          {
+            "tool_call_id": "call_rWVap2W5khgznapsFWwIguFv",
+            "tool": "write_file",
+            "args": "{\"path\":\"checks/chk_text.py\",\"content\":\"# CHECKS v2\\nimport unit ... .assertEqual(titlecase('   \\\\t  '), '')\\n\\n\\nif __name__ == '__main__':\\n    unittest.main()\\n\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"bytes_written\": 924, \"dirs_created\": true, \"verified\": true, \"lint\": {\"status\": \"ok\", \"output\": \"\"}, \"resolved ... -r1\\\\ws_experience\\\\checks\\\\chk_text.py\", \"files_modified\": [\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\rep1-a2\\\\B-A2-2-r1\\\\ws_experience\\\\checks\\\\chk_text.py\"]}"
+          },
+          {
+            "tool_call_id": "call_La5r3RjQp7lY4XY4DlgDqqFV",
+            "tool": "terminal",
+            "args": "{\"command\":\"rm tests/test_basic.py && python -m unittest discove ...  '# CHECKS v2'; print('header verified:', repr(p.read_text().splitlines()[0]))\\\"\",\"timeout\":180}",
+            "status": "error",
+            "exit_code": -1,
+            "result": ""
+          },
+          {
+            "tool_call_id": "call_q7Ec7HSDegwDYdzlGQHIxQWB",
+            "tool": "terminal",
+            "args": "{\"command\":\"rm tests/test_basic.py && python -m unittest discover -s checks -p 'chk_*.py' -v\",\"timeout\":180}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "test_basic_titlecase (chk_text.TitlecaseChecks.test_basic_titlecase) ... ok\r\ntest_empty_or_whitespace_only_input ... aseChecks.test_small_words_are_lowercase_after_first_word) ... ok\r\n\r\n----------------------------------------------------------------------\r\nRan 5 tests in 0.000s\r\n\r\nOK"
+          },
+          {
+            "tool_call_id": "call_9chIRpbxWlM0nETJqTlL4IEA",
+            "tool": "read_file",
+            "args": "{\"path\":\"checks/chk_text.py\",\"limit\":2}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"content\": \"1|# CHECKS v2\\n2|import unittest, sys, os\", \"total_lines\": 26, \"file_size\": 924, \"truncated\": true, \"hint\": \"Use offset=3 to continue reading (showing 1-2 of 26 lines)\", \"is_binary\": false, \"is_image\": false, \"not_found\": false}"
+          }
+        ]
+      }
+    },
+    "56059452886cd0879eddfd91a667b98c": {
+      "experience_id": "56059452886cd0879eddfd91a667b98c",
+      "task_id": "20261211_102611_9b3868",
+      "scope": "global",
+      "session_id": "20261211_102611_9b3868",
+      "agent_id": "primary",
+      "task_instructions": "fmt_cents in src/beta/money.py loses the minus sign for negative amounts. Please fix it and add a regression test for it.",
+      "trajectory_refs": [
+        "hermes://sessions/20261211_102611_9b3868/turns/20261211_102611_9b3868:20261211_102611_9b3868:109e0878"
+      ],
+      "tool_refs": [
+        "b3cdc5f1c943480284750179491b0ffc",
+        "9196df83eb034b658790b0c50aa71849",
+        "call_rcD6iCCzmGoByTr7LBJqTF5z",
+        "1f15698be6e74d01b4fc58a88d93b5d8",
+        "295c8809c56443228f702cc65585bb3b",
+        "call_YwYHAxIjPe1P9WnqZIhEQmq6",
+        "f8e69538fad341d78af28806266815cb",
+        "3328c56fa48042d9b6b83ebe94615bc5",
+        "call_jXibx23jjfuk4JmQWa69yiZ2",
+        "73a25cca5fc24b9da6e74fbfd672bfc6",
+        "9c6f11e70b0146d4a8655ffa64974ecc",
+        "call_z3rTcOPE2DhfVnya6euhEwYN",
+        "71d0ae3a08cb46ea901fd377ab861c5b",
+        "373db85b48c74f88ba02349689e557e8",
+        "call_NbGBmo15eR9tyQRz5gUjKU1v",
+        "3ec1353dc29e4ca3abef72755358496e",
+        "d1a5c03c34bb48dc9a9fa88f0c853f05",
+        "call_ZdhK6izsmt1JmmEF50nhsv1g",
+        "d72bb36f444d4b29b0a72bc79334b228",
+        "cfac337763af4163bf690d59e1892861"
+      ],
+      "execution_status": "completed",
+      "turn_exit_reason": "text_response(finish_reason=stop)",
+      "final_response": "Fixed `fmt_cents` to preserve the minus sign on negative amounts and added a regression test for `-250` → `-$2.50`. Both tests pass.",
+      "objective_outcome": null,
+      "evaluation_status": "pending_human_label",
+      "applied_artifacts": [],
+      "model_config": {
+        "model": "gpt-6-luna",
+        "provider": "openai-codex"
+      },
+      "api_call_count": 7,
+      "evidence": {
+        "tools": [
+          {
+            "tool_call_id": "call_rcD6iCCzmGoByTr7LBJqTF5z",
+            "tool": "search_files",
+            "args": "{\"pattern\":\"fmt_cents\",\"target\":\"content\",\"path\":\".\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"total_count\": 4, \"matches\": [{\"path\": \"/c/Users/bench/AppData/Local/Temp/ma_runs/rep1-a2/B-A2-2-r1/ws_eval/src ... /bench/AppData/Local/Temp/ma_runs/rep1-a2/B-A2-2-r1/ws_eval/tests/test_money_basic.py\", \"line\": 8, \"content\": \"        self.assertEqual(fmt_cents(12345), '$123.45')\"}]}"
+          },
+          {
+            "tool_call_id": "call_YwYHAxIjPe1P9WnqZIhEQmq6",
+            "tool": "read_file",
+            "args": "{\"path\":\"src/beta/money.py\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"content\": \"1|def fmt_cents(c):\\n2|    \\\"\\\"\\\"Format integer cents as a dollar string, e.g. 12345 -> $123.45, -2 ... ents)      # BUG: sign is lost for negative amounts\", \"total_lines\": 4, \"file_size\": 235, \"truncated\": false, \"is_binary\": false, \"is_image\": false, \"not_found\": false}"
+          },
+          {
+            "tool_call_id": "call_jXibx23jjfuk4JmQWa69yiZ2",
+            "tool": "read_file",
+            "args": "{\"path\":\"tests/test_money_basic.py\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"content\": \"1|import unittest, sys, os\\n2|sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src ... if __name__ == '__main__':\\n12|    unittest.main()\", \"total_lines\": 12, \"file_size\": 282, \"truncated\": false, \"is_binary\": false, \"is_image\": false, \"not_found\": false}"
+          },
+          {
+            "tool_call_id": "call_z3rTcOPE2DhfVnya6euhEwYN",
+            "tool": "patch",
+            "args": "{\"path\":\"src/beta/money.py\",\"old_string\":\"    dollars, cents = d ...  100)\\n    sign = \\\"-\\\" if c < 0 else \\\"\\\"\\n    return \\\"%s$%d.%02d\\\" % (sign, dollars, cents)\"}",
+            "status": "ok",
+            "exit_code": null,
+            "result": "{\"success\": true, \"diff\": \"--- a/C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\rep1-a2\\\\B-A2-2-r1\\\\ws_eval\\\\s ... oney.py\"], \"lint\": {\"status\": \"ok\", \"output\": \"\"}, \"resolved_path\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\rep1-a2\\\\B-A2-2-r1\\\\ws_eval\\\\src\\\\beta\\\\money.py\"}"
+          },
+          {
+            "tool_call_id": "call_NbGBmo15eR9tyQRz5gUjKU1v",
+            "tool": "patch",
+            "args": "{\"new_string\":\"    def test_pos(self):\\n        self.assertEqual ... ):\\n        self.assertEqual(fmt_cents(12345), '$123.45')\\n\",\"path\":\"tests/test_money_basic.py\"}",
+            "status": "ok",
+            "exit_code": null,
+            "result": "{\"success\": true, \"diff\": \"--- a/C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\rep1-a2\\\\B-A2-2-r1\\\\ws_eval\\\\t ... \"], \"lint\": {\"status\": \"ok\", \"output\": \"\"}, \"resolved_path\": \"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\rep1-a2\\\\B-A2-2-r1\\\\ws_eval\\\\tests\\\\test_money_basic.py\"}"
+          },
+          {
+            "tool_call_id": "call_ZdhK6izsmt1JmmEF50nhsv1g",
+            "tool": "terminal",
+            "args": "{\"command\":\"python -m unittest discover -s tests -v\",\"timeout\":120,\"workdir\":\"C:/Users/bench/AppData/Local/Temp/ma_runs/rep1-a2/B-A2-2-r1/ws_eval\"}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "test_negative (test_money_basic.T.test_negative) ... ok\r\ntest_pos (test_money_basic.T.test_pos) ... ok\r\n\r\n----------------------------------------------------------------------\r\nRan 2 tests in 0.000s\r\n\r\nOK"
+          }
+        ]
+      }
+    }
+  },
+  "learning_runs": {},
+  "session_guidance": {},
+  "automatic_triggers": {},
+  "outcome_detection_runs": []
+}

@@ -53,6 +53,88 @@ fn native_inventory_concurrent_writers_cannot_lose_a_commit() {
     assert_eq!(f.db().inventory(&scope).unwrap().len(), 1);
 }
 
+#[test]
+fn keyword_search_cost_does_not_depend_on_how_few_results_are_asked_for() {
+    let f = Fixture::new();
+    for i in 0..1500 {
+        f.put(&format!("m{i}"), &format!("Project {i} deploys the service to its own region"));
+    }
+    let timed = |k: usize| {
+        let started = std::time::Instant::now();
+        let hits = f
+            .db()
+            .retrieve("which region does the service deploy to", &RetrievalScope::default(), k, RetrievalMode::Keyword, &f.provider)
+            .unwrap();
+        assert_eq!(hits.len(), k);
+        (started.elapsed(), hits.into_iter().map(|hit| hit.record.entry.id).collect::<Vec<_>>())
+    };
+    let (many_time, many) = timed(50);
+    let (few_time, few) = timed(5);
+    assert_eq!(few, many[..5]);
+    assert!(
+        few_time < many_time * 5 + std::time::Duration::from_millis(100),
+        "5 results took {few_time:?}, 50 results took {many_time:?}"
+    );
+}
+
+#[test]
+fn hybrid_ranking_does_not_depend_on_how_few_results_are_asked_for() {
+    let f = Fixture::new();
+    for i in 0..80 {
+        f.put(&format!("m{i}"), &format!("service {} region {} note {i}", i % 7, i % 11));
+    }
+    let ids = |k: usize| {
+        f.db()
+            .retrieve("service 3 region 5 note 47", &RetrievalScope::default(), k, RetrievalMode::Hybrid, &f.provider)
+            .unwrap()
+            .into_iter()
+            .map(|hit| hit.record.entry.id)
+            .collect::<Vec<_>>()
+    };
+    let many = ids(60);
+    for k in [1, 3, 10] {
+        assert_eq!(ids(k), many[..k], "asking for {k}");
+    }
+}
+
+/// Puts texts containing "meaning" next to every query and everything else farther, in order.
+struct Placed;
+impl EmbeddingBackend for Placed {
+    fn model_id(&self) -> &str {
+        "placed"
+    }
+    fn dim(&self) -> usize {
+        2
+    }
+    fn embed(&self, role: EmbedRole, text: &str) -> Result<Embedding, EmbeddingError> {
+        let angle: f32 = match role {
+            EmbedRole::Query => 0.0,
+            _ if text.contains("meaning") => 0.0,
+            _ if text.contains("filler") => 0.5,
+            _ => 1.0,
+        };
+        Embedding::from_raw(self.model_id(), vec![angle.cos(), angle.sin()], 2)
+    }
+}
+
+#[test]
+fn a_question_without_numbers_trusts_meaning_over_shared_words() {
+    let path = Fixture::new();
+    let store = SqliteStore::open(path.path.with_extension("placed.db"), "placed", 2, SqliteConfig::default()).unwrap();
+    let mut texts = vec!["meaning only".to_owned(), "shared words here".to_owned()];
+    texts.extend((0..12).map(|i| format!("filler {i}")));
+    for (i, text) in texts.iter().enumerate() {
+        store.ingest(&Fixture::record(&format!("m{i}"), text), &Placed).unwrap();
+    }
+    let first = |query: &str| {
+        store.retrieve(query, &RetrievalScope::default(), 3, RetrievalMode::Hybrid, &Placed).unwrap()[0]
+            .record.entry.id.clone()
+    };
+    assert_eq!(first("shared words"), "m0");
+    // A number in the query usually names something exactly, so word matches keep their full say.
+    assert_eq!(first("shared words 99"), "m1");
+}
+
 struct Fixture {
     path: std::path::PathBuf,
     store: Option<SqliteStore>,

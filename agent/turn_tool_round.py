@@ -14,6 +14,7 @@ from typing import Any, Dict, Optional, Tuple
 
 from agent.message_metadata import append_message
 from agent.message_sanitization import coalesce_tool_call_id
+from agent.review_context import one_reply_only, writes_finished
 from agent.turn_preflight import compress_after_tool_results
 from agent.turn_tool_validation import validate_tool_calls
 
@@ -65,6 +66,13 @@ def run_tool_round(
             current_turn_user_idx=current_turn_user_idx, result=result,
         )
 
+    def _end_review() -> ToolRoundVerdict:
+        """Close a memory review without asking the model for a closing reply."""
+        nonlocal final_response, _turn_exit_reason
+        _turn_exit_reason, final_response = "review_writes_finished", "Saved."
+        append_message(messages, {"role": "assistant", "content": final_response})
+        return _verdict("break")
+
     if not agent.quiet_mode:
         agent._vprint(f"{agent.log_prefix}🔧 Processing {len(assistant_message.tool_calls)} tool call(s)...")
 
@@ -82,7 +90,8 @@ def run_tool_round(
     if _tvv.action == "return":
         return _verdict("return", _tvv.result)
     if _tvv.action == "continue":
-        return _verdict("continue")
+        # An unusable call would cost a second request.
+        return _end_review() if one_reply_only(agent) else _verdict("continue")
 
     # Post-call guardrails.
     assistant_message.tool_calls = agent._deduplicate_tool_calls(
@@ -179,6 +188,9 @@ def run_tool_round(
                     agent.stream_delta_callback(final_response)
                     agent.stream_delta_callback(None)
         return _verdict("break")
+
+    if writes_finished(agent, assistant_message.tool_calls, messages):
+        return _end_review()
 
     # Reset per-turn retry counters so one truncation can't poison the turn.
     truncated_tool_call_retries = 0

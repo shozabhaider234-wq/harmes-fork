@@ -1,0 +1,35 @@
+[
+{
+"user": "From now on, EU customers get 14 days of retention under the new privacy rule; every other customer stays where it was. No reply needed beyond a quick acknowledgement."
+},
+{
+"call": "memd_memory",
+"args": "{\"action\":\"remember\",\"target\":\"memory\",\"record\":{\"content\":\"Customer data retention under the new privacy rule: EU customers get 14 days; all other customers remain at 45 days.\",\"kind\":\"semantic\",\"tags\":[\"customer-data-retention\",\"privacy-rule\"]}}"
+},
+{
+"result": "memd_memory",
+"head": "{\"error\": \"Memory tool 'memd_memory' failed: Memory at 2,188/2,200 chars. Adding this entry (116 chars) would exceed the limit. Consolidate now: use 'replace' to merge overlapping entries into shorter ones or 'remove' stale or less important entries (see current_entries below), then retry this add — all in this turn.\"}",
+"chars": 320
+},
+{
+"call": "memd_memory",
+"args": "{\"action\":\"replace\",\"old_text\":\"Customer data retention is 45 days for everyone.\",\"record\":{\"content\":\"Customer data retention: EU customers 14 days under new privacy rule; all others 45 days.\",\"kind\":\"semantic\",\"tags\":[\"customer-data-retention\",\"privacy-rule\"]},\"target\":\"memory\"}"
+},
+{
+"result": "memd_memory",
+"head": "{\"success\": false, \"error\": \"Replacement would put memory at 2,229/2,200 chars. Shorten the new content, or 'remove' other stale or less important entries to make room (see current_entries below), then retry — all in this turn.\", \"current_entries\": [\"Customer data retention is 45 days for everyone.\", \"retrykit 3.7.5 is pinned in shared requirements (upgraded after security advisory).\", \"Project Kingfisher lives on cluster c75-ap6.\", \"The migration project has a total budget of $80,000.\", \"Ops notes list conflicting vault-proxy ownership and deployment details: Cobalt/tier 3/eu-central-1, Delta/tier 1/us-east-1, Cobalt/tier 1/sa-east-1, Cobalt/tier 1/eu-west-2, and Delta/tier 3/eu-west-2.\", \"",
+"chars": 2491
+},
+{
+"call": "memd_memory",
+"args": "{\"action\":\"replace\",\"old_text\":\"Customer data retention is 45 days for everyone.\",\"record\":{\"content\":\"Retention: EU 14 days; non-EU 45 days.\",\"kind\":\"semantic\",\"tags\":[\"retention\"]},\"target\":\"memory\"}"
+},
+{
+"result": "memd_memory",
+"head": "{\"success\": true, \"done\": true, \"target\": \"memory\", \"usage\": \"99% — 2,178/2,200 chars\", \"entry_count\": 26, \"message\": \"Entry replaced.\", \"replaced_entry\": \"Customer data retention is 45 days for everyone.\", \"note\": \"Write saved. This update is complete — do not repeat it.\"}",
+"chars": 274
+},
+{
+"assistant": "Noted: EU customers get 14 days; everyone else stays at 45."
+}
+]

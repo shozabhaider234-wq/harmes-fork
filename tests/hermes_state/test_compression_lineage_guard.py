@@ -93,10 +93,15 @@ def test_context_diagnostics_and_compaction_extraction_claims_are_persisted(db: 
 
     assert db.get_initial_context_snapshot("diagnostic-lineage")["selected_memory_count"] == 2
     assert db.get_initial_context_snapshot("diagnostic-lineage")["token_count_method"] == "hermes_rough_estimate_padded"
-    assert db.begin_compaction_memory_extraction("compression:diagnostic-lineage", "diagnostic-lineage") is True
-    assert db.begin_compaction_memory_extraction("compression:diagnostic-lineage", "diagnostic-lineage") is False
-    db.finish_compaction_memory_extraction("compression:diagnostic-lineage", "complete", {"stored": 1})
-    assert db.get_compaction_memory_extraction("compression:diagnostic-lineage")["result"] == {"stored": 1}
+    key = "compression:diagnostic-lineage:7"
+    assert db.begin_compaction_memory_extraction(key, "diagnostic-lineage") is True
+    assert db.begin_compaction_memory_extraction(key, "diagnostic-lineage") is False  # running
+    db.finish_compaction_memory_extraction(key, "incomplete", {"stored": 0})
+    assert db.begin_compaction_memory_extraction(key, "diagnostic-lineage") is True  # taken over
+    assert db.begin_compaction_memory_extraction(key, "diagnostic-lineage") is False
+    db.finish_compaction_memory_extraction(key, "complete", {"stored": 1})
+    assert db.begin_compaction_memory_extraction(key, "diagnostic-lineage") is False
+    assert db.get_compaction_memory_extraction(key)["result"] == {"stored": 1}
 
 
 def test_reopen_orphaned_compression_session_reopens_parent_without_child(

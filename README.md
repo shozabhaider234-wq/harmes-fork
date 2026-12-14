@@ -1,5 +1,14 @@
 # Team A — Shared Rust Memory, Agent-Directed Context & Prime-Inspired Learning
 
+**Team A's architecture is implemented and integrated.** For how it works, installation, configuration, limits, benchmark results,
+known limitations and rollback, read [TEAM_A_README.md](TEAM_A_README.md). In short: a shared Rust memory daemon with standing and
+retrievable tiers, a 1,500-token startup list with one memory tool, single-call background reviews and trajectory learning, enabled
+by `memd/optimized/`; a profile that does not select it behaves as original Hermes. In the final synthetic evaluation it answered
+180 of 234 objectives against 137 for original Hermes, with no RAM reduction and no established absolute token saving
+([report](docs/research/memory-architecture-benchmark.md); not an official benchmark score).
+
+The rest of this file is the original proposal, kept for history.
+
 Implementation status: this document records the original proposal. The current
 backend and native background-review integration are documented in
 [TEAM_A_README.md](TEAM_A_README.md) and [memd/NATIVE_REVIEW.md](memd/NATIVE_REVIEW.md).

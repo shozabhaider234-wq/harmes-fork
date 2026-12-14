@@ -717,9 +717,10 @@ def _hydrate_from_history(agent: Any, conversation_history: Optional[List[Any]])
 
 def _tick_memory_nudge(agent: Any) -> bool:
     """Advance the turn-based memory nudge counter; ``True`` when the review should fire."""
+    from agent.review_context import can_review_memory
     if (agent._memory_nudge_interval > 0
-            and "memory" in agent.valid_tool_names
-            and agent._memory_store):
+            and agent._memory_store
+            and can_review_memory(agent)):
         agent._turns_since_memory += 1
         if agent._turns_since_memory >= agent._memory_nudge_interval:
             agent._turns_since_memory = 0

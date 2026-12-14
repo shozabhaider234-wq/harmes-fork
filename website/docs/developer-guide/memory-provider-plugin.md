@@ -448,7 +448,7 @@ Memory provider plugins can register their own CLI subcommand tree (e.g. `hermes
 1. Add a `cli.py` file to your plugin directory
 2. Define a `register_cli(subparser)` function that builds the argparse tree
 3. The memory plugin system discovers it at startup via `discover_plugin_cli_commands()`
-4. Your commands appear under `hermes <provider-name> <subcommand>`
+4. Your commands appear under `hermes <provider-name> <subcommand>`, or under another top-level name if `cli.py` sets `CLI_COMMAND = "name"`
 
 **Active-provider gating:** Your CLI commands only appear when your provider is the active `memory.provider` in config. If a user hasn't configured your provider, your commands won't show in `hermes --help`.
 

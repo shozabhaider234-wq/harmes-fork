@@ -169,6 +169,8 @@ def inject_memory_provider_tools(agent: Any) -> int:
             )
         elif subagent_memd and schema["name"] != "memd_memory":
             continue
+        elif schema["name"] == "memd_memory" and getattr(agent, "_memd_tool_hidden", False) is True:
+            continue  # this session's complete memory list replaced it
         elif schema["name"] not in existing_tool_names:
             tools.append({"type": "function", "function": schema})
             agent.valid_tool_names.add(schema["name"])

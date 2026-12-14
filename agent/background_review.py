@@ -345,8 +345,10 @@ _MEMORY_ROUTING_BLOCK = (
     "  • USER.md (memory tool, target='user'): who the user is — persona, preferences, "
     "communication and work style, personal details they revealed, and expectations about how you "
     "should behave.\n"
-    "  • MEMORY.md (memory tool, target='memory'): facts about the ENVIRONMENT you operate in — "
-    "tool quirks, project conventions, config gotchas, paths and endpoints that matter.\n\n"
+    "  • MEMORY.md (memory tool, target='memory'): facts about the user's WORK and world — the "
+    "project and its stack, team, tools, decisions, schedules and conventions — plus tool quirks, "
+    "config gotchas, paths and endpoints that matter. A project fact is not a fact about the person: "
+    "'our project uses X' goes here, 'I prefer X' goes to USER.md.\n\n"
     "One fact goes to ONE store, never both — writing it to both bloats both files until they hit "
     "their size limits and crowds out the facts that matter; misrouting it puts it where the next "
     "session won't look. If the tool schema lists only one "
@@ -1161,10 +1163,14 @@ def _run_review_fork(
     if not _parent_can_emit_tool_calls(st.review_agent):
         raise ValueError("Review runtime cannot emit Hermes tool calls")
     st.review_agent._review_attended = explicit
+    st.review_agent._review_fork_stop = (task_cfg or {}).get("review_stop", "reply")
     st.review_agent._scheduled_review_job = getattr(agent, "_scheduled_review_job", None)
     _track_review_fork(agent, st.review_agent, register=True)
     from hermes_cli.plugins import set_thread_tool_whitelist, clear_thread_tool_whitelist
     review_whitelist, configured_extra_tools = _review_tool_whitelist(st.review_agent, task_cfg, review_memory)
+    reconcile = (task_cfg or {}).get("reconcile")
+    if reconcile is not None:  # the reply itself is the result; no tool may run
+        review_whitelist, configured_extra_tools = set(), set()
     extra_list = ", ".join(sorted(configured_extra_tools))
     deny_extra = f" Configured extra tools also allowed: {extra_list}." if configured_extra_tools else ""
     prompt_extra = f" Exception — these configured tools are also allowed: {extra_list}." if configured_extra_tools else ""
@@ -1189,7 +1195,7 @@ def _run_review_fork(
         if review_run is None or review_run.begin_request(st.review_agent):
             # Routed -> digest (cache cold anyway); same model -> full snapshot (warm cache reads).
             st.result = st.review_agent.run_conversation(
-                user_message=(
+                user_message=prompt if reconcile is not None else (
                     prompt + "\n\nYou can only call " + memory_phrase_prompt +
                     "management tools. Other tools will be denied "
                     "at runtime — do not attempt them." + prompt_extra
@@ -1215,12 +1221,52 @@ def _run_review_fork(
     st.review_agent = None
 
 
+def _run_lean_review(agent: Any, batch: Any, messages_snapshot: List[Dict], review_run: Optional[_BackgroundReviewRun],
+                     st: _ReviewForkState) -> None:
+    """``memory.review_request: lean``: one completion without the agent prompt, tools or replayed conversation.
+    Its usage is attributed to the parent session exactly as a fork's is."""
+    from agent import review_lean
+    if review_run is not None and review_run.cancel_requested.is_set():
+        review_run.error, review_run.transient = "preempted", True
+        return
+    try:
+        st.result = review_lean.run(agent, batch, messages_snapshot, st.review_usage)
+    finally:
+        if st.review_usage:
+            _record_review_usage_to_parent(agent, st.review_usage)
+
+
 def _publish_review_summary(agent: Any, actions: List[str]) -> None:
     summary = " · ".join(dict.fromkeys(actions))
     agent._safe_print(t("display.review.summary_cli", summary=summary))
     if agent.background_review_callback:
         with suppress(Exception):
             agent.background_review_callback(t("display.review.summary_callback", summary=summary))
+
+
+def _apply_reconciliation(agent: Any, batch: Any, result: Dict[str, Any], review_run: Any) -> List[str]:
+    """Write a reconciling review's reply to the store. The messages count as processed only when every
+    operation was usable and persisted; otherwise the job fails as transient and is reviewed again."""
+    from agent import review_reconcile
+
+    cancelled = review_run is not None and review_run.cancel_requested.is_set()
+    if cancelled or not result or result.get("failed") or result.get("interrupted") or result.get("error"):
+        return []  # the caller's finally records why the run did not finish
+    try:
+        outcome = review_reconcile.apply(agent, batch, result.get("final_response"))
+    except review_reconcile.MalformedReply as error:
+        logger.warning("Memory review reply could not be used: %s", error)
+        if review_run is not None:
+            review_run.error, review_run.transient = "reconcile_malformed", True
+        return []
+    if outcome["retry"]:
+        logger.warning("Memory review left operations unapplied: %s",
+                       [why for _, why in outcome["plan"]["invalid"]] or "entry changed during the review")
+        if review_run is not None:
+            review_run.error, review_run.transient = "reconcile_incomplete", True
+    elif job := getattr(agent, "_scheduled_review_job", None):
+        job[0].mark_processed(agent.session_id, batch.keys)
+    return review_reconcile.summary(outcome)
 
 
 def _run_review_in_thread(
@@ -1256,6 +1302,11 @@ def _run_review_in_thread(
             finish_background_review_run(agent, review_run)
         return
     st = _ReviewForkState()
+    reconcile = (task_cfg or {}).get("reconcile")
+    if reconcile is not None and not reconcile.messages:  # every message was handled by an earlier review
+        _set_thread_approval_callback(None)
+        finish_background_review_run(agent, review_run)
+        return
     try:
         # Silence stdout/stderr for THIS thread only: a process-global redirect would blank every
         # other thread's console for the whole review.
@@ -1265,7 +1316,10 @@ def _run_review_in_thread(
         # their console output (#55769 / #55925). ``thread_scoped_silence`` routes only this thread's writes
         # to devnull and leaves all other threads on the real streams.
         with thread_scoped_silence():
-            _run_review_fork(agent, messages_snapshot, prompt, task_cfg, review_run, st, review_memory, explicit)
+            if reconcile is not None and (task_cfg or {}).get("lean"):
+                _run_lean_review(agent, reconcile, messages_snapshot, review_run, st)
+            else:
+                _run_review_fork(agent, messages_snapshot, prompt, task_cfg, review_run, st, review_memory, explicit)
         # A buggy/legacy tool response shape must NOT take down the whole review (the outer
         # except would discard every action the fork DID complete), so coerce to an empty list.
         try:
@@ -1290,6 +1344,8 @@ def _run_review_in_thread(
                 e,
             )
             actions = []
+        if reconcile is not None:
+            actions = _apply_reconciliation(agent, reconcile, st.result, review_run)
         _log_review_completion(st.review_usage, _classify_review_result(actions))
         if actions:
             _publish_review_summary(agent, actions)
@@ -1351,6 +1407,23 @@ def spawn_background_review_thread(
             f"{prompt}\n\nThe user explicitly requested this review with the following "
             f"focus — prioritize it over the general instructions above:\n{focus}"
         )
+
+    from agent import review_reconcile
+    if (review_memory and not review_skills and not focus and not explicit
+            and getattr(agent, "_selective_review", False) is True and review_reconcile.enabled(agent)):
+        job = getattr(agent, "_scheduled_review_job", None)
+        batch = review_reconcile.prepare(agent._memory_store, messages_snapshot,
+                                         job[0].processed(agent.session_id) if job else ())
+        prompt = review_reconcile.prompt(batch)
+        from agent import review_lean
+        task_cfg = {**task_cfg, "review_stop": "single", "reconcile": batch, "lean": review_lean.enabled(agent)}
+    elif review_memory and getattr(agent, "_selective_review", False) is True and not focus:
+        from agent.review_context import addendum, reviewed_through
+        covered = reviewed_through(messages_snapshot, (task_cfg or {}).get("covered_upto", 0))
+        # A skill review reads and edits in several steps, and an attended one answers the user.
+        stop = "reply" if (review_skills or explicit) else getattr(agent, "_review_stop", "reply")
+        prompt = prompt + "\n\n" + addendum(agent, covered, attended=explicit, stop=stop)
+        task_cfg = {**task_cfg, "review_stop": stop}
 
     def _target() -> None:  # resolves _run_review_in_thread at call time (tests patch it)
         _run_review_in_thread(

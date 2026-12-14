@@ -1316,10 +1316,13 @@ def _init_memory(agent, _agent_cfg, skip_memory, platform, memory_manager=None):
     compact = compact if isinstance(compact, dict) else {}
     agent._compact_initial_context_requested = compact.get("enabled") is True
     agent._compact_initial_context_extract_on_compaction = compact.get("extract_on_compaction", True) is True
+    agent._compact_initial_context_single_tool = compact.get("single_tool_when_complete") is True
+    agent._compact_initial_context_kept_tool = str(compact.get("single_tool") or "memory")
+    from agent.compact_initial_context import DEFAULT_TOKEN_BUDGET
     try:
-        agent._initial_context_token_budget = max(1, int(compact.get("token_budget", 800)))
+        agent._initial_context_token_budget = max(1, int(compact.get("token_budget", DEFAULT_TOKEN_BUDGET)))
     except (TypeError, ValueError):
-        agent._initial_context_token_budget = 800
+        agent._initial_context_token_budget = DEFAULT_TOKEN_BUDGET
     experiment = memory_section.get("experimental_core_profile", {}) if isinstance(memory_section, dict) else {}
     experiment = experiment if isinstance(experiment, dict) else {}
     agent._experimental_core_profile_requested = experiment.get("enabled") is True
@@ -1336,6 +1339,14 @@ def _init_memory(agent, _agent_cfg, skip_memory, platform, memory_manager=None):
     agent._user_profile_enabled = False
     agent._memory_nudge_interval = 10
     agent._turns_since_memory = 0
+    agent._selective_review = False
+    agent._save_mode = "model"
+    agent._review_stop = "reply"
+    agent._review_reconcile = "heuristic"
+    agent._background_save_guard = False  # memory.background_save_guard (background save mode only)
+    agent._review_statements = "first_person"  # memory.review_statements: "broad" also reviews third-person statements
+    agent._review_request = "full"  # "lean": the reconciling review is one plain completion (agent/review_lean.py)
+    agent._review_watermark = 0  # messages already looked at by the selective review
     agent._iters_since_skill = 0
     # skip_memory skips the external *provider*; enabled_toolsets=["memory"] still gets the
     # built-in store so the memory tool never sees store=None.
@@ -1359,6 +1370,18 @@ def _init_memory(agent, _agent_cfg, skip_memory, platform, memory_manager=None):
                 _agent_cfg
             )
             agent._memory_nudge_interval = int(mem_config.get("nudge_interval", 10))
+            agent._selective_review = bool(mem_config.get("selective_review", False))
+            agent._save_mode = "background" if mem_config.get("save_mode") == "background" else "model"
+            if mem_config.get("review_stop") in ("batch", "single"):
+                agent._review_stop = mem_config["review_stop"]
+            if mem_config.get("review_reconcile") == "llm":
+                agent._review_reconcile = "llm"
+            if mem_config.get("review_statements") == "broad":
+                agent._review_statements = "broad"
+            if mem_config.get("review_request") == "lean":
+                agent._review_request = "lean"
+            guard = mem_config.get("background_save_guard", False)
+            agent._background_save_guard = (("capacity" if guard == "capacity" else True) if guard else False) if agent._save_mode == "background" else False
         except Exception as error:
             _ra().logger.warning("Native memory store initialization failed: %s", error)
 
@@ -1372,6 +1395,8 @@ def _init_memory(agent, _agent_cfg, skip_memory, platform, memory_manager=None):
 
     # External memory provider plugin (one at a time, alongside built-in): memory.provider.
     agent._memory_manager = None
+    # True once this agent is meant to use hermes-memd, whether or not it then loads.
+    agent._memd_selected = False
     if memory_manager is not None and not skip_memory:
         # A caller that rebuilds the agent per turn (gateway api_server) hands back the session's
         # already-initialized manager: providers keep their prefetch/retain state across turns instead
@@ -1384,6 +1409,7 @@ def _init_memory(agent, _agent_cfg, skip_memory, platform, memory_manager=None):
     ):
         try:
             _mem_provider_name = mem_config.get("provider", "") if mem_config else ""
+            agent._memd_selected = _mem_provider_name == "hermes-memd"
             if not is_core_memory_provider(_mem_provider_name):
                 from agent.memory_manager import MemoryManager as _MemoryManager
                 from plugins.memory import load_memory_provider as _load_mem

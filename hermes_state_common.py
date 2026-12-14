@@ -363,6 +363,9 @@ def _id_chunks(ids, size: int = _SQL_IN_CHUNK):
 _FTS_TRIGGERS = ("messages_fts_insert", "messages_fts_delete", "messages_fts_update",
                  "messages_fts_trigram_insert", "messages_fts_trigram_delete", "messages_fts_trigram_update")
 
+# A table is session-owned iff a foreign key ties it to ``sessions`` (directly or through another such
+# table): profile moves, export/import and recovery find it by that key (``hermes_state_session_graph``).
+# Declare the key on any new per-session table, or its rows are silently left behind.
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS schema_version (
     version INTEGER NOT NULL
@@ -456,7 +459,7 @@ CREATE TABLE IF NOT EXISTS initial_context_snapshots (
 
 CREATE TABLE IF NOT EXISTS compaction_memory_extractions (
     compaction_id TEXT PRIMARY KEY,
-    session_id TEXT NOT NULL REFERENCES sessions(id),
+    session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
     status TEXT NOT NULL,
     result_json TEXT NOT NULL DEFAULT '{}',
     updated_at REAL NOT NULL

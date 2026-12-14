@@ -1,0 +1,37 @@
+# The retained memory architecture. Merge these keys into the profile's config.yaml (~/.hermes/config.yaml), after
+# `hermes memory setup` has installed hermes-memd. See TEAM_A_README.md, "Running the optimized architecture".
+# memory.write_approval is deliberately absent: your approval setting is kept.
+memory:
+  provider: hermes-memd
+  # Standing (startup) budgets, the values the benchmark ran with. They equal the Hermes defaults.
+  memory_char_limit: 2200
+  user_char_limit: 1375
+  # Only the background review writes memory, every 5 user messages and once at session end.
+  save_mode: background
+  selective_review: true
+  nudge_interval: 5
+  # One model call per review, which states how new information relates to what is stored.
+  review_reconcile: llm        # rollback: heuristic
+  review_stop: single          # used by the heuristic mode; llm always makes one call
+  # The llm review is one plain completion (review prompt, new messages, candidate memories) instead of a fork of the whole agent
+  # with its system prompt, tool schemas and replayed conversation. Same operations; ~85-90% fewer review tokens.
+  review_request: lean         # rollback: full
+  # A model write the user did not ask for is still attempted, but when the store is full the consolidate-and-retry loop (up to 5 full
+  # rounds) is replaced by a note; the review consolidates. Explicit requests (remember/forget/keep in mind) are untouched.
+  background_save_guard: capacity   # rollback: false; true = skip unrequested writes entirely (not recommended: lower store coverage)
+  # Frozen startup list of durable facts; when it lists them all, memd_memory is the only memory tool.
+  compact_initial_context:
+    enabled: true
+    single_tool_when_complete: true
+    single_tool: memd_memory
+    token_budget: 1500         # startup snapshot budget
+
+# Prime-inspired trajectory learning, as benchmarked. Other trajectory settings keep their defaults, including the pre-gate that
+# skips single-turn sessions with nothing to learn from (single_turn_signal_gate). Rollback: provider: none
+learning:
+  provider: prime
+  prime:
+    enabled: true
+    scope: global
+    trajectory:
+      enabled: true

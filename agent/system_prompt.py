@@ -27,7 +27,8 @@ from agent.prompt_builder import (
 )
 from agent import prompt_builder as _pb
 from agent.runtime_cwd import resolve_agent_cwd, resolve_context_cwd
-from hermes_constants import get_default_hermes_root, get_hermes_home
+from agent.degraded import report_degraded
+from hermes_constants import get_default_hermes_root, get_hermes_home, hermes_home_key
 from utils import is_truthy_value
 
 logger = logging.getLogger(__name__)
@@ -284,14 +285,19 @@ def _tool_guidance_block(agent: Any) -> Optional[str]:
             getattr(agent, "_user_profile_enabled", True),
             skill_manage_available="skill_manage" in names,
         )
+        if getattr(agent, "_save_mode", "model") == "background":
+            memory_guidance = _pb.BACKGROUND_MEMORY_GUIDANCE
     # Kanban lifecycle: resolved once at __init__ (_kanban_worker_guidance);
     # fallback paths must also limit task protocol guidance to dispatcher workers.
     _kanban_guidance = getattr(agent, "_kanban_worker_guidance", None)
     if _kanban_guidance is None and "kanban_show" in names and owned_kanban_task():
         _kanban_guidance = KANBAN_GUIDANCE
+    memd_only = getattr(agent, "_builtin_memory_hidden", False) is True and "memd_memory" in names
     tool_guidance = [
         memory_guidance,
-        SESSION_SEARCH_GUIDANCE if "session_search" in names else None,
+        _pb.MEMD_ONLY_GUIDANCE if memd_only else None,
+        _pb.MEMD_BACKGROUND_GUIDANCE if memd_only and getattr(agent, "_save_mode", "model") == "background" else None,
+        SESSION_SEARCH_GUIDANCE if "session_search" in names and not memd_only else None,
         SKILLS_GUIDANCE if "skill_manage" in names else None,
         _kanban_guidance,
     ]
@@ -518,8 +524,8 @@ def _memory_parts(agent: Any) -> List[str]:
     the same check ``inject_memory_provider_tools`` uses, so we never advertise
     tools the toolset config gated off)."""
     parts: List[str] = []
-    if getattr(agent, "_compact_initial_context_provider", None) is not None:
-        # The lineage-scoped snapshot is placed in the stable tier by the caller.
+    if getattr(agent, "_compact_initial_context_active", False):
+        # The lineage-scoped snapshot (or its unavailable notice) is placed in the stable tier by the caller.
         return parts
     profile_provider = None
     profile_block = None
@@ -578,21 +584,24 @@ def _memory_parts(agent: Any) -> List[str]:
     return parts
 
 
-def _compact_initial_context_part(agent: Any) -> List[str]:
-    """Return the immutable Rust snapshot for this persisted session, when enabled."""
+def _compact_initial_context_part(agent: Any, create_snapshot: bool = True) -> List[str]:
+    """Return the immutable Rust snapshot for this persisted session (or the unavailable notice), when enabled."""
     if not getattr(agent, "_compact_initial_context_requested", False):
         return []
     manager = getattr(agent, "_memory_manager", None)
     provider = manager.get_provider("hermes-memd") if manager else None
-    if provider is None or not callable(getattr(provider, "build_initial_context", None)):
+    if provider is None:
+        # Selected but not loadable is an unavailable snapshot; another provider or memory off is not.
+        if not getattr(agent, "_memd_selected", False):
+            return []
+    elif not callable(getattr(provider, "build_initial_context", None)):
         # Keep the configured legacy behavior when the Rust integration is inactive.
         return []
-    from agent.compact_initial_context import load_or_create
-    text, receipt = load_or_create(agent, provider)
-    agent._compact_initial_context_provider = provider
+    from agent.compact_initial_context import apply_tool_surface, load_or_create
+    text, receipt = load_or_create(agent, provider, create_snapshot)
+    apply_tool_surface(agent, receipt)
+    agent._compact_initial_context_active = True
     agent._compact_initial_context_receipt = receipt
-    if not text.strip():
-        return []
     return [text]
 
 
@@ -630,7 +639,7 @@ def _guidance_parts(agent: Any) -> List[str]:
             parts.append(GOOGLE_MODEL_OPERATIONAL_GUIDANCE)
     if _model_gate(getattr(agent, "_execution_guidance", "auto"), agent.model, EXECUTION_GUIDANCE_MODELS):
         from agent.prompt_builder import execution_guidance_text
-        parts.append(execution_guidance_text())
+        parts.append(execution_guidance_text(agent.valid_tool_names))
     # delegate_task background delivery is intentionally between turns. Put this after the generic persistence
     # blocks so their "keep working" rule cannot turn the required yield into no-op/polling activity.
     if "delegate_task" in agent.valid_tool_names:
@@ -786,17 +795,22 @@ def _join_tier(parts: List[Optional[str]]) -> str:
     return "\n\n".join(p.strip() for p in parts if p and p.strip())
 
 
-def build_system_prompt_parts(agent: Any, system_message: Optional[str] = None) -> Dict[str, str]:
+def build_system_prompt_parts(
+    agent: Any, system_message: Optional[str] = None, *, create_snapshot: bool = False,
+) -> Dict[str, str]:
     """Assemble the system prompt as three ordered cache tiers: ``stable`` (identity,
     guidance and the coding brief), ``context`` (caller ``system_message``, project
     context files, workspace snapshot and remaining workspace guidance) and
     ``volatile`` (skills index, memory, user profile, external memory block,
     timestamp line, runtime environment hints).  Worktree-dependent blocks follow project context so a
     shared context file can remain in the longest common prefix across worktrees.
-    Never re-rendered mid-session."""
+    Never re-rendered mid-session.  ``create_snapshot`` is set only when the result will be sent: inspection
+    and stored-prompt checks must not mint a compact memory snapshot."""
     # Model context window scales the context-file caps; stable per conversation.
     _cc_len = getattr(getattr(agent, "context_compressor", None), "context_length", None)
     _ctx_len = _cc_len if isinstance(_cc_len, int) and _cc_len > 0 else None
+    # First: the snapshot can remove a tool, and the guidance below is chosen from the tools that remain.
+    compact_initial_context = _compact_initial_context_part(agent, create_snapshot)
     # ── Stable tier ────────────────────────────────────────────────
     stable_parts, _soul_loaded = _identity_parts(agent, _ctx_len)
     # The skill_view() pointer dangles without skill tools OR without the
@@ -813,7 +827,6 @@ def build_system_prompt_parts(agent: Any, system_message: Optional[str] = None) 
     stable_parts.extend(_alibaba_identity_part(agent))
     # Pinned skills are per-agent constants (resolved once), so they live in the stable prefix.
     stable_parts.extend(_auto_load_parts(agent))
-    compact_initial_context = _compact_initial_context_part(agent)
     stable_parts.extend(compact_initial_context)
     # Coding posture: the operating brief stays in the stable prefix. The
     # environment block contains the current cwd/backend and belongs after
@@ -858,7 +871,7 @@ def build_system_prompt(agent: Any, system_message: Optional[str] = None) -> str
     """Assemble the full prompt; cached on ``agent._cached_system_prompt`` and
     only rebuilt after compression.  Tiers are ordered stable -> context ->
     volatile so implicit longest-prefix caches keep the unchanged scaffold."""
-    parts = build_system_prompt_parts(agent, system_message=system_message)
+    parts = build_system_prompt_parts(agent, system_message=system_message, create_snapshot=True)
     agent._cached_system_prompt_static = parts["stable"]
     # Surface context-file truncation warnings in chat, not only in logs.
     for warning in drain_truncation_warnings():
@@ -884,7 +897,20 @@ def invalidate_system_prompt(agent: Any) -> None:
         agent._plugin_system_prompt_sections_previous = agent._plugin_system_prompt_sections_snapshot
         del agent._plugin_system_prompt_sections_snapshot
     if agent._memory_store:
-        agent._memory_store.load_from_disk()
+        _reload_memory(agent)
+
+
+def _reload_memory(agent: Any) -> None:
+    """Reload memory for a rebuild; on failure keep what this profile last loaded."""
+    store = agent._memory_store
+    try:
+        store.load_from_disk()
+    except Exception as exc:
+        loaded_from = getattr(store, "home", None)
+        if loaded_from is not None and hermes_home_key(loaded_from) != hermes_home_key(
+                _agent_home(agent) or get_hermes_home()):
+            store.forget_loaded()
+        report_degraded(agent, "Memory could not be reloaded", exc)
 
 
 def reconstruct_static_prefix(agent: Any, system_message: Optional[str] = None, *, log_label: str = "restore") -> None:

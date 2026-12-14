@@ -92,6 +92,53 @@ def test_native_store_lifecycle_and_shared_explicit_path(runtime, monkeypatch):
     assert not (home / "memories" / "USER.md").exists()
 
 
+def test_store_larger_than_one_message_loads_and_edits(runtime):
+    """A namespace whose inventory exceeds the 1 MiB wire cap must still load and take every edit."""
+    _, server, _ = runtime
+    from tools.memory_tool import load_on_disk_store
+    scope = load_on_disk_store()._scope("memory")
+    seeded = [f"fact {index:04d} " + "x" * 700 for index in range(1500)]
+    with server.client() as client:
+        for content in seeded:
+            client.store({"content": content, **scope})
+    store = load_on_disk_store()
+    assert store.memory_entries == seeded
+    store.memory_char_limit = 10_000_000
+
+    added = store.add("memory", "a new fact")
+    assert added["success"] and added["entry_count"] == 1501, added
+    assert store.replace("memory", "fact 0007 ", "fact seven")["replaced_entry"] == seeded[7]
+    assert store.remove("memory", "fact 0008 ")["removed_entry"] == seeded[8]
+    # All or nothing: the failing second operation must undo the first.
+    refused = store.apply_batch("memory", [{"action": "add", "content": "must roll back"},
+                                          {"action": "remove", "old_text": "absent"}])
+    assert not refused["success"] and "no entry matched" in refused["error"], refused
+    store.memory_char_limit = 100
+    assert "would exceed the limit" in store.add("memory", "over the limit")["error"]
+
+    entries = load_on_disk_store().memory_entries
+    assert entries == seeded[:7] + ["fact seven"] + seeded[9:] + ["a new fact"]
+
+
+def test_writers_sharing_a_daemon_all_commit(runtime):
+    """Simultaneous saves, and two writers adding the same fact, lose and duplicate nothing."""
+    _, server, _ = runtime
+    from concurrent.futures import ThreadPoolExecutor
+    from tools.memory_tool import load_on_disk_store
+    stores = [load_on_disk_store() for _ in range(8)]
+
+    def save(index):
+        store = stores[index]
+        return [store.add("memory", text) for text in (f"writer {index} fact", "shared fact")]
+
+    with ThreadPoolExecutor(len(stores)) as pool:
+        results = [row for rows in pool.map(save, range(len(stores))) for row in rows]
+    assert all(row["success"] for row in results), results
+    with server.client() as client:
+        saved = [record["content"] for record in client.inventory(stores[0]._scope("memory"))]
+    assert sorted(saved) == sorted(["shared fact", *(f"writer {index} fact" for index in range(8))])
+
+
 def response(text=None, operation=None):
     calls = None if operation is None else [SimpleNamespace(
         id="review-memory", type="function", function=SimpleNamespace(name="memory", arguments=json.dumps(operation)))]

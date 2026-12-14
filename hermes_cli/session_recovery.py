@@ -20,12 +20,14 @@ from hermes_cli.timefmt import EPOCH_MAX, EPOCH_MIN
 from hermes_state import SessionDB
 from hermes_state_common import FTS_STORAGE_VERSION, SCHEMA_VERSION
 from hermes_state_repair import _db_opens_cleanly
+from hermes_state_session_graph import Edge, core_schema_dependents, session_dependents
 
 
 ProgressCallback = Callable[[dict[str, Any]], None]
 _CANONICAL_TABLES = (
-    "system_prompts", "sessions", "messages", "session_model_usage", "compression_locks", "gateway_routing",
-    "async_delegations",
+    "system_prompts", "sessions", *(edge.table for edge in core_schema_dependents()),
+    # Durable rows no session owns (no foreign key to derive them from).
+    "compression_locks", "gateway_routing", "async_delegations",
 )
 _TOPIC_TABLES = ("telegram_dm_topic_mode", "telegram_dm_topic_bindings")
 
@@ -742,7 +744,8 @@ def _reconcile(destination: sqlite3.Connection, table: str, where: str, mutation
     return count
 
 
-_DEPENDENT_TABLES = ("messages", "session_model_usage", "compression_locks", "telegram_dm_topic_bindings")
+# Keyed by session id without a foreign key, so the schema cannot name it; its orphans go too.
+_UNDECLARED_DEPENDENTS = (Edge("compression_locks", "session_id", "sessions", "id"),)
 _DANGLING_TOOL_PIN = (
     "length(tool_names) = 64 AND NOT EXISTS (SELECT 1 FROM system_prompts WHERE system_prompts.hash = sessions.tool_names)")
 _RELINK_COUNTERS = ("session_prompt_refs_cleared", "sessions_parent_cleared")
@@ -751,10 +754,11 @@ _RELINK_COUNTERS = ("session_prompt_refs_cleared", "sessions_parent_cleared")
 def _cleanup_partial_orphans(destination: sqlite3.Connection) -> dict[str, Any]:
     """Reconcile references to unsalvageable sessions. Messages are never dropped for lack of a
     session row (placeholders are rebuilt first); only rows still orphaned after that are removed."""
+    dependents = (*session_dependents(destination), *_UNDECLARED_DEPENDENTS)  # parents before children
+    removed_counters = tuple(f"{edge.table}_removed" for edge in dependents)
     result: dict[str, Any] = {
         "session_prompt_refs_cleared": 0, "system_prompts_removed": 0, "sessions_parent_cleared": 0,
-        "sessions_reconstructed": 0, "messages_retained": 0,
-        **{f"{table}_removed": 0 for table in _DEPENDENT_TABLES},
+        "sessions_reconstructed": 0, "messages_retained": 0, **dict.fromkeys(removed_counters, 0),
     }
     with _immediate_transaction(destination):
         # Rebuild owners BEFORE any orphan deletion.
@@ -784,16 +788,16 @@ def _cleanup_partial_orphans(destination: sqlite3.Connection) -> dict[str, Any]:
             "AND NOT EXISTS (SELECT 1 FROM sessions WHERE sessions.tool_names = system_prompts.hash)",
             "DELETE FROM system_prompts",
         )
-        for table in _DEPENDENT_TABLES:
-            if _table_columns(destination, table):
-                result[f"{table}_removed"] = _reconcile(
-                    destination, table,
-                    f'NOT EXISTS (SELECT 1 FROM sessions WHERE sessions.id = "{table}".session_id)',
-                    f'DELETE FROM "{table}"',
-                )
+        for edge in dependents:
+            result[f"{edge.table}_removed"] = _reconcile(
+                destination, edge.table,
+                f'NOT EXISTS (SELECT 1 FROM "{edge.parent}" AS owner '
+                f'WHERE owner."{edge.parent_column}" = "{edge.table}"."{edge.column}")',
+                f'DELETE FROM "{edge.table}"',
+            )
     # Only destructive/relinking actions count: reconstruction counters describe RETAINED data.
     result["total_removed_or_relinked"] = sum(
-        int(result[key]) for key in (*_RELINK_COUNTERS, *(f"{table}_removed" for table in _DEPENDENT_TABLES))
+        int(result[key]) for key in (*_RELINK_COUNTERS, *removed_counters)
     )
     return result
 

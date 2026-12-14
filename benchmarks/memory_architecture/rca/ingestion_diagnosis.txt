@@ -1,0 +1,26 @@
+== row accounting: per-session rows vs cumulative ingest-final row
+  sum of ingest-session rows {'A': 3956892, 'B': 7088893} | sum of ingest-final rows (cumulative, includes the drain pass) {'A': 4091258, 'B': 7228138}
+
+== reviews (arm B)
+  calls 95  input mean 21407  cached 83.8%  output mean 1001 median 219
+  request chars median 78887 vs main-agent request median 66067; request messages median 5
+  fixed prefix per request ~17742 tokens -> 83% of review input is the inherited system prompt + tool schemas
+  no-op reviews (output <= 60 tokens): 30 of 95; input tokens spent on them 630,634
+  output share of the top third of reviews: 91%
+  jobs queued 92, run 92, run twice 0; model calls per job 1.03; seconds per job mean 20.7
+  sessions 104; reviews per session 0.91; every review is the session-end flush (CLI cleanup queues it; the exit drain runs it)
+  growth with session count: first third of a history's reviews 20864 input tokens, last third 21579
+
+== procedural learning (arm B)
+  procedural learning: calls 45, tokens 110,012, mean input 2312, mean output 132, cached 0
+  other auxiliary: calls 24, tokens 57,680, mean input 2264, mean output 139, cached 0
+  learning.db totals over 8 ingestions: {'experience_refs': 112, 'learning_ledger': 69, 'procedures': 1, 'procedure_versions': 1, 'procedures_injected_calls': 0, 'learning_jobs_logged': 69} | sessions 104
+
+== main agent
+  A: calls 218, per session 2.10, input median 17150, request chars median 63032, tools [(23, 218)], cached 65.6%, prefetch-injected calls 0, compact snapshot 0, summarizer 0
+     tool calls: {'terminal': 36, 'execute_code': 24, 'search_files': 23, 'tool_search': 6, 'clarify': 4, 'tool_describe': 3, 'session_search': 3, 'memory': 3}
+  B: calls 257, per session 2.47, input median 18119, request chars median 66067, tools [(23, 257)], cached 63.9%, prefetch-injected calls 78, compact snapshot 257, summarizer 0
+     tool calls: {'memd_memory': 71, 'terminal': 36, 'execute_code': 26, 'search_files': 11, 'tool_search': 1}
+
+== memory store coverage vs success (B, questions with gold)
+  gold tokens present in the memd store: 34 of 106 | success by coverage: {'no gold in store': '13/19', 'some gold in store': '4/12', 'all gold in store': '7/7'}

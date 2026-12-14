@@ -32,15 +32,17 @@ def _cmd_memory_reset(args):
         files_to_reset.append(("USER.md", "user profile"))
 
     targets = {"MEMORY.md":"memory", "USER.md":"user"}
+    # A backend may hold more than it injects (past events), and a reset erases all of it.
+    held = {} if store.uses_markdown else {f: store.export_entries(targets[f]) for f, _ in files_to_reset}
     existing = [(f, desc) for f, desc in files_to_reset
-                if ((mem_dir / f).exists() if store.uses_markdown else store._entries_for(targets[f]))]
+                if ((mem_dir / f).exists() if store.uses_markdown else held[f])]
     if not existing:
         print(f"\n  Nothing to reset — no memory files found in {display_hermes_home()}/memories/\n")
         return
 
     print("\n  This will permanently erase the following memories:")
     for f, desc in existing:
-        size = (mem_dir / f).stat().st_size if store.uses_markdown else len("\n".join(store._entries_for(targets[f])).encode("utf-8"))
+        size = (mem_dir / f).stat().st_size if store.uses_markdown else sum(len(e.encode("utf-8")) + 1 for e in held[f])
         print(f"    ◆ {f} ({desc}) — {size:,} bytes")
 
     if not getattr(args, "yes", False):
@@ -57,7 +59,7 @@ def _cmd_memory_reset(args):
         if store.uses_markdown:
             (mem_dir / f).unlink()
         else:
-            result = store._mutate(targets[f], lambda entries, limit: ([], "Memory cleared."))
+            result = store.clear(targets[f])
             if not result.get("success"):
                 raise RuntimeError(result.get("error"))
         print(f"  ✓ Deleted {f} ({desc})")

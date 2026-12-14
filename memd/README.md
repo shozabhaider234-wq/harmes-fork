@@ -66,7 +66,7 @@ tar -czvf all-MiniLM-L6-v2.tar.gz -C memd/models/all-MiniLM-L6-v2 .
 For standalone protocol work, run the durable `memcore` engine with an explicit local store:
 
 ```bash
-cargo run --manifest-path memd/Cargo.toml -p memd -- --socket /tmp/hermes-memd.sock --store /path/to/memories.db --model-dir memd/models/all-MiniLM-L6-v2 --model-revision model-v1 --ort-dylib /path/to/libonnxruntime.so
+cargo run --manifest-path memd/Cargo.toml -p memd -- --socket "${TMPDIR:-/tmp}/hermes-memd.sock" --store /path/to/memories.db --model-dir memd/models/all-MiniLM-L6-v2 --model-revision model-v1 --ort-dylib /path/to/libonnxruntime.so
 ```
 
 Use `--pipe hermes-memd` on Windows: current-user-only DACL, local clients only,

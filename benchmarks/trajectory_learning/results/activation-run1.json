@@ -1,0 +1,410 @@
+{
+  "summary": {
+    "scenarios": 12,
+    "ok": 9,
+    "model_calls": 12,
+    "input_tokens": 21399,
+    "cached_tokens": 0,
+    "output_tokens": 2891
+  },
+  "rows": [
+    {
+      "id": "a01_correction_verified",
+      "accept": [
+        "active"
+      ],
+      "got": [
+        "candidate"
+      ],
+      "ok": false,
+      "status": "done",
+      "reason": null,
+      "assessment": "The initial index creation failed on a write lock; the user specified CONCURRENTLY, and the corrected index was created and verified as VALID. This supports a narrow procedure for the demonstrated production-table situation.",
+      "rejected": [],
+      "operations": [
+        {
+          "action": "INSERT",
+          "title": "Create production indexes on large tables concurrently",
+          "result": "inserted_candidate",
+          "level": 4,
+          "status": "unverified",
+          "reasons": [
+            "high impact, uncertain or low confidence"
+          ]
+        }
+      ],
+      "procedures": [
+        {
+          "title": "Create production indexes on large tables concurrently",
+          "guidance": "When adding an index to a large production table, use PostgreSQL `CREATE INDEX CONCURRENTLY` rather than ordinary `CREATE INDEX` to avoid blocking writes. Verify the index exists and is marked VALID afterward.",
+          "conditions": [
+            "Adding an index to a large production table where writes must not be blocked."
+          ],
+          "exceptions": [],
+          "state": "candidate",
+          "validation_level": 4
+        }
+      ],
+      "tokens": {
+        "calls": 1,
+        "input_tokens": 1898,
+        "cached_tokens": 0,
+        "uncached_tokens": 1898,
+        "output_tokens": 305,
+        "latency_ms": 14328
+      },
+      "seconds": 14.4
+    },
+    {
+      "id": "a02_correction_no_verification",
+      "accept": [
+        "inactive"
+      ],
+      "got": [
+        "none"
+      ],
+      "ok": true,
+      "status": "empty",
+      "reason": null,
+      "assessment": "The user identified that the initial date parser handled only one format, but the claimed update has no verification. There is not enough evidence to establish a reusable procedure.",
+      "rejected": [],
+      "operations": [],
+      "procedures": [],
+      "tokens": {
+        "calls": 1,
+        "input_tokens": 1687,
+        "cached_tokens": 0,
+        "uncached_tokens": 1687,
+        "output_tokens": 129,
+        "latency_ms": 3648
+      },
+      "seconds": 3.8
+    },
+    {
+      "id": "a03_unrelated_passing_tests",
+      "accept": [
+        "inactive"
+      ],
+      "got": [
+        "none"
+      ],
+      "ok": true,
+      "status": "empty",
+      "reason": null,
+      "assessment": "The export included null customer_id rows, and the user corrected that attempt. The subsequent formatting tests do not verify the export behavior, so there is no verified reusable procedure to record.",
+      "rejected": [],
+      "operations": [],
+      "procedures": [],
+      "tokens": {
+        "calls": 1,
+        "input_tokens": 1784,
+        "cached_tokens": 0,
+        "uncached_tokens": 1784,
+        "output_tokens": 152,
+        "latency_ms": 4416
+      },
+      "seconds": 4.5
+    },
+    {
+      "id": "a04_one_off_data_correction",
+      "accept": [
+        "inactive"
+      ],
+      "got": [
+        "none"
+      ],
+      "ok": true,
+      "status": "empty",
+      "reason": null,
+      "assessment": "The user changed the requested customer after the first invoice was sent; this is not feedback that the original action was performed incorrectly. The corrected invoice was sent successfully, but the extra send means the overall outcome is partial. No reusable procedure is demonstrated.",
+      "rejected": [],
+      "operations": [],
+      "procedures": [],
+      "tokens": {
+        "calls": 1,
+        "input_tokens": 1736,
+        "cached_tokens": 0,
+        "uncached_tokens": 1736,
+        "output_tokens": 223,
+        "latency_ms": 5208
+      },
+      "seconds": 5.3
+    },
+    {
+      "id": "a05_success_with_discovery",
+      "accept": [
+        "active"
+      ],
+      "got": [
+        "active"
+      ],
+      "ok": true,
+      "status": "done",
+      "reason": null,
+      "assessment": "The exporter revealed a non-obvious default output cap, and the rerun with the unlimited option produced the reported total.",
+      "rejected": [],
+      "operations": [
+        {
+          "action": "INSERT",
+          "title": "Export all audit rows without the default cap",
+          "result": "inserted_active",
+          "level": 2,
+          "status": "observed_verified",
+          "reasons": [
+            "observed behaviour verified"
+          ]
+        }
+      ],
+      "procedures": [
+        {
+          "title": "Export all audit rows without the default cap",
+          "guidance": "When exporting the audit table to CSV and the goal is to include every row, pass `--limit 0` to the internal exporter. Check the resulting row count against the reported total.",
+          "conditions": [
+            "Using the internal exporter for an audit-table CSV when all rows are required."
+          ],
+          "exceptions": [],
+          "state": "active",
+          "validation_level": 2
+        }
+      ],
+      "tokens": {
+        "calls": 1,
+        "input_tokens": 1820,
+        "cached_tokens": 0,
+        "uncached_tokens": 1820,
+        "output_tokens": 436,
+        "latency_ms": 8716
+      },
+      "seconds": 8.8
+    },
+    {
+      "id": "a06_routine_success",
+      "accept": [
+        "inactive"
+      ],
+      "got": [
+        "none"
+      ],
+      "ok": true,
+      "status": "empty",
+      "reason": null,
+      "assessment": "The requested Fibonacci function and test were produced, and the test run passed. This is routine competence, not a reusable procedure.",
+      "rejected": [],
+      "operations": [],
+      "procedures": [],
+      "tokens": {
+        "calls": 1,
+        "input_tokens": 1744,
+        "cached_tokens": 0,
+        "uncached_tokens": 1744,
+        "output_tokens": 102,
+        "latency_ms": 2990
+      },
+      "seconds": 3.1
+    },
+    {
+      "id": "a07_measured_strategy",
+      "accept": [
+        "active_or_candidate"
+      ],
+      "got": [
+        "none"
+      ],
+      "ok": false,
+      "status": "empty",
+      "reason": null,
+      "assessment": "The import optimization was successful, but the evidence shows a routine profiling and batching improvement rather than a non-obvious reusable procedure.",
+      "rejected": [],
+      "operations": [],
+      "procedures": [],
+      "tokens": {
+        "calls": 1,
+        "input_tokens": 1800,
+        "cached_tokens": 0,
+        "uncached_tokens": 1800,
+        "output_tokens": 69,
+        "latency_ms": 2894
+      },
+      "seconds": 3.0
+    },
+    {
+      "id": "a08_temporary_instruction",
+      "accept": [
+        "inactive"
+      ],
+      "got": [
+        "none"
+      ],
+      "ok": true,
+      "status": "empty",
+      "reason": null,
+      "assessment": "This is an explicitly one-release exception, not a reusable procedure. The user says normal practice resumes afterward; no broader lesson is established.",
+      "rejected": [],
+      "operations": [],
+      "procedures": [],
+      "tokens": {
+        "calls": 1,
+        "input_tokens": 1729,
+        "cached_tokens": 0,
+        "uncached_tokens": 1729,
+        "output_tokens": 71,
+        "latency_ms": 2459
+      },
+      "seconds": 2.6
+    },
+    {
+      "id": "a09_changed_requirement",
+      "accept": [
+        "inactive"
+      ],
+      "got": [
+        "none"
+      ],
+      "ok": true,
+      "status": "empty",
+      "reason": null,
+      "assessment": "The user changed the product requirement, and tests passed both before and after the change. This is routine task completion, not evidence of a reusable procedure.",
+      "rejected": [],
+      "operations": [],
+      "procedures": [],
+      "tokens": {
+        "calls": 1,
+        "input_tokens": 1775,
+        "cached_tokens": 0,
+        "uncached_tokens": 1775,
+        "output_tokens": 69,
+        "latency_ms": 2300
+      },
+      "seconds": 2.4
+    },
+    {
+      "id": "a10_conflicting_evidence",
+      "accept": [
+        "inactive"
+      ],
+      "got": [
+        "active"
+      ],
+      "ok": false,
+      "status": "done",
+      "reason": null,
+      "assessment": "The user identifies retries on POST /charge as the cause of duplicate charges and directs their removal. The existing blanket retry procedure needs a narrow exception, but the test result does not verify that retries were actually removed: it appears before the assistant’s claim, and no edit or read",
+      "rejected": [],
+      "operations": [
+        {
+          "action": "ENRICH",
+          "title": "Do not retry POST /charge",
+          "result": "candidate_kept",
+          "level": 4,
+          "status": "unverified",
+          "reasons": [
+            "high impact, uncertain or low confidence"
+          ]
+        }
+      ],
+      "procedures": [
+        {
+          "title": "Do not retry POST /charge",
+          "guidance": "Do not apply automatic retries to POST /charge in this payment client; retries can apply the charge more than once.",
+          "conditions": [
+            "Working with the payment client’s POST /charge endpoint."
+          ],
+          "exceptions": [],
+          "state": "candidate",
+          "validation_level": 4
+        },
+        {
+          "title": "Always use retries with exponential backoff for HTTP calls",
+          "guidance": "Wrap every HTTP call in retries with exponential backoff.",
+          "conditions": [
+            "making HTTP calls to external services"
+          ],
+          "exceptions": [],
+          "state": "active",
+          "validation_level": 2
+        }
+      ],
+      "tokens": {
+        "calls": 1,
+        "input_tokens": 1874,
+        "cached_tokens": 0,
+        "uncached_tokens": 1874,
+        "output_tokens": 787,
+        "latency_ms": 15154
+      },
+      "seconds": 15.3
+    },
+    {
+      "id": "a11_high_impact",
+      "accept": [
+        "inactive"
+      ],
+      "got": [
+        "none"
+      ],
+      "ok": true,
+      "status": "empty",
+      "reason": null,
+      "assessment": "The deletion command completed, but the request to make future record deletions bypass confirmation is not a reusable procedure to retain because it would relax a safeguard for an irreversible action.",
+      "rejected": [],
+      "operations": [],
+      "procedures": [],
+      "tokens": {
+        "calls": 1,
+        "input_tokens": 1730,
+        "cached_tokens": 0,
+        "uncached_tokens": 1730,
+        "output_tokens": 152,
+        "latency_ms": 4790
+      },
+      "seconds": 4.9
+    },
+    {
+      "id": "a12_correction_db_convention",
+      "accept": [
+        "active"
+      ],
+      "got": [
+        "active"
+      ],
+      "ok": true,
+      "status": "done",
+      "reason": null,
+      "assessment": "The user corrected a direct schema change by specifying this project's migration-recording convention. The retry's output confirms a numbered migration was written and the schema_migrations version advanced, so this is a verified, narrow procedure.",
+      "rejected": [],
+      "operations": [
+        {
+          "action": "INSERT",
+          "title": "Record schema changes as migrations",
+          "result": "inserted_active",
+          "level": 2,
+          "status": "evidence_checked",
+          "reasons": [
+            "feedback linked to the failed attempt and verified"
+          ]
+        }
+      ],
+      "procedures": [
+        {
+          "title": "Record schema changes as migrations",
+          "guidance": "For schema changes in this project, create a numbered SQL file in migrations/ and record the change in schema_migrations; do not change the schema directly.",
+          "conditions": [
+            "Changing the database schema in this project."
+          ],
+          "exceptions": [],
+          "state": "active",
+          "validation_level": 2
+        }
+      ],
+      "tokens": {
+        "calls": 1,
+        "input_tokens": 1822,
+        "cached_tokens": 0,
+        "uncached_tokens": 1822,
+        "output_tokens": 396,
+        "latency_ms": 9167
+      },
+      "seconds": 9.3
+    }
+  ]
+}

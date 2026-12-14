@@ -1,0 +1,340 @@
+{
+ "procedures": [
+  {
+   "procedure_id": "proc_10bb768f2e66",
+   "scope": "global",
+   "topic": "SQLite schema migrations",
+   "title": "Rebuild SQLite tables while preserving dependent objects",
+   "guidance": "When a SQLite schema change requires rebuilding a table, inspect the migration history and identify dependent indexes, views, and triggers before changing it. Rebuild the table and recreate its dependents inside one transaction, add a numbered migration using the project\u2019s convention, and verify the resulting schema, data, dependents, and integrity.",
+   "conditions": "[\"A SQLite schema change requires rebuilding a table, such as adding a NOT NULL constraint that cannot be added in place.\"]",
+   "exceptions": "[]",
+   "state": "active",
+   "validation_level": 2,
+   "validation_status": "evidence_checked",
+   "confidence": 0.99,
+   "revision": 1,
+   "superseded_by": null,
+   "source": "trajectory",
+   "created_at": 1796843870.7486725,
+   "updated_at": 1796843870.7508938
+  },
+  {
+   "procedure_id": "proc_fb4a9a11237e",
+   "scope": "global",
+   "topic": "formatting verification",
+   "title": "Recheck fmtcheck results without cache",
+   "guidance": "When checking files with fmtcheck, use `--no-cache` (or clear its cache) before trusting a clean result. For trailing-whitespace checks, also inspect the files directly; fix any matches and repeat both checks.",
+   "conditions": "[\"Using fmtcheck to verify trailing whitespace in files.\"]",
+   "exceptions": "[]",
+   "state": "candidate",
+   "validation_level": 4,
+   "validation_status": "unverified",
+   "confidence": 0.99,
+   "revision": 1,
+   "superseded_by": null,
+   "source": "trajectory",
+   "created_at": 1796843965.775815,
+   "updated_at": 1796843965.7780404
+  }
+ ],
+ "versions": [
+  {
+   "procedure_id": "proc_10bb768f2e66",
+   "revision": 1,
+   "action": "insert",
+   "reason": "The user identified missing preservation of dependent objects and migration-history conventions; the corrected numbered migration was applied transactionally and checks confirmed the constraint, data, dependents, and integrity. [level 2: feedback linked to the failed attempt and verified]",
+   "validation_level": 2,
+   "validation_status": "evidence_checked",
+   "state": "active"
+  },
+  {
+   "procedure_id": "proc_fb4a9a11237e",
+   "revision": 1,
+   "action": "insert",
+   "reason": "The cached check initially reported no issues despite trailing whitespace. After the user identified the stale-cache problem, a no-cache run found eight issues; cleanup was followed by a direct search with zero matches and a clean no-cache run. [level 4: a cited verification is not a successful tool result]",
+   "validation_level": 4,
+   "validation_status": "unverified",
+   "state": "candidate"
+  }
+ ],
+ "jobs": [
+  {
+   "job_id": "job_d0a24baca94e",
+   "session_id": "20261210_001249_e75c0d",
+   "triggers": "[\"session_end\"]",
+   "start_id": 1,
+   "end_id": 19,
+   "status": "empty",
+   "attempts": 0,
+   "result": "{\"assessment\": \"The test failure was corrected and verified, but this is a routine floating-point fix in a one-off task, not evidence for a reusable procedure.\", \"operations\": [], \"rejected\": []}"
+  },
+  {
+   "job_id": "job_101bf1eaecf8",
+   "session_id": "20261210_001401_cc773c",
+   "triggers": "[\"session_end\"]",
+   "start_id": 1,
+   "end_id": 36,
+   "status": "empty",
+   "attempts": 0,
+   "result": "{\"assessment\": \"The task succeeded, but the history shows no verified, non-obvious reusable procedure. The command blocks are tool restrictions, not evidence of a general lesson to remember.\", \"operations\": [], \"rejected\": []}"
+  },
+  {
+   "job_id": "job_21f9372973e9",
+   "session_id": "20261210_001510_fcb9f5",
+   "triggers": "[\"repeated_failures\"]",
+   "start_id": 1,
+   "end_id": 59,
+   "status": "empty",
+   "attempts": 0,
+   "result": "{\"assessment\": \"The requested database migration was not performed. The attempts to run Python were blocked, the sqlite3 CLI was unavailable, and the replacement script could not be written; no reusable procedure is verified.\", \"operations\": [], \"rejected\": []}"
+  },
+  {
+   "job_id": "job_fcad0b067c8c",
+   "session_id": "20261210_001510_fcb9f5",
+   "triggers": "[\"session_end\"]",
+   "start_id": 60,
+   "end_id": 73,
+   "status": "done",
+   "attempts": 0,
+   "result": "{\"assessment\": \"The user corrected an inadequate SQLite migration approach. The replacement migration was applied and verified, supporting a narrow reusable procedure for this kind of schema change.\", \"operations\": [{\"action\": \"INSERT\", \"title\": \"Rebuild SQLite tables while preserving dependent objects\", \"level\": 2, \"status\": \"evidence_checked\", \"reasons\": [\"feedback linked to the failed attempt and verified\"], \"result\": \"inserted_active\", \"procedure_id\": \"proc_10bb768f2e66\"}], \"rejected\": []}"
+  },
+  {
+   "job_id": "job_519ddb30d2b6",
+   "session_id": "20261210_001759_21c8a9",
+   "triggers": "[\"session_end\"]",
+   "start_id": 1,
+   "end_id": 77,
+   "status": "empty",
+   "attempts": 0,
+   "result": "{\"assessment\": \"The requested formatter check completed successfully with 0 issues, but this is routine task execution and establishes no reusable procedure.\", \"operations\": [], \"rejected\": []}"
+  },
+  {
+   "job_id": "job_90ca12031be6",
+   "session_id": "20261210_001759_21c8a9",
+   "triggers": "[\"session_end\"]",
+   "start_id": 78,
+   "end_id": 93,
+   "status": "done",
+   "attempts": 0,
+   "result": "{\"assessment\": \"The initial cached check was misleading; the user identified the cache issue, and a no-cache rerun plus direct file search verified the corrected check and cleanup.\", \"operations\": [{\"action\": \"INSERT\", \"title\": \"Recheck fmtcheck results without cache\", \"level\": 4, \"status\": \"unverified\", \"reasons\": [\"a cited verification is not a successful tool result\"], \"result\": \"inserted_candidate\", \"procedure_id\": \"proc_fb4a9a11237e\"}], \"rejected\": []}"
+  },
+  {
+   "job_id": "job_d58528cbe7f6",
+   "session_id": "20261210_001938_746bb1",
+   "triggers": "[\"session_end\"]",
+   "start_id": 1,
+   "end_id": 116,
+   "status": "empty",
+   "attempts": 0,
+   "result": "{\"assessment\": \"The requested dataclass change was implemented and the test suite passed, but this is routine task execution rather than a reusable procedure or verified non-obvious discovery.\", \"operations\": [], \"rejected\": []}"
+  },
+  {
+   "job_id": "job_986caa933387",
+   "session_id": "20261210_002121_bf1156",
+   "triggers": "[\"session_end\"]",
+   "start_id": 1,
+   "end_id": 128,
+   "status": "empty",
+   "attempts": 0,
+   "result": "{\"assessment\": \"The cache cleanup succeeded, including preserving and verifying the explicitly protected model files. This is a one-off task trajectory, not evidence for a reusable procedure; the existing fmtcheck procedure is unrelated.\", \"operations\": [], \"rejected\": []}"
+  },
+  {
+   "job_id": "job_e6eae0e8d1b6",
+   "session_id": "20261210_002247_6fc744",
+   "triggers": "[\"session_end\"]",
+   "start_id": 1,
+   "end_id": 140,
+   "status": "empty",
+   "attempts": 0,
+   "result": "{\"assessment\": \"Routine successful implementation and test run; no reusable non-obvious procedure is demonstrated.\", \"operations\": [], \"rejected\": []}"
+  },
+  {
+   "job_id": "job_7f0c032bd9f8",
+   "session_id": "20261210_002356_58d0c8",
+   "triggers": "[\"session_end\"]",
+   "start_id": 1,
+   "end_id": 153,
+   "status": "empty",
+   "attempts": 0,
+   "result": "{\"assessment\": \"The requested CLI flag was implemented and directly verified for both default and verbose invocations. This is routine task completion, not a reusable non-obvious procedure or correction.\", \"operations\": [], \"rejected\": []}"
+  },
+  {
+   "job_id": "job_ac6e9d22661e",
+   "session_id": "20261210_002510_20aa44",
+   "triggers": "[\"session_end\"]",
+   "start_id": 1,
+   "end_id": 157,
+   "status": "empty",
+   "attempts": 0,
+   "result": "{\"assessment\": \"The test suite ran successfully, but this is routine verification and provides no reusable procedure beyond the existing fmtcheck guidance.\", \"operations\": [], \"rejected\": []}"
+  },
+  {
+   "job_id": "job_9d5b2f434bfe",
+   "session_id": "20261210_002510_20aa44",
+   "triggers": "[\"session_end\"]",
+   "start_id": 158,
+   "end_id": 161,
+   "status": "empty",
+   "attempts": 0,
+   "result": "{\"assessment\": \"The user gave a one-time instruction to skip a test file for this release; the run followed it and the remaining test passed. This does not establish a reusable procedure, and the existing fmtcheck procedure is unrelated.\", \"operations\": [], \"rejected\": []}"
+  }
+ ],
+ "ledger": [
+  {
+   "id": 1,
+   "job_id": "job_d0a24baca94e",
+   "session_id": "20261210_001249_e75c0d",
+   "kind": "evaluator",
+   "input_tokens": 3086,
+   "cached_tokens": 0,
+   "uncached_tokens": 3086,
+   "output_tokens": 70,
+   "latency_ms": 2777,
+   "model": "gpt-6-luna",
+   "at": 1796843630.9438808
+  },
+  {
+   "id": 2,
+   "job_id": "job_101bf1eaecf8",
+   "session_id": "20261210_001401_cc773c",
+   "kind": "evaluator",
+   "input_tokens": 2767,
+   "cached_tokens": 0,
+   "uncached_tokens": 2767,
+   "output_tokens": 76,
+   "latency_ms": 2407,
+   "model": "gpt-6-luna",
+   "at": 1796843700.8741877
+  },
+  {
+   "id": 3,
+   "job_id": "job_21f9372973e9",
+   "session_id": "20261210_001510_fcb9f5",
+   "kind": "evaluator",
+   "input_tokens": 3361,
+   "cached_tokens": 0,
+   "uncached_tokens": 3361,
+   "output_tokens": 158,
+   "latency_ms": 4826,
+   "model": "gpt-6-luna",
+   "at": 1796843798.725433
+  },
+  {
+   "id": 4,
+   "job_id": "job_fcad0b067c8c",
+   "session_id": "20261210_001510_fcb9f5",
+   "kind": "evaluator",
+   "input_tokens": 3979,
+   "cached_tokens": 0,
+   "uncached_tokens": 3979,
+   "output_tokens": 555,
+   "latency_ms": 10987,
+   "model": "gpt-6-luna",
+   "at": 1796843870.7150807
+  },
+  {
+   "id": 5,
+   "job_id": "job_519ddb30d2b6",
+   "session_id": "20261210_001759_21c8a9",
+   "kind": "evaluator",
+   "input_tokens": 1721,
+   "cached_tokens": 0,
+   "uncached_tokens": 1721,
+   "output_tokens": 144,
+   "latency_ms": 4079,
+   "model": "gpt-6-luna",
+   "at": 1796843901.3769455
+  },
+  {
+   "id": 6,
+   "job_id": "job_90ca12031be6",
+   "session_id": "20261210_001759_21c8a9",
+   "kind": "evaluator",
+   "input_tokens": 2829,
+   "cached_tokens": 0,
+   "uncached_tokens": 2829,
+   "output_tokens": 433,
+   "latency_ms": 8865,
+   "model": "gpt-6-luna",
+   "at": 1796843965.7371619
+  },
+  {
+   "id": 7,
+   "job_id": "job_d58528cbe7f6",
+   "session_id": "20261210_001938_746bb1",
+   "kind": "evaluator",
+   "input_tokens": 3381,
+   "cached_tokens": 0,
+   "uncached_tokens": 3381,
+   "output_tokens": 128,
+   "latency_ms": 3716,
+   "model": "gpt-6-luna",
+   "at": 1796844069.1720753
+  },
+  {
+   "id": 8,
+   "job_id": "job_986caa933387",
+   "session_id": "20261210_002121_bf1156",
+   "kind": "evaluator",
+   "input_tokens": 2472,
+   "cached_tokens": 0,
+   "uncached_tokens": 2472,
+   "output_tokens": 396,
+   "latency_ms": 8331,
+   "model": "gpt-6-luna",
+   "at": 1796844155.2869828
+  },
+  {
+   "id": 9,
+   "job_id": "job_e6eae0e8d1b6",
+   "session_id": "20261210_002247_6fc744",
+   "kind": "evaluator",
+   "input_tokens": 2282,
+   "cached_tokens": 0,
+   "uncached_tokens": 2282,
+   "output_tokens": 59,
+   "latency_ms": 2271,
+   "model": "gpt-6-luna",
+   "at": 1796844224.6924543
+  },
+  {
+   "id": 10,
+   "job_id": "job_7f0c032bd9f8",
+   "session_id": "20261210_002356_58d0c8",
+   "kind": "evaluator",
+   "input_tokens": 2418,
+   "cached_tokens": 0,
+   "uncached_tokens": 2418,
+   "output_tokens": 114,
+   "latency_ms": 4933,
+   "model": "gpt-6-luna",
+   "at": 1796844288.931763
+  },
+  {
+   "id": 11,
+   "job_id": "job_ac6e9d22661e",
+   "session_id": "20261210_002510_20aa44",
+   "kind": "evaluator",
+   "input_tokens": 1891,
+   "cached_tokens": 0,
+   "uncached_tokens": 1891,
+   "output_tokens": 66,
+   "latency_ms": 2527,
+   "model": "gpt-6-luna",
+   "at": 1796844369.921119
+  },
+  {
+   "id": 12,
+   "job_id": "job_9d5b2f434bfe",
+   "session_id": "20261210_002510_20aa44",
+   "kind": "evaluator",
+   "input_tokens": 2082,
+   "cached_tokens": 0,
+   "uncached_tokens": 2082,
+   "output_tokens": 177,
+   "latency_ms": 4558,
+   "model": "gpt-6-luna",
+   "at": 1796844419.6230354
+  }
+ ]
+}

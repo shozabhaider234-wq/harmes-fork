@@ -1294,13 +1294,16 @@ class HermesCLI(CLIInitMixin, CLITuiRuntimeMixin, CLIProcessNotificationsMixin, 
         return True
 
     def _run_plugin_slash_command(self, base_cmd: str, user_args: str) -> None:
+        from agent.subagent_lifecycle import bind_subagent_parent
         from hermes_cli.plugins import get_plugin_command_handler, resolve_plugin_command_result
 
         plugin_handler = get_plugin_command_handler(base_cmd.lstrip("/"))
         if not plugin_handler:
             return
         try:
-            result = resolve_plugin_command_result(plugin_handler(user_args))
+            # Outside a turn nothing else binds the parent a handler's subagents need.
+            with bind_subagent_parent(getattr(self, "agent", None)):
+                result = resolve_plugin_command_result(plugin_handler(user_args))
             if result:
                 _cprint(str(result))
         except Exception as e:

@@ -1,0 +1,60 @@
+# .github/workflows/memd-tests.yml
+name: memd tests
+
+# memd's cargo workspace plus memd/tests, which pytest's `testpaths` and the
+# `rust` lane (bootstrap installer only) never reach. No ONNX runtime or model:
+# default features are off and the Python tests drive a `--synthetic` daemon.
+# Both OSes are needed: each covers its own transport (Unix socket, named pipe).
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: memd-tests-${{ github.ref_type == 'tag' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  memd:
+    name: memd (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Restore cargo cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            memd/target
+          key: cargo-memd-${{ runner.os }}-${{ hashFiles('memd/Cargo.lock') }}
+
+      # The cargo steps keep the default shell: under `bash` on Windows, Git's
+      # link.exe can shadow the MSVC linker on PATH.
+      - name: cargo test
+        run: cargo test --manifest-path memd/Cargo.toml --workspace --no-default-features --locked
+
+      # `cargo test` does not leave the daemon binary behind. memd/tests look for
+      # it at memd/target/debug/memd[.exe] unless MEMD_BIN (which run_tests.sh
+      # forwards) names another one; the default target directory needs neither.
+      - name: Build the memd daemon
+        run: cargo build --manifest-path memd/Cargo.toml -p memd --no-default-features --locked
+
+      - name: Set up locked Python and test dependencies
+        uses: ./.github/actions/setup-pm
+        with:
+          extras: '[]'
+          test-environment: 'true'
+          prune-python-cache: true
+
+      - name: Run memd Python tests
+        shell: bash
+        run: scripts/run_tests.sh memd/tests

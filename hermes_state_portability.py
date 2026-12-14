@@ -17,6 +17,7 @@ from hermes_cli.timefmt import coerce_epoch
 from hermes_state_ids import new_session_id
 from hermes_state_common import SCHEMA_SQL, _PREVIEW_RAW_SUBQUERY_SQL, _shape_preview, _sql_session_last_active
 from hermes_state_messages import _parse_tool_calls, _tool_calls_count
+from hermes_state_session_graph import core_schema_dependents, export_dependents, insert_dependents
 
 # Pre-split logger identity so log filtering/capture is unchanged.
 logger = logging.getLogger("hermes_state")
@@ -82,6 +83,21 @@ def _rich_select(select_cols: str, where: str, tail: str = "", prompt_select: Op
 
 
 _PROMPT_RESOLVED_SQL = "COALESCE(sp.prompt, s.system_prompt) AS _system_prompt_resolved"
+
+
+def _history_tables() -> set:
+    """Session-owned tables that travel in an export beside ``messages`` (which has its own validated
+    path). Lazily created tables are live surface state, which an import never restores."""
+    return {edge.table for edge in core_schema_dependents()} - {"messages"}
+
+
+def _is_row_map(value: Any) -> bool:
+    """``{table: [flat row objects]}``, the shape of an export's ``dependents``."""
+    return isinstance(value, dict) and all(
+        isinstance(rows, list) and all(
+            isinstance(row, dict) and all(cell is None or isinstance(cell, (str, int, float)) for cell in row.values())
+            for row in rows)
+        for rows in value.values())
 
 
 def _export_timings(messages: List[Dict[str, Any]], session_id: Optional[str] = None) -> Dict[str, Any]:
@@ -285,15 +301,30 @@ class SessionPortabilityMixin:
         messages = self.get_messages(session["id"], include_inactive=include_inactive, include_compacted=include_compacted)
         return {**session, "messages": messages, "timings": _export_timings(messages, session["id"])}
 
+    def export_history_rows(self, session_ids: List[str]) -> Dict[str, Dict[str, List[Dict[str, Any]]]]:
+        """Each session's export ``dependents`` block; ``{}`` for a session without such rows."""
+        return self._read_retrying_ioerr(lambda conn: export_dependents(conn, session_ids, _history_tables()))
+
+    def _add_history_rows(self, exported: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        history = self.export_history_rows([row["id"] for row in exported])
+        for row in exported:
+            if history[row["id"]]:
+                row["dependents"] = history[row["id"]]
+        return exported
+
     def export_session(self, session_id: str, include_compacted: bool = False,
                        include_inactive: bool = False) -> Optional[Dict[str, Any]]:
         """Export a single session with all its messages as a dict. ``include_compacted`` adds the turns
         in-place compaction archived (the history the user still sees); it stays off for payloads that go
         back through :meth:`import_sessions`, because that projection is deduped and ordered for display, and
         importing it would make those turns live context. ``include_inactive`` exports every row in storage
-        order with its ``active``/``compacted`` flags, which :meth:`import_sessions` restores as archived."""
+        order with its ``active``/``compacted`` flags, which :meth:`import_sessions` restores as archived.
+        Except in the display projection, the other session-owned history rows ride in ``dependents``."""
         session = self.get_session(session_id)
-        return self._with_messages(session, include_compacted, include_inactive) if session else None
+        if not session:
+            return None
+        exported = self._with_messages(session, include_compacted, include_inactive)
+        return exported if include_compacted else self._add_history_rows([exported])[0]
 
     def export_session_lineage(self, session_id: str, include_compacted: bool = False,
                                include_inactive: bool = False) -> Optional[Dict[str, Any]]:
@@ -336,8 +367,9 @@ class SessionPortabilityMixin:
                 messages_by_session[row["session_id"]].append(
                     self._row_to_message_dict(row, warn_context="get_messages", summary_flag=True)
                 )
-        return [{**session, "messages": messages_by_session[session["id"]],
-                 "timings": _export_timings(messages_by_session[session["id"]], session["id"])} for session in sessions]
+        return self._add_history_rows([
+            {**session, "messages": messages_by_session[session["id"]],
+             "timings": _export_timings(messages_by_session[session["id"]], session["id"])} for session in sessions])
 
     def adopt_session_lineage_from(self, donor_db: Any, session_id: str, *, retire_donor: bool = True) -> Dict[str, Any]:
         """Adopt *session_id*'s full compression lineage from *donor_db* (stranded-bot-session
@@ -516,6 +548,8 @@ class SessionPortabilityMixin:
             raise ValueError("messages exceeds the per-session import limit")
         if any(not isinstance(msg, dict) for msg in messages):
             raise ValueError("messages must contain only objects")
+        if raw.get("dependents") is not None and not _is_row_map(raw["dependents"]):
+            raise ValueError("dependents must map table names to lists of flat row objects")
         try:
             # `timings` is derived from the messages at export time and rebuilt on the next export;
             # it must not eat into the size budget of the content it merely describes.
@@ -547,6 +581,7 @@ class SessionPortabilityMixin:
             **{col: self._coerce_or(raw.get(col), int, 0) for col in _IMPORT_INT_COLS},
         }
         conn.execute(_IMPORT_SESSION_INSERT_SQL, params)
+        insert_dependents(conn, session_id, raw.get("dependents") or {}, _history_tables())
         def _json_value(value: Any) -> Any:
             return safe_json_loads(value, default=value) if isinstance(value, str) else value
         sanitized_messages = [

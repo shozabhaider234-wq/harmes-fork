@@ -1,0 +1,42 @@
+2 jobs, concurrency 2
+[2026-12-11T04:49:09+00:00] B-MA-W4-r1 #1 o1-day1: success_first tokens=105608
+[2026-12-11T04:54:40+00:00] A-MA-W4-r1 #1 o1-day1: success_first tokens=87776
+[2026-12-11T04:55:22+00:00] B-MA-W4-r1 #2 o2-day2: success_first tokens=107445
+[2026-12-11T04:56:10+00:00] A-MA-W4-r1 #2 o2-day2: success_first tokens=105920
+[2026-12-11T04:57:00+00:00] B-MA-W4-r1 #3 o3-day3: success_first tokens=200186
+[2026-12-11T04:59:59+00:00] A-MA-W4-r1 #3 o3-day3: failure tokens=378468
+[2026-12-11T05:00:50+00:00] B-MA-W4-r1 #4 o4-storm: failure tokens=411481
+[2026-12-11T05:02:00+00:00] B-MA-W4-r1 #5 o5-tally: success_first tokens=86258
+[2026-12-11T05:07:10+00:00] A-MA-W4-r1 #4 o4-storm: success_after_feedback tokens=308800
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 50816)
+Traceback (most recent call last):
+  File "C:\Python315\Lib\socketserver.py", line 694, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python315\Lib\socketserver.py", line 359, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python315\Lib\socketserver.py", line 763, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "C:\Python315\Lib\http\server.py", line 474, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Python315\Lib\http\server.py", line 462, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "E:\AI_Project_Sem3\harmes-fork\benchmarks\memory_architecture\suite_c.py", line 616, in do_POST
+    return self._send(*outer.try_assign(body))
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "E:\AI_Project_Sem3\harmes-fork\benchmarks\memory_architecture\suite_c.py", line 602, in _send
+    self.wfile.write(b)
+    ~~~~~~~~~~~~~~~~^^^
+  File "C:\Python315\Lib\socketserver.py", line 842, in write
+    self._sock.sendall(b)
+    ~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+----------------------------------------
+[2026-12-11T05:10:45+00:00] A-MA-W4-r1 #5 o5-tally: success_first tokens=102468
+[2026-12-11T05:11:11+00:00] B-MA-W4-r1 #6 o6-day5: failure tokens=405964
+[2026-12-11T05:15:27+00:00] A-MA-W4-r1 #6 o6-day5: failure tokens=396350

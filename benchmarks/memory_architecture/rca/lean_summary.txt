@@ -1,0 +1,41 @@
+stage lean-dev: 28 runs; conversations ['D', 'E', 'F', 'H', 'U', 'V', 'W']; reps [1, 2]
+
+== full: 14 conversations
+  review calls 43  input 797,078 (cached 718,208, uncached 78,870)  output 10,276  total 807,354  per call input 18,536  latency mean 8.1s median 7.5s
+  main agent calls 301  total 5,339,992 (uncached 552,371)   all tokens 8,499,071
+  recalled 132/136  updates 18/20  stale 2  redundant 2  polluted 5  records 139  kind 125/132  target 104/121  retention 87/88  reviews 43 (no committed operation 10)
+
+== lean: 14 conversations
+  review calls 44  input 51,941 (cached 0, uncached 51,941)  output 10,429  total 62,370  per call input 1,180  latency mean 11.4s median 9.2s
+  main agent calls 297  total 5,239,629 (uncached 630,370)   all tokens 7,595,621
+  recalled 135/136  updates 18/20  stale 2  redundant 4  polluted 3  records 146  kind 132/135  target 109/123  retention 88/88  reviews 44 (no committed operation 7)
+
+per conversation (rep): arm review tokens | all tokens | recalled | updates | stale | redundant | retention
+  D r1 full    37,347 |   730,812 | 7/7 | 1/1 | 0 | 0 | 6/6
+  D r1 lean     3,885 |   564,623 | 7/7 | 1/1 | 0 | 0 | 6/6
+  D r2 full    37,333 |   649,670 | 7/7 | 1/1 | 0 | 0 | 6/6
+  D r2 lean     3,064 |   671,197 | 7/7 | 1/1 | 0 | 0 | 6/6
+  E r1 full    75,879 |   641,034 | 9/9 | 1/1 | 0 | 0 | 7/7
+  E r1 lean     5,359 |   549,088 | 9/9 | 1/1 | 0 | 0 | 7/7
+  E r2 full    76,290 |   680,132 | 9/9 | 1/1 | 0 | 0 | 7/7
+  E r2 lean     6,726 |   570,577 | 9/9 | 1/1 | 0 | 1 | 7/7
+  F r1 full    75,110 |   642,236 | 10/10 | 1/1 | 0 | 0 | 7/7
+  F r1 lean     5,410 |   561,434 | 10/10 | 1/1 | 0 | 0 | 7/7
+  F r2 full    74,389 |   634,580 | 10/10 | 1/1 | 0 | 0 | 7/7
+  F r2 lean     5,357 |   662,625 | 10/10 | 1/1 | 0 | 0 | 7/7
+  H r1 full    74,043 |   815,938 | 8/10 | 1/1 | 0 | 0 | 5/6
+  H r1 lean     4,923 |   416,944 | 10/10 | 1/1 | 0 | 0 | 6/6
+  H r2 full    72,802 |   491,309 | 9/10 | 1/1 | 0 | 0 | 6/6
+  H r2 lean     5,004 |   456,329 | 9/10 | 1/1 | 0 | 0 | 6/6
+  U r1 full    39,465 |   659,390 | 10/10 | 2/2 | 0 | 0 | 6/6
+  U r1 lean     3,694 |   562,515 | 10/10 | 1/2 | 1 | 1 | 6/6
+  U r2 full    54,788 |   451,161 | 9/10 | 2/2 | 0 | 2 | 6/6
+  U r2 lean     4,563 |   363,400 | 10/10 | 2/2 | 0 | 1 | 6/6
+  V r1 full    38,314 |   597,310 | 11/11 | 2/2 | 0 | 0 | 6/6
+  V r1 lean     3,220 |   629,571 | 11/11 | 1/2 | 1 | 0 | 6/6
+  V r2 full    38,306 |   654,492 | 11/11 | 0/2 | 2 | 0 | 6/6
+  V r2 lean     4,291 |   320,527 | 11/11 | 2/2 | 0 | 0 | 6/6
+  W r1 full    56,568 |   391,822 | 11/11 | 2/2 | 0 | 0 | 6/6
+  W r1 lean     3,473 |   610,204 | 11/11 | 2/2 | 0 | 1 | 6/6
+  W r2 full    56,720 |   459,185 | 11/11 | 2/2 | 0 | 0 | 6/6
+  W r2 lean     3,401 |   656,587 | 11/11 | 2/2 | 0 | 0 | 6/6

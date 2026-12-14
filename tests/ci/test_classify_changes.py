@@ -43,6 +43,7 @@ DEFAULT = {
     "bootstrap": True,
     "desktop_updater": True,
     "rust": True,
+    "memd": True,
     "mcp_catalog": False,
     "ci_review": True,
 }
@@ -72,6 +73,7 @@ def _lanes(python=False, frontend=False, site=False, scan=False, deps=False, uv_
         "bootstrap": bootstrap,
         "desktop_updater": desktop_updater,
         "rust": rust,
+        "memd": _python_prod,
         "mcp_catalog": mcp_catalog,
         "ci_review": ci_review,
     }
@@ -314,6 +316,17 @@ CASES = {
 @pytest.mark.parametrize("files,expected", CASES.values(), ids=CASES.keys())
 def test_classify(files, expected):
     assert classify(files) == expected
+
+
+@pytest.mark.parametrize(
+    "path",
+    sorted({f for files, _ in CASES.values() for f in files if f.strip()}
+           | {"memd/crates/memd/src/main.rs", "memd/README.md", "memd/tests/test_context_builder.py"}),
+)
+def test_memd_lane_follows_the_memd_tree_and_product_python(path):
+    """memd/tests drive core modules, so product Python can break them too."""
+    lanes = classify([path])
+    assert lanes["memd"] == (path.startswith("memd/") or lanes["python_prod"])
 
 
 _REPO = Path(__file__).resolve().parents[2]

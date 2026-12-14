@@ -601,8 +601,10 @@ def _run_plugin_command(handler, arg: str, session=None) -> str:
     #108698; ``_set_session_context`` is the turn path's own seam."""
     plugins = _tools_mod("hermes_cli.plugins")
     tokens = _set_session_context(session.get("session_key", "") or "", cwd=str(session.get("cwd") or "")) if session else []
+    bind_parent = _tools_mod("agent.subagent_lifecycle").bind_subagent_parent
     try:
-        return str(plugins.resolve_plugin_command_result(handler(arg)) or "")
+        with bind_parent(session.get("agent") if session else None):
+            return str(plugins.resolve_plugin_command_result(handler(arg)) or "")
     finally:
         _clear_session_context(tokens)
 

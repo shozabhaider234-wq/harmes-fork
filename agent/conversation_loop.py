@@ -748,9 +748,6 @@ def _restore_or_build_system_prompt(agent, system_message, conversation_history)
     Mutates ``agent._cached_system_prompt`` and persists a freshly-built prompt on first
     build. Row states ``missing``/``null``/``empty``/``present`` are logged and DB
     failures log at WARNING so silent prefix-cache misses show in ``agent.log``."""
-    # A missing prompt on a resumed session is not permission to invent a new
-    # immutable snapshot for its existing lineage.
-    agent._initial_context_allow_create = not bool(conversation_history)
     stored_prompt = None
     stored_state = "missing"
     session_row = None
@@ -814,6 +811,8 @@ def _restore_or_build_system_prompt(agent, system_message, conversation_history)
         # ADDS what the new surface brought (a tui -> desktop switch pays a break no freeze can
         # avoid), and what it carries FORWARD is named in the note instead, so a tool that can
         # only answer ``tool_error("desktop only")`` here does not read as a live capability.
+        from agent.compact_initial_context import apply_saved_tool_surface
+        apply_saved_tool_surface(agent)  # before the pin: a fresh build offers a tool this session dropped
         built_for_this_surface = _restore_pinned_tools(agent, session_row)
         if announced_switch:
             note_inert_pinned_tools(agent, built_for_this_surface)

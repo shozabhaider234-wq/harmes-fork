@@ -42,10 +42,7 @@ def export_markdown(store, directory):
     directory.mkdir(parents=True, exist_ok=False)
     for target, filename in (("memory","MEMORY.md"), ("user","USER.md")):
         # Reload through the selected backend, not a stale prompt snapshot.
-        result = store._mutate(target, lambda entries, limit: {"success":True,"entries":list(entries)}, skip_drift=True)
-        if not result.get("success"):
-            raise RuntimeError(result.get("error"))
-        (directory / filename).write_text(ENTRY_DELIMITER.join(result["entries"]), encoding="utf-8")
+        (directory / filename).write_text(ENTRY_DELIMITER.join(store.export_entries(target)), encoding="utf-8")
 
 
 def main():

@@ -99,6 +99,7 @@ class PrimeLearner:
         data.setdefault("learning_runs", {})
         data.setdefault("automatic_triggers", {})
         data.setdefault("session_guidance", {})
+        data.setdefault("outcome_detection_runs", [])
         return data
 
     def _write(self, data: dict) -> None:
@@ -154,17 +155,66 @@ class PrimeLearner:
             item = self._read()["experiences"].get(experience_id)
             return dict(item) if item is not None else None
 
-    def label(self, experience_id: str, outcome: bool | None) -> None:
-        """Attach an explicit human outcome; unknown stays unknown until labeled."""
-        if outcome is not None and not isinstance(outcome, bool):
-            raise ValueError("outcome must be true, false, or null")
+    def label(self, experience_id: str, outcome: bool | str | None) -> None:
+        """Attach an explicit human outcome (True, False, "partial" or None). It always wins over detection."""
+        if outcome is not None and outcome != "partial" and not isinstance(outcome, bool):
+            raise ValueError("outcome must be true, false, 'partial', or null")
         with self._locked():
             data = self._read()
             item = data["experiences"].get(experience_id)
             if item is None:
                 raise ValueError(f"unknown experience {experience_id!r}")
-            item["objective_outcome"] = outcome
+            item["objective_outcome"] = outcome if isinstance(outcome, bool) else None
             item["evaluation_status"] = "human_labeled" if outcome is not None else "pending_human_label"
+            item["outcome"] = {True: "success", False: "failure", "partial": "partial"}.get(outcome, "unknown")
+            item["outcome_source"] = "human" if outcome is not None else None
+            self._write(data)
+
+    def session_experiences(self, session_id: str) -> list[dict]:
+        """Detached experiences of one session in capture order."""
+        with self._locked():
+            return [dict(item) for item in self._read()["experiences"].values()
+                    if str(item.get("session_id") or "") == session_id]
+
+    def record_detection(self, session_id: str, verdicts: dict[str, dict], turns_seen: int) -> None:
+        """Write detected outcomes onto experiences, never over a human label, linking feedback to the attempt
+        it is about. ``verdicts``: experience_id -> outcome, evidence, confidence, source[, feedback_on, kind]."""
+        with self._locked():
+            data = self._read()
+            items = data["experiences"]
+            for experience_id, verdict in verdicts.items():
+                item = items.get(experience_id)
+                if item is None or item.get("evaluation_status") == "human_labeled":
+                    continue
+                outcome = verdict["outcome"]
+                item.update(outcome=outcome, outcome_source=verdict.get("source", "llm"),
+                            outcome_evidence=verdict.get("evidence", ""),
+                            outcome_confidence=verdict.get("confidence"), detected_through=turns_seen,
+                            objective_outcome={"success": True, "failure": False}.get(outcome),
+                            evaluation_status="auto_detected" if outcome in ("success", "failure") else "auto_unresolved")
+                for key in ("objective_id", "downgraded", "revised_by"):
+                    if verdict.get(key):
+                        item[key] = verdict[key]
+                    else:
+                        item.pop(key, None)
+                target = verdict.get("feedback_on")
+                if target and target in items and verdict.get("feedback_kind") not in (None, "none"):
+                    item["feedback_on"] = {"experience_id": target, "kind": verdict["feedback_kind"]}
+                    links = items[target].setdefault("feedback_from", [])
+                    link = {"experience_id": experience_id, "kind": verdict["feedback_kind"]}
+                    if link not in links:
+                        links.append(link)
+                    if verdict["feedback_kind"] == "correction":
+                        items[target]["corrected_by"] = experience_id
+                else:
+                    item.pop("feedback_on", None)
+            self._write(data)
+
+    def record_detection_run(self, run: dict) -> None:
+        """Ledger of evaluator calls (tokens, latency) so detection cost stays auditable."""
+        with self._locked():
+            data = self._read()
+            data["outcome_detection_runs"].append({**run, "at": datetime.now(timezone.utc).isoformat()})
             self._write(data)
 
     def claim_automatic_trigger(self, trigger_id: str, experience_ids: Iterable[str] = ()) -> bool:
@@ -327,7 +377,8 @@ class PrimeLearner:
         with self._locked():
             data = self._read()
             experiences = list(data["experiences"].values())
-            already_used = {ref for item in data["proposals"].values() for ref in item["evidence_refs"]}
+            already_used = {ref for item in data["proposals"].values()
+                            if item["status"] != "failed" for ref in item["evidence_refs"]}
             already_reviewed = {
                 ref for run in data["learning_runs"].values()
                 if run["status"] != "failed" for ref in run["experience_refs"]

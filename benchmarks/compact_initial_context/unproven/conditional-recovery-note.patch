@@ -1,0 +1,101 @@
+Conditional session_search wording in compression notes. NOT PROVEN, so not committed (2026-12-01).
+Real model, C-01..C-05: answers using memory were 6/13 in one batch and 14/15 in the next (old note: 15/15, 12/15).
+Base commit: 7a4e5909b4. Apply with: git apply benchmarks/compact_initial_context/unproven/conditional-recovery-note.patch
+
+diff --git a/agent/context_compressor.py b/agent/context_compressor.py
+index 53bad5bd9f..0f4c20109a 100644
+--- a/agent/context_compressor.py
++++ b/agent/context_compressor.py
+@@ -959,7 +959,8 @@ _LEAN_TAIL_DEMOTE_MIN_CHARS = 1_500
+ 
+ def _lean_recovery_stub(tool_name: str, content_len: int, session_id: str) -> str:
+     """One-line replacement for a demoted tail tool result."""
+-    hint = f" Recover with session_search(query=..., session_id='{session_id}')" if session_id else ""
++    hint = (f" If the session_search tool is available, recover it with session_search(query=..., "
++            f"session_id='{session_id}')") if session_id else ""
+     return (
+         f"[{tool_name or 'tool'} output demoted at compaction — {content_len:,} "
+         f"chars preserved in session history.{hint}]"
+@@ -1012,17 +1013,22 @@ def _build_verbatim_user_section(turns: List[Dict[str, Any]]) -> str:
+ def _build_recovery_footer(session_id: str, region_len: int) -> str:
+     """Deterministic pointer to the compacted region in session history.
+     state.db keeps every pre-compaction message; naming the session_search re-access path lets the model
+-    treat compaction as deferred retrieval, not loss."""
++    treat compaction as deferred retrieval, not loss.
++
++    Conditional wording, not a tool check: the compressing agent is not always the reader (the gateway compacts
++    with a memory-only helper), and an unconditional order sent a session without the tool searching memory for
++    facts already in front of it."""
+     if not session_id:
+         return ""
+     return (
+         "\n\n" + _LEAN_RECOVERY_HEADING + "\n"
+         f"The {region_len} compacted message(s) remain fully preserved in "
+-        "session history. If you need any detail this summary does not carry "
++        "session history. Use what this summary and the messages after it "
++        "already state. If the task needs a detail they do not carry "
+         "(exact command output, file contents, error text, earlier "
+-        "reasoning), recover it with: "
++        "reasoning) and the session_search tool is available, recover it with: "
+         f"session_search(query='<keywords>', session_id='{session_id}') — "
+-        "do not guess at lost specifics when you can look them up."
++        "do not guess at lost specifics."
+     )
+ 
+ 
+@@ -1097,8 +1103,9 @@ def _build_anchor_index(turns: List[Dict[str, Any]]) -> str:
+     return (
+         "\n\n" + _LEAN_ANCHOR_HEADING + "\n"
+         + "\n".join(sections)
+-        + "\n(Exact identifiers from the compacted region — use these verbatim, "
+-        "and as session_search query anchors to recover their full context.)"
++        + "\n(Exact identifiers from the compacted region — use these verbatim. "
++        "If the session_search tool is available, they also work as session_search "
++        "query anchors for their full context.)"
+     )
+ 
+ 
+diff --git a/tests/agent/test_lean_single_aux_call.py b/tests/agent/test_lean_single_aux_call.py
+index 5fa5081b02..04156a8830 100644
+--- a/tests/agent/test_lean_single_aux_call.py
++++ b/tests/agent/test_lean_single_aux_call.py
+@@ -11,6 +11,7 @@ and pushed compactions to 7-11 minutes on slow aux routes):
+     still appended.
+ """
+ 
++import re
+ from unittest.mock import patch, MagicMock
+ 
+ import pytest
+@@ -20,6 +21,9 @@ from agent.context_compressor import (
+     _LEAN_ANCHOR_HEADING,
+     _LEAN_RECOVERY_HEADING,
+     _LEAN_SESSION_LOG_HEADING,
++    _build_anchor_index,
++    _build_recovery_footer,
++    _lean_recovery_stub,
+ )
+ 
+ 
+@@ -116,6 +120,21 @@ class TestLeanSingleAuxiliaryCall:
+         assert _LEAN_RECOVERY_HEADING in summary
+         assert "session_search" in summary
+ 
++    def test_every_session_search_pointer_is_conditional(self):
++        """Not every reader has session_search, and the compressing agent cannot tell: the gateway compresses with
++        a memory-only helper. So each pointer states its condition instead of ordering the call outright; a
++        memory-only session given the order searched memory for facts already in front of it."""
++        pointers = [
++            _build_recovery_footer("sess-1", 5),
++            _lean_recovery_stub("terminal", 2_000, "sess-1"),
++            _build_anchor_index([{"role": "user", "content": "see agent/foo.py"}]),
++        ]
++        for text in pointers:
++            naming = [part for part in re.split(r"(?<=\.)\s+", text) if "session_search" in part]
++            assert naming, text
++            for sentence in naming:
++                assert re.search(r"\bif\b[^.]*\bsession_search\b[^.]*\bavailable\b", sentence, re.I), sentence
++
+     def test_oversized_region_sampled_not_split_into_more_requests(self):
+         c = _mk_compressor()
+         turns = _big_region(n_rounds=120, tool_chars=6_000)  # ~720K chars raw

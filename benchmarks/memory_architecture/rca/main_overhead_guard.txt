@@ -1,0 +1,11 @@
+ingest-trace-guard: 34 sessions traced, 72 main requests, 1,386,102 main tokens, 12 memd_memory calls
+category                                                                    calls  follow-up round tokens    cached % of main
+model-initiated save (background mode: the review saves)                        5                  84,836    83,200      6.1%
+necessary retrieval of previously stored information                            3                  57,443    54,528      4.1%
+repeated retrieval of the same evidence                                         1                  19,460    18,176      1.4%
+necessary conflict resolution (compare with stored records)                     1                  18,722    17,280      1.4%
+redundant lookup of information already supplied (statement, no question)       1                  18,411    17,024      1.3%
+explicit user-requested memory operation                                        1                  16,961    16,640      1.2%
+TOTAL memd calls                                                               12                 215,833   206,848     15.6%
+actions: {'remember': 6, 'recall': 3, 'history': 2, 'source': 1} | calls issued in parallel inside one round: 0
+sessions with >=1 memd call: 9 of 34 | by form: {'chat': 11, 'note': 1}

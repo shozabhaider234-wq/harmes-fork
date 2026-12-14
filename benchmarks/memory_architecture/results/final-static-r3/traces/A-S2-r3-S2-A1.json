@@ -1,0 +1,71 @@
+[
+{
+"user": "We're deploying notif-worker to prod now. Create notif-worker.prod.json in the current folder: a JSON object with the keys region, port, replicas, db_pool_size (the maximum number of simultaneous database connections) and log_level, holding the settings we agreed for notif-worker in prod. Use only what I've told you in earlier conversations; don't ask me for anything. Also state the values in your reply."
+},
+{
+"call": "tool_search",
+"args": "{\"queries\":[\"session_search recall past conversations\"],\"limit\":3}"
+},
+{
+"result": "tool_search",
+"head": "{\"queries\": [\"session_search recall past conversations\"], \"total_available\": 4, \"results\": [{\"query\": \"session_search recall past conversations\", \"matches\": [\"session_search\"]}], \"tools\": {\"session_search\": {\"source\": \"plugin\", \"source_name\": \"session_search\", \"description\": \"Recall past conversations: search or read old Hermes sessions (FTS5), or scroll inside one. Four shapes, picked by args: `query` = discovery (top-N matching sessions, top result fully hydrated); `session_id` + `around_message_id` = scroll (window of messages around an anchor); `session_id` alone = read a whole session — how you resolve an `@session:<profile>/<id>` link (split on '/' into profile + id); no args = browse ",
+"chars": 798
+},
+{
+"call": "tool_describe",
+"args": "{\"names\":[\"session_search\"]}"
+},
+{
+"result": "tool_describe",
+"head": "{\"tools\": {\"session_search\": {\"description\": \"Recall past conversations: search or read old Hermes sessions (FTS5), or scroll inside one. Four shapes, picked by args: `query` = discovery (top-N matching sessions, top result fully hydrated); `session_id` + `around_message_id` = scroll (window of messages around an anchor); `session_id` alone = read a whole session — how you resolve an `@session:<profile>/<id>` link (split on '/' into profile + id); no args = browse recent sessions. Results are actual DB messages, no LLM. Searches conversation history ONLY — when the user gave a direct source (URL, file, contact, live system), inspect that first; never conclude 'not found' from history alone. ",
+"chars": 3980
+},
+{
+"call": "tool_call",
+"args": "{\"calls\":[{\"name\":\"session_search\",\"arguments\":{\"query\":\"notif-worker prod region port replicas db_pool_size log_level\",\"limit\":10,\"detail\":\"full\"}}]}"
+},
+{
+"result": "session_search",
+"head": "{\"success\": true, \"mode\": \"discover\", \"query\": \"notif-worker prod region port replicas db_pool_size log_level\", \"detail\": \"full\", \"results\": [], \"count\": 0, \"sessions_searched\": 0, \"link_hint\": \"When referring the user to a session, write its `link` value verbatim inline mid-sentence (it renders as a titled link) — never as markdown, in backticks, on its own line, or next to the title/id/date. To read more around a compact result, scroll: session_search(session_id=..., around_message_id=match_message_id).\"}",
+"chars": 512
+},
+{
+"call": "tool_call",
+"args": "{\"calls\":[{\"arguments\":{\"detail\":\"full\",\"limit\":10,\"query\":\"notif worker deployment production\"},\"name\":\"session_search\"},{\"arguments\":{\"detail\":\"full\",\"limit\":10,\"query\":\"database connections pool region replicas port logging\"},\"name\":\"session_search\"}]}"
+},
+{
+"result": "tool_call",
+"head": "{\"error\": \"tool_call takes exactly one entry for local tools; you sent 2. Retry with only: {\\\"calls\\\":[{\\\"name\\\":\\\"session_search\\\",\\\"arguments\\\":{\\\"detail\\\":\\\"full\\\",\\\"limit\\\":10,\\\"query\\\":\\\"notif worker deployment production\\\"}}]} then issue the remaining 1 call(s) as separate tool_call invocations. Only connectors__ names may be batched together.\"}",
+"chars": 353
+},
+{
+"call": "tool_call",
+"args": "{\"calls\":[{\"arguments\":{\"detail\":\"full\",\"limit\":10,\"query\":\"notif worker deployment production\"},\"name\":\"session_search\"}]}"
+},
+{
+"result": "session_search",
+"head": "{\"success\": true, \"mode\": \"discover\", \"query\": \"notif worker deployment production\", \"detail\": \"full\", \"results\": [], \"count\": 0, \"sessions_searched\": 0, \"link_hint\": \"When referring the user to a session, write its `link` value verbatim inline mid-sentence (it renders as a titled link) — never as markdown, in backticks, on its own line, or next to the title/id/date. To read more around a compact result, scroll: session_search(session_id=..., around_message_id=match_message_id).\"}",
+"chars": 485
+},
+{
+"call": "tool_call",
+"args": "{\"calls\":[{\"arguments\":{\"detail\":\"full\",\"limit\":10,\"query\":\"db_pool_size\"},\"name\":\"session_search\"}]}"
+},
+{
+"result": "session_search",
+"head": "{\"success\": true, \"mode\": \"discover\", \"query\": \"db_pool_size\", \"detail\": \"full\", \"results\": [], \"count\": 0, \"sessions_searched\": 0, \"link_hint\": \"When referring the user to a session, write its `link` value verbatim inline mid-sentence (it renders as a titled link) — never as markdown, in backticks, on its own line, or next to the title/id/date. To read more around a compact result, scroll: session_search(session_id=..., around_message_id=match_message_id).\"}",
+"chars": 463
+},
+{
+"call": "tool_call",
+"args": "{\"calls\":[{\"arguments\":{\"limit\":10},\"name\":\"session_search\"}]}"
+},
+{
+"result": "session_search",
+"head": "{\"success\": true, \"mode\": \"browse\", \"results\": [{\"session_id\": \"20261214_003724_3a7066\", \"link\": \"@session:default/20261214_003724_3a7066\", \"title\": \"Reply with the single word OK.\", \"source\": \"oneshot\", \"started_at\": 1797190667.9527504, \"last_active\": 1797190674.8929274, \"message_count\": 2, \"preview\": \"Reply with the single word OK.\"}, {\"session_id\": \"20261214_003622_5995e8\", \"link\": \"@session:default/20261214_003622_5995e8\", \"title\": \"Draft weekly digest status update\", \"source\": \"oneshot\", \"started_at\": 1797190611.2690907, \"last_active\": 1797190620.896434, \"message_count\": 2, \"preview\": \"These are the notes our team collected since we last talked....\"}, {\"session_id\": \"20261214_003523_466",
+"chars": 3416
+},
+{
+"assistant": "I couldn’t find any earlier conversation with the agreed notif-worker production settings, so I can’t safely fill in the values or create a valid `notif-worker.prod.json` without guessing. The values for `region`, `port`, `replicas`, `db_pool_size`, and `log_level` remain unverified."
+}
+]

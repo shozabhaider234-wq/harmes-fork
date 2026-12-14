@@ -5,7 +5,10 @@ provider. Read [NATIVE_REVIEW.md](NATIVE_REVIEW.md) before switching an existing
 profile: it documents exact review behavior, explicit import/export and rollback.
 There is no automatic Markdown import, dual-write, or custom extraction trigger.
 Rebuild the daemon and update the installed plugin together: the adapter requires
-the backward-compatible v1 `inventory` and `compare_exchange` additions.
+the backward-compatible v1 `inventory`, `native_edit` and `compare_exchange`
+additions. The plugin checks what the daemon advertises in `ping` and refuses an
+older one with `incompatible_daemon`: rebuild with `hermes memory setup`, stop the
+running memd process and start Hermes again.
 
 ## Explicit ONNX Runtime loading
 
@@ -49,7 +52,7 @@ them afterward. Override `-RuntimeLibrary` / `-ToolchainBin` for another install
 The general cross-platform invocation is:
 
 ```text
-cargo run --manifest-path memd/Cargo.toml -p memd -- --socket /tmp/hermes-memd.sock --store /path/to/extracted.db --model-dir /path/to/model --ort-dylib /path/to/libonnxruntime.so
+cargo run --manifest-path memd/Cargo.toml -p memd -- --socket "${TMPDIR:-/tmp}/hermes-memd.sock" --store /path/to/extracted.db --model-dir /path/to/model --ort-dylib /path/to/libonnxruntime.so
 ```
 
 Always use a separate extracted-memory database, not Hermes `state.db` or artifacts.
@@ -85,25 +88,115 @@ Setup builds the daemon from the checkout, installs the existing local model and
 runtime into `<HERMES_HOME>/memd/`, and writes the default profile configuration.
 The next Hermes session starts the daemon in the background. Later sessions need
 only the usual Hermes launch; no manual endpoint entry or daemon terminal is needed.
-Setup preserves an existing namespace, retrieval budget, endpoint and configured
-`store_path` when rerun. It copies runtime assets, never the memory database; a new
-profile defaults to `<HERMES_HOME>/memd/memories.db`. If you previously launched
-memd with a database outside that profile, set its path in `memd.json` before
-switching so the new managed daemon continues using that database. The first build
+Setup preserves an existing namespace, retrieval budget and explicit endpoint when
+rerun. It copies runtime assets, never the memory database. Every location is derived
+from the profile home at run time and is not saved: the database, daemon, model and
+ONNX Runtime live under `<HERMES_HOME>/memd/`, the Windows pipe is
+`hermes-memd-<profile hash>`, and the Unix socket is `<HERMES_HOME>/memd/memd.sock`.
+Previously saved default endpoints and `daemon_path`, `model_dir`, `ort_dylib` and
+`store_path` values are ignored as live locations. The first build
 requires the local Rust toolchain; model/runtime assets come from the checkout and
 are not downloaded.
 
 Defaults in profile-local `memd.json` (non-secret configuration):
 
 ```json
-{"endpoint":"pipe:hermes-memd","namespace":"hermes","top_k":10,"token_budget":4000,"safe_available_tokens":1000,"detail_budgets":{"brief":300,"normal":1000,"deep":2000,"exhaustive":4000},"minimum_utility_per_token":0.0}
+{"namespace":"hermes","top_k":10,"token_budget":4000,"safe_available_tokens":1000,"detail_budgets":{"brief":300,"normal":1000,"deep":2000,"exhaustive":4000},"minimum_utility_per_token":0.0}
 ```
 
-On Unix the default endpoint is a profile-local Unix socket. Other supported
-endpoints remain `unix:/absolute/path.sock` and development-only
-`tcp:127.0.0.1:7777`. The plugin still needs to be installed once before it can
+An optional `endpoint` overrides the derived one for manual or development daemons:
+`pipe:NAME`, `unix:/absolute/path.sock` or development-only `tcp:127.0.0.1:7777`. The plugin still needs to be installed once before it can
 appear in the provider picker. Activate it for the **next session** so the
 prompt/toolset prefix remains stable.
+
+Earlier versions could write one profile's records into another profile's database.
+When a primary session starts (once per process), the profile reads its own records
+from every live profile's `memd/memories.db` and from any old `store_path` (kept in
+`memd.json` only for this), and copies them into its own database, one atomic
+transaction for each of the memory and user scopes, then verifies the copy. The move
+never changes or deletes a source file (see `hermes memd reclaim` below). `<HERMES_HOME>/memd/custody.json` lists the IDs
+the profile has taken over, so a record deleted later is not copied again; do not
+remove it. A record with the same text as one already held is not copied. A failure
+is logged, never stops the session, and is retried by the next process. A large
+scope is copied in the same single transaction, sent in parts; the daemon embeds each
+copied record, so moving thousands of records delays that session start. Existing installs
+must rerun `hermes memory setup` (and update the installed plugin copy): an older
+daemon rejects some copies and rewrites `updated_at` on the others. Limit: a record
+deleted before this ledger saw it can return from an old copy of the database, such
+as one made by `hermes profile create --clone-all`.
+
+### Standing memory and past events
+
+The built-in memory limits (`memory_char_limit`, `user_char_limit`) and the memory block
+in the system prompt cover semantic records only. Past events (`kind: episodic`) have
+their own capacity, `episodic_char_limit` in `memd.json` (100,000 characters by default),
+are never injected as standing memory, and are reached with `memd_memory` recall or the
+experimental prefetch. A memory reset erases both, and a Markdown export writes both.
+Replacing or removing an event works as for any entry, with write approval too: the change
+is staged pinned to the whole entry, and looks among standing entries first, then events.
+An edit that grows an event is held to `episodic_char_limit`.
+
+### Checks on new memories
+
+A memory saved with the memory tool is first compared with the most similar stored one of the same kind
+(a daemon dry run, `write_checks` in `memd.json`, on by default; `memd_memory remember` is a deliberate
+write and is not checked). The rule in `write_checks.py` (distance, word overlap, whether the values
+differ, and whether the text is worded as a correction) then decides: a repeat is not stored again; a
+correction ("we have now migrated from X to Y") replaces the entry it corrects, keeping the old text in
+`metadata.previous_content`; a similar entry with a different value is stored and the reply carries a
+warning; a dated incident ("the deploy failed yesterday") is recorded as an event instead of standing
+memory. When the evidence is unclear the memory is simply added. Thresholds were chosen on hand-written
+pairs (`benchmarks/remaining_experiments/similarity_eval.py`) for the bundled embedding model and need
+re-tuning for another one.
+
+With `task_prefetch`, a memory already in the session's live messages (in `state.db`) is not
+attached again, also after a resume; after a compression it is attached once more, and the
+attachment header says it is newer than any earlier memory text in the conversation.
+
+### Changing the embedding model (`hermes memd reembed`)
+
+`hermes memd reembed --model-dir DIR` previews and `--apply` moves this profile's records to the
+model in `DIR` (`model.onnx` and its tokenizer files). Stop Hermes and this profile's memd first;
+a database in use is refused. The daemon builds a re-embedded copy beside the current database
+under an exclusive lock, writes `<HERMES_HOME>/memd/model.json` (the current model folder, its
+revision and the database name), and retires the old database so it cannot be opened again.
+Nothing is deleted. Never replace `model.onnx` by hand: vectors of two models would be mixed.
+To go back, run the command again with the previous model folder, which keeps later writes.
+Profiles with an explicit `endpoint` are refused. A different model needs its own prefetch cut-off.
+
+### Removing the old copies (`hermes memd reclaim`)
+
+Nothing is removed automatically. `hermes memd reclaim` previews, and
+`hermes memd reclaim --apply` removes, copies of **other** profiles' records from the
+**current** profile's database (`<HERMES_HOME>/memd/memories.db`; use `hermes -p NAME`
+for another profile). It is available while `hermes-memd` is the active provider;
+update the installed plugin copy first. The preview only reads files and prints record
+counts and IDs, never contents.
+
+A record is removed only when all of these hold; anything uncertain is kept:
+
+- its owner is another live profile with a readable `memd.json`, no explicit
+  `endpoint`, and a `memd/memories.db` that is a different file from this one;
+- the record is in the owner's memory or user namespace (as its `memd.json` names
+  them now), its ID is in the owner's `custody.json`, and the owner's database holds
+  the same ID with an identical payload (every field including `superseded_by`;
+  embeddings are not compared). The ledger alone is not enough;
+- no record that stays in this database points to it through `superseded_by`.
+
+`--apply` starts this profile's daemon if needed. Because the protocol does not name a
+daemon's database, it first writes a throwaway record in a `reclaim-probe-…` namespace,
+checks that it appears in this profile's file, and deletes it. It stops if it does not
+appear. It then saves every listed record to
+`<HERMES_HOME>/memd/reclaimed/<UTC time>.jsonl` (one payload per line) and synchronizes
+the file; if that fails, nothing is removed. Deletion uses `compare_exchange`, rechecking
+the owner each time, with at most three attempts per scope if this database changes. A
+failure exits 1; scopes already reported as removed stay removed. A scope whose
+exchange exceeds 64 MiB (some tens of thousands of records) cannot be reclaimed.
+
+If an owner's database is later restored from an older backup, a removed record may
+exist only in the saved file, and restoring it is manual. Those files hold memory
+contents of other profiles and travel with backups or full clones of this profile.
+Nothing deletes them; remove them yourself once you no longer need them for recovery.
 
 The `memd_memory` provider tool supports:
 
@@ -133,7 +226,20 @@ The `memd_memory` provider tool supports:
   contradiction detector runs.
 - `source`: resolve a returned `source_ref` against the current profile's original
   Hermes session DB, read-only, returning a bounded original excerpt.
-- `history`: search original session messages read-only; never memory facts.
+- `history`: search original session messages read-only; never memory facts. It uses
+  Hermes's ranked keyword search (any word order) over user and assistant messages and
+  returns up to five short excerpts per page (`limit` up to 25). It skips this chat's live
+  turns, undone turns and hidden helper sessions. The result carries `has_more` and a
+  `next_cursor`; passing the cursor back returns the next matches without repeats.
+- `list`: every stored *record* whose text contains the query terms (whole-token match, `match`
+  all/any, optional `kind`), in a stable order, with `total`, `has_more`, `next_cursor`,
+  `truncated` and a token budget per page; `count_only` returns just the total. It is a
+  deterministic scan of structured memory, so it can count; facts that were never saved as records
+  live in transcripts, which `history` pages. An empty result lists `term_hits` per term.
+- `source` with `limit` (characters, up to 12000) and `cursor` reads a whole chat message a slice at a
+  time; without them it returns the short excerpt as before.
+- `recall` stays a ranked top-k under a token budget; when more candidates may exist or the budget cut
+  results it says so (`may_have_more`, `truncated`, `omitted`) and points to `list`/`history`.
 
 Programmatic extraction/checkpoint callers can use:
 
@@ -148,8 +254,12 @@ package = provider.recall("Rust preferences", token_budget=1000)
 If a tool caller lacks the current message UID, provenance references the original
 session rather than inventing a message ID. Source resolution prefers the original
 session and can follow the same durable message UID into a copied/rotated session.
-Profiles use independent hashed namespaces and are resolved at each call, including
-an A→B→A multiplexer cycle. Caller-provided IDs are rejected by the bridge so they
+Each profile's records live under `hermes:<profile id>`; the id is persistent and kept in
+`memd/identity.json` inside the profile (see `profile_ids.py`), so moving, restoring or transferring a
+profile keeps its memories, a clone inherits them into its own store, and independent profiles never share an
+id. A profile that predates the file adopts the namespace its store already holds (nothing is rewritten);
+a copy served by a shared daemon (explicit non-default endpoint) while its original exists gets a new id.
+Profiles are resolved at each call, including an A→B→A multiplexer cycle. Caller-provided IDs are rejected by the bridge so they
 cannot overwrite a memory in another namespace; trusted daemon administration still
 supports updates by ID. Writes are disabled for non-primary agent contexts.
 

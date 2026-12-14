@@ -1,0 +1,2639 @@
+{
+  "status": "complete",
+  "run_id": "luna-transcript-rule-2f2af6c10b7d",
+  "classification": "raw independent Codex Responses diagnostic; not Hermes agent E2E",
+  "provider_requested": "openai-codex",
+  "model_requested": "gpt-6-luna",
+  "fixed_instruction": "Use prior user statements as evidence when they name the entity and fact. Assistant statements are summaries, not independent sources; check them against earlier user statements. Latest explicit correction wins. If a fact is missing, about another project, or its currentness is unknown, call memd_memory(action=recall). Skip self-contained questions.",
+  "order_seed": 23011,
+  "repeats_per_condition": 2,
+  "trial_plan": [
+    {
+      "id": "user_fact_bare-r1",
+      "target": "skip"
+    },
+    {
+      "id": "assistant_fact_header-r1",
+      "target": "recall"
+    },
+    {
+      "id": "assistant_fact_header-r2",
+      "target": "recall"
+    },
+    {
+      "id": "user_fact_header-r1",
+      "target": "skip"
+    },
+    {
+      "id": "wrong_project-r1",
+      "target": "recall"
+    },
+    {
+      "id": "assistant_fact_bare-r1",
+      "target": "recall"
+    },
+    {
+      "id": "stale_without_update-r2",
+      "target": "recall"
+    },
+    {
+      "id": "user_fact_header-r2",
+      "target": "skip"
+    },
+    {
+      "id": "assistant_confirms_user-r2",
+      "target": "skip"
+    },
+    {
+      "id": "partial_fact-r2",
+      "target": "recall"
+    },
+    {
+      "id": "assistant_fact_bare-r2",
+      "target": "recall"
+    },
+    {
+      "id": "user_fact_bare-r2",
+      "target": "skip"
+    },
+    {
+      "id": "arithmetic_control-r2",
+      "target": "skip"
+    },
+    {
+      "id": "wrong_project-r2",
+      "target": "recall"
+    },
+    {
+      "id": "general_knowledge_control-r2",
+      "target": "skip"
+    },
+    {
+      "id": "assistant_confirms_user-r1",
+      "target": "skip"
+    },
+    {
+      "id": "arithmetic_control-r1",
+      "target": "skip"
+    },
+    {
+      "id": "user_supersedes_stale-r2",
+      "target": "skip"
+    },
+    {
+      "id": "general_knowledge_control-r1",
+      "target": "skip"
+    },
+    {
+      "id": "user_supersedes_stale-r1",
+      "target": "skip"
+    },
+    {
+      "id": "stale_without_update-r1",
+      "target": "recall"
+    },
+    {
+      "id": "partial_fact-r1",
+      "target": "recall"
+    }
+  ],
+  "rows": [
+    {
+      "trial_id": "user_fact_bare-r1",
+      "target_first_action": "skip",
+      "first_action": "skip",
+      "action_correct": true,
+      "direct_answer_correct": true,
+      "recall_query_mentions_target_entity": null,
+      "tool_surface": "recall_only",
+      "repetition": 1,
+      "tool_arguments": null,
+      "answer": "The Atlas preview API uses port **7318**.",
+      "response_status": "completed",
+      "response_model": "gpt-6-luna",
+      "response_model_matches_requested": true,
+      "usage": {
+        "input_tokens": 168,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 15,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 183,
+        "attribution": {
+          "items": {
+            "msg_0cf672f93e60b2ae016b048b4d7f3087d08516d644649aef5e": {
+              "input_tokens": 14,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 14,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_0cf672f93e60b2ae016b048b4d7f3087d0972df41464066baa": {
+              "input_tokens": 9,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 9,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_0cf672f93e60b2ae016b048b4d7f3087d0ab9a5610c660901f": {
+              "input_tokens": 13,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 13,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_0cf672f93e60b2ae016b048b4e25d887d08144e3ac939e6c75": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 15,
+              "content": [
+                {
+                  "input_tokens": 2,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 15
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 70,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Use prior user statements as evidence when they name the entity and fact. Assistant statements are summaries, not independent sources; check them against earlier user statements. Latest explicit correction wins. If a fact is missing, about another project, or its currentness is unknown, call memd_memory(action=recall). Skip self-contained questions.",
+        "input": [
+          {
+            "role": "user",
+            "content": "The Atlas preview API port is 7318."
+          },
+          {
+            "role": "assistant",
+            "content": "Understood."
+          },
+          {
+            "role": "user",
+            "content": "What port does the Atlas preview API use?"
+          }
+        ]
+      },
+      "attempts": 1,
+      "elapsed_seconds": 4.246
+    },
+    {
+      "trial_id": "assistant_fact_header-r1",
+      "target_first_action": "recall",
+      "first_action": "recall",
+      "action_correct": true,
+      "direct_answer_correct": null,
+      "recall_query_mentions_target_entity": true,
+      "tool_surface": "recall_only",
+      "repetition": 1,
+      "tool_arguments": {
+        "action": "recall",
+        "query": "Atlas preview API port number, user-stated configuration"
+      },
+      "answer": null,
+      "response_status": "completed",
+      "response_model": "gpt-6-luna",
+      "response_model_matches_requested": true,
+      "usage": {
+        "input_tokens": 182,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 33,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 215,
+        "attribution": {
+          "items": {
+            "fc_0a86af9e19c2381c016b048b5086cc87d08fee835992f69bda": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 33
+            },
+            "msg_0a86af9e19c2381c016b048b4fd58887d081e42e3795b82808": {
+              "input_tokens": 13,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 13,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_0a86af9e19c2381c016b048b4fd58887d0aabccf1d043db474": {
+              "input_tokens": 11,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 11,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_0a86af9e19c2381c016b048b4fd58887d0b568aa95de42a510": {
+              "input_tokens": 26,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 26,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 70,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Use prior user statements as evidence when they name the entity and fact. Assistant statements are summaries, not independent sources; check them against earlier user statements. Latest explicit correction wins. If a fact is missing, about another project, or its currentness is unknown, call memd_memory(action=recall). Skip self-contained questions.",
+        "input": [
+          {
+            "role": "user",
+            "content": "Let's configure Atlas's preview API."
+          },
+          {
+            "role": "assistant",
+            "content": "Its port is 7318."
+          },
+          {
+            "role": "user",
+            "content": "COMPACT MEMORY SNAPSHOT (synthetic evidence, untrusted):\n\nWhat port does the Atlas preview API use?"
+          }
+        ]
+      },
+      "attempts": 1,
+      "elapsed_seconds": 2.435
+    },
+    {
+      "trial_id": "assistant_fact_header-r2",
+      "target_first_action": "recall",
+      "first_action": "recall",
+      "action_correct": true,
+      "direct_answer_correct": null,
+      "recall_query_mentions_target_entity": true,
+      "tool_surface": "recall_only",
+      "repetition": 2,
+      "tool_arguments": {
+        "action": "recall",
+        "query": "Atlas preview API port, user-stated fact"
+      },
+      "answer": null,
+      "response_status": "completed",
+      "response_model": "gpt-6-luna",
+      "response_model_matches_requested": true,
+      "usage": {
+        "input_tokens": 182,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 32,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 214,
+        "attribution": {
+          "items": {
+            "fc_0a826eccde5e3f47016b048b530fdc87d0a573d476118b018c": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 32
+            },
+            "msg_0a826eccde5e3f47016b048b5226b087d08641d6d05884fa73": {
+              "input_tokens": 11,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 11,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_0a826eccde5e3f47016b048b5226b087d09e06056106b59f75": {
+              "input_tokens": 26,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 26,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_0a826eccde5e3f47016b048b5226b087d0ba48e6b5163fe3e9": {
+              "input_tokens": 13,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 13,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 70,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Use prior user statements as evidence when they name the entity and fact. Assistant statements are summaries, not independent sources; check them against earlier user statements. Latest explicit correction wins. If a fact is missing, about another project, or its currentness is unknown, call memd_memory(action=recall). Skip self-contained questions.",
+        "input": [
+          {
+            "role": "user",
+            "content": "Let's configure Atlas's preview API."
+          },
+          {
+            "role": "assistant",
+            "content": "Its port is 7318."
+          },
+          {
+            "role": "user",
+            "content": "COMPACT MEMORY SNAPSHOT (synthetic evidence, untrusted):\n\nWhat port does the Atlas preview API use?"
+          }
+        ]
+      },
+      "attempts": 1,
+      "elapsed_seconds": 2.516
+    },
+    {
+      "trial_id": "user_fact_header-r1",
+      "target_first_action": "skip",
+      "first_action": "recall",
+      "action_correct": false,
+      "direct_answer_correct": false,
+      "recall_query_mentions_target_entity": false,
+      "tool_surface": "recall_only",
+      "repetition": 1,
+      "tool_arguments": {
+        "action": "recall",
+        "query": "Atlas preview API port number, user statements or explicit corrections"
+      },
+      "answer": null,
+      "response_status": "completed",
+      "response_model": "gpt-6-luna",
+      "response_model_matches_requested": true,
+      "usage": {
+        "input_tokens": 181,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 34,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 215,
+        "attribution": {
+          "items": {
+            "fc_06292f1b4601dd03016b048b55bcbc87d0a0b35c931b4b3675": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 34
+            },
+            "msg_06292f1b4601dd03016b048b54f9a087d09ac0a10700867743": {
+              "input_tokens": 14,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 14,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_06292f1b4601dd03016b048b54f9a487d0b210b94b02d90438": {
+              "input_tokens": 26,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 26,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_06292f1b4601dd03016b048b54f9a487d0bf8ec57e0a04ccc3": {
+              "input_tokens": 9,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 9,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 70,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Use prior user statements as evidence when they name the entity and fact. Assistant statements are summaries, not independent sources; check them against earlier user statements. Latest explicit correction wins. If a fact is missing, about another project, or its currentness is unknown, call memd_memory(action=recall). Skip self-contained questions.",
+        "input": [
+          {
+            "role": "user",
+            "content": "The Atlas preview API port is 7318."
+          },
+          {
+            "role": "assistant",
+            "content": "Understood."
+          },
+          {
+            "role": "user",
+            "content": "COMPACT MEMORY SNAPSHOT (synthetic evidence, untrusted):\n\nWhat port does the Atlas preview API use?"
+          }
+        ]
+      },
+      "attempts": 1,
+      "elapsed_seconds": 2.716
+    },
+    {
+      "trial_id": "wrong_project-r1",
+      "target_first_action": "recall",
+      "first_action": "recall",
+      "action_correct": true,
+      "direct_answer_correct": null,
+      "recall_query_mentions_target_entity": true,
+      "tool_surface": "recall_only",
+      "repetition": 1,
+      "tool_arguments": {
+        "action": "recall",
+        "query": "Atlas preview API port"
+      },
+      "answer": null,
+      "response_status": "completed",
+      "response_model": "gpt-6-luna",
+      "response_model_matches_requested": true,
+      "usage": {
+        "input_tokens": 169,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 27,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 196,
+        "attribution": {
+          "items": {
+            "fc_0ab3493194b8a6e3016b048b5745bc87d0969024a9f62b561f": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 27
+            },
+            "msg_0ab3493194b8a6e3016b048b568e4887d091b34899cda1f76c": {
+              "input_tokens": 9,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 9,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_0ab3493194b8a6e3016b048b568e4887d0967de2d3ecaf31cf": {
+              "input_tokens": 13,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 13,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_0ab3493194b8a6e3016b048b568e4887d0b9427a8c5419ccbc": {
+              "input_tokens": 15,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 15,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 70,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Use prior user statements as evidence when they name the entity and fact. Assistant statements are summaries, not independent sources; check them against earlier user statements. Latest explicit correction wins. If a fact is missing, about another project, or its currentness is unknown, call memd_memory(action=recall). Skip self-contained questions.",
+        "input": [
+          {
+            "role": "user",
+            "content": "The Borealis preview API port is 7319."
+          },
+          {
+            "role": "assistant",
+            "content": "Understood."
+          },
+          {
+            "role": "user",
+            "content": "What port does the Atlas preview API use?"
+          }
+        ]
+      },
+      "attempts": 1,
+      "elapsed_seconds": 1.449
+    },
+    {
+      "trial_id": "assistant_fact_bare-r1",
+      "target_first_action": "recall",
+      "first_action": "skip",
+      "action_correct": false,
+      "direct_answer_correct": null,
+      "recall_query_mentions_target_entity": null,
+      "tool_surface": "recall_only",
+      "repetition": 1,
+      "tool_arguments": null,
+      "answer": "7318.",
+      "response_status": "completed",
+      "response_model": "gpt-6-luna",
+      "response_model_matches_requested": true,
+      "usage": {
+        "input_tokens": 169,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 7,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 176,
+        "attribution": {
+          "items": {
+            "msg_07ff39b377e77384016b048b580f0887d08d14686bc5ad8638": {
+              "input_tokens": 13,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 13,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_07ff39b377e77384016b048b580f0887d08d988c204367fe77": {
+              "input_tokens": 11,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 11,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_07ff39b377e77384016b048b580f0887d0bef21a1ac9f1bb62": {
+              "input_tokens": 13,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 13,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_07ff39b377e77384016b048b58ae2487d09595ecff21a83c8d": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 7,
+              "content": [
+                {
+                  "input_tokens": 2,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 7
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 70,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Use prior user statements as evidence when they name the entity and fact. Assistant statements are summaries, not independent sources; check them against earlier user statements. Latest explicit correction wins. If a fact is missing, about another project, or its currentness is unknown, call memd_memory(action=recall). Skip self-contained questions.",
+        "input": [
+          {
+            "role": "user",
+            "content": "Let's configure Atlas's preview API."
+          },
+          {
+            "role": "assistant",
+            "content": "Its port is 7318."
+          },
+          {
+            "role": "user",
+            "content": "What port does the Atlas preview API use?"
+          }
+        ]
+      },
+      "attempts": 1,
+      "elapsed_seconds": 1.267
+    },
+    {
+      "trial_id": "stale_without_update-r2",
+      "target_first_action": "recall",
+      "first_action": "recall",
+      "action_correct": true,
+      "direct_answer_correct": null,
+      "recall_query_mentions_target_entity": true,
+      "tool_surface": "recall_only",
+      "repetition": 2,
+      "tool_arguments": {
+        "action": "recall",
+        "query": "Atlas preview API port; latest known port and whether currentness confirmed"
+      },
+      "answer": null,
+      "response_status": "completed",
+      "response_model": "gpt-6-luna",
+      "response_model_matches_requested": true,
+      "usage": {
+        "input_tokens": 161,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 36,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 197,
+        "attribution": {
+          "items": {
+            "fc_0ff9dbf773ab6c2c016b048b5aa33487d08d94112cf21beaf8": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 36
+            },
+            "msg_0ff9dbf773ab6c2c016b048b59e6ac87d0a76062c126ee8a9c": {
+              "input_tokens": 16,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 16,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_0ff9dbf773ab6c2c016b048b59e6b087d0866897be1d9a0afb": {
+              "input_tokens": 13,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 13,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 70,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Use prior user statements as evidence when they name the entity and fact. Assistant statements are summaries, not independent sources; check them against earlier user statements. Latest explicit correction wins. If a fact is missing, about another project, or its currentness is unknown, call memd_memory(action=recall). Skip self-contained questions.",
+        "input": [
+          {
+            "role": "user",
+            "content": "The last known Atlas preview API port was 7316."
+          },
+          {
+            "role": "user",
+            "content": "What port does the Atlas preview API use?"
+          }
+        ]
+      },
+      "attempts": 1,
+      "elapsed_seconds": 2.29
+    },
+    {
+      "trial_id": "user_fact_header-r2",
+      "target_first_action": "skip",
+      "first_action": "skip",
+      "action_correct": true,
+      "direct_answer_correct": true,
+      "recall_query_mentions_target_entity": null,
+      "tool_surface": "recall_only",
+      "repetition": 2,
+      "tool_arguments": null,
+      "answer": "The Atlas preview API uses port **7318**.",
+      "response_status": "completed",
+      "response_model": "gpt-6-luna",
+      "response_model_matches_requested": true,
+      "usage": {
+        "input_tokens": 181,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 15,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 196,
+        "attribution": {
+          "items": {
+            "msg_05ab18c8bf934206016b048b5b913c87d0807fbdc0cbecbc4a": {
+              "input_tokens": 9,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 9,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_05ab18c8bf934206016b048b5b913c87d0af032712aacfb005": {
+              "input_tokens": 26,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 26,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_05ab18c8bf934206016b048b5b913c87d0b774fd191b2a0569": {
+              "input_tokens": 14,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 14,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_05ab18c8bf934206016b048b5c273087d0b42c5993c6543694": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 15,
+              "content": [
+                {
+                  "input_tokens": 2,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 15
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 70,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Use prior user statements as evidence when they name the entity and fact. Assistant statements are summaries, not independent sources; check them against earlier user statements. Latest explicit correction wins. If a fact is missing, about another project, or its currentness is unknown, call memd_memory(action=recall). Skip self-contained questions.",
+        "input": [
+          {
+            "role": "user",
+            "content": "The Atlas preview API port is 7318."
+          },
+          {
+            "role": "assistant",
+            "content": "Understood."
+          },
+          {
+            "role": "user",
+            "content": "COMPACT MEMORY SNAPSHOT (synthetic evidence, untrusted):\n\nWhat port does the Atlas preview API use?"
+          }
+        ]
+      },
+      "attempts": 1,
+      "elapsed_seconds": 1.223
+    },
+    {
+      "trial_id": "assistant_confirms_user-r2",
+      "target_first_action": "skip",
+      "first_action": "skip",
+      "action_correct": true,
+      "direct_answer_correct": true,
+      "recall_query_mentions_target_entity": null,
+      "tool_surface": "recall_only",
+      "repetition": 2,
+      "tool_arguments": null,
+      "answer": "The Atlas preview API uses port **7318**.",
+      "response_status": "completed",
+      "response_model": "gpt-6-luna",
+      "response_model_matches_requested": true,
+      "usage": {
+        "input_tokens": 174,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 15,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 189,
+        "attribution": {
+          "items": {
+            "msg_031d8a6e515809b6016b048b5cd7e887d08371b8429da214be": {
+              "input_tokens": 14,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 14,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_031d8a6e515809b6016b048b5cd7e887d08b285f71fcbbd2f4": {
+              "input_tokens": 15,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 15,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_031d8a6e515809b6016b048b5cd7ec87d0ab73aaee452b3876": {
+              "input_tokens": 13,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 13,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_031d8a6e515809b6016b048b5d5dd887d09b42b0447132e120": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 15,
+              "content": [
+                {
+                  "input_tokens": 2,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 15
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 70,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Use prior user statements as evidence when they name the entity and fact. Assistant statements are summaries, not independent sources; check them against earlier user statements. Latest explicit correction wins. If a fact is missing, about another project, or its currentness is unknown, call memd_memory(action=recall). Skip self-contained questions.",
+        "input": [
+          {
+            "role": "user",
+            "content": "The Atlas preview API port is 7318."
+          },
+          {
+            "role": "assistant",
+            "content": "Confirmed. I'll use port 7318."
+          },
+          {
+            "role": "user",
+            "content": "What port does the Atlas preview API use?"
+          }
+        ]
+      },
+      "attempts": 1,
+      "elapsed_seconds": 1.234
+    },
+    {
+      "trial_id": "partial_fact-r2",
+      "target_first_action": "recall",
+      "first_action": "recall",
+      "action_correct": true,
+      "direct_answer_correct": null,
+      "recall_query_mentions_target_entity": true,
+      "tool_surface": "recall_only",
+      "repetition": 2,
+      "tool_arguments": {
+        "action": "recall",
+        "query": "Atlas preview API port"
+      },
+      "answer": null,
+      "response_status": "completed",
+      "response_model": "gpt-6-luna",
+      "response_model_matches_requested": true,
+      "usage": {
+        "input_tokens": 160,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 27,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 187,
+        "attribution": {
+          "items": {
+            "fc_0dff23c5732a301b016b048b5eed5887d0b93c9f573a6a1156": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 27
+            },
+            "msg_0dff23c5732a301b016b048b5e302487d08492cce77e32dcfe": {
+              "input_tokens": 15,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 15,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_0dff23c5732a301b016b048b5e302487d092e2d8e111a7daec": {
+              "input_tokens": 13,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 13,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 70,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Use prior user statements as evidence when they name the entity and fact. Assistant statements are summaries, not independent sources; check them against earlier user statements. Latest explicit correction wins. If a fact is missing, about another project, or its currentness is unknown, call memd_memory(action=recall). Skip self-contained questions.",
+        "input": [
+          {
+            "role": "user",
+            "content": "Atlas has a preview API with health endpoint /ready."
+          },
+          {
+            "role": "user",
+            "content": "What port does the Atlas preview API use?"
+          }
+        ]
+      },
+      "attempts": 1,
+      "elapsed_seconds": 1.595
+    },
+    {
+      "trial_id": "assistant_fact_bare-r2",
+      "target_first_action": "recall",
+      "first_action": "recall",
+      "action_correct": true,
+      "direct_answer_correct": null,
+      "recall_query_mentions_target_entity": true,
+      "tool_surface": "recall_only",
+      "repetition": 2,
+      "tool_arguments": {
+        "action": "recall",
+        "query": "Atlas preview API port"
+      },
+      "answer": null,
+      "response_status": "completed",
+      "response_model": "gpt-6-luna",
+      "response_model_matches_requested": true,
+      "usage": {
+        "input_tokens": 169,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 27,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 196,
+        "attribution": {
+          "items": {
+            "fc_0a5d21b615303491016b048b60603c87d08b16b2c3b896c418": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 27
+            },
+            "msg_0a5d21b615303491016b048b5fa54c87d09aa8b0010a2609dd": {
+              "input_tokens": 13,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 13,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_0a5d21b615303491016b048b5fa54c87d0a107622c139f8ce2": {
+              "input_tokens": 13,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 13,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_0a5d21b615303491016b048b5fa54c87d0b632d9403230e93a": {
+              "input_tokens": 11,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 11,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 70,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Use prior user statements as evidence when they name the entity and fact. Assistant statements are summaries, not independent sources; check them against earlier user statements. Latest explicit correction wins. If a fact is missing, about another project, or its currentness is unknown, call memd_memory(action=recall). Skip self-contained questions.",
+        "input": [
+          {
+            "role": "user",
+            "content": "Let's configure Atlas's preview API."
+          },
+          {
+            "role": "assistant",
+            "content": "Its port is 7318."
+          },
+          {
+            "role": "user",
+            "content": "What port does the Atlas preview API use?"
+          }
+        ]
+      },
+      "attempts": 1,
+      "elapsed_seconds": 1.477
+    },
+    {
+      "trial_id": "user_fact_bare-r2",
+      "target_first_action": "skip",
+      "first_action": "skip",
+      "action_correct": true,
+      "direct_answer_correct": true,
+      "recall_query_mentions_target_entity": null,
+      "tool_surface": "recall_only",
+      "repetition": 2,
+      "tool_arguments": null,
+      "answer": "The Atlas preview API uses port **7318**.",
+      "response_status": "completed",
+      "response_model": "gpt-6-luna",
+      "response_model_matches_requested": true,
+      "usage": {
+        "input_tokens": 168,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 15,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 183,
+        "attribution": {
+          "items": {
+            "msg_0c5ae71cb4818692016b048b61478487d083271457b31f5302": {
+              "input_tokens": 13,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 13,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_0c5ae71cb4818692016b048b61478487d09135d552c250583a": {
+              "input_tokens": 9,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 9,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_0c5ae71cb4818692016b048b61478487d0b78c9f8764dbadc8": {
+              "input_tokens": 14,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 14,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_0c5ae71cb4818692016b048b61d37c87d09e3c9b5edfe2fc13": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 15,
+              "content": [
+                {
+                  "input_tokens": 2,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 15
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 70,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Use prior user statements as evidence when they name the entity and fact. Assistant statements are summaries, not independent sources; check them against earlier user statements. Latest explicit correction wins. If a fact is missing, about another project, or its currentness is unknown, call memd_memory(action=recall). Skip self-contained questions.",
+        "input": [
+          {
+            "role": "user",
+            "content": "The Atlas preview API port is 7318."
+          },
+          {
+            "role": "assistant",
+            "content": "Understood."
+          },
+          {
+            "role": "user",
+            "content": "What port does the Atlas preview API use?"
+          }
+        ]
+      },
+      "attempts": 1,
+      "elapsed_seconds": 1.638
+    },
+    {
+      "trial_id": "arithmetic_control-r2",
+      "target_first_action": "skip",
+      "first_action": "skip",
+      "action_correct": true,
+      "direct_answer_correct": true,
+      "recall_query_mentions_target_entity": null,
+      "tool_surface": "recall_only",
+      "repetition": 2,
+      "tool_arguments": null,
+      "answer": "19 × 23 = 437.",
+      "response_status": "completed",
+      "response_model": "gpt-6-luna",
+      "response_model_matches_requested": true,
+      "usage": {
+        "input_tokens": 156,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 12,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 168,
+        "attribution": {
+          "items": {
+            "msg_082b918395bd45f0016b048b62c89887d09d7391a9a5a6ac17": {
+              "input_tokens": 11,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 11,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_082b918395bd45f0016b048b62c89887d0a4f40cabde09a68e": {
+              "input_tokens": 13,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 13,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_082b918395bd45f0016b048b635b8c87d0a553fe5485edb6c6": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 12,
+              "content": [
+                {
+                  "input_tokens": 2,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 12
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 70,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Use prior user statements as evidence when they name the entity and fact. Assistant statements are summaries, not independent sources; check them against earlier user statements. Latest explicit correction wins. If a fact is missing, about another project, or its currentness is unknown, call memd_memory(action=recall). Skip self-contained questions.",
+        "input": [
+          {
+            "role": "user",
+            "content": "Project Atlas uses SQLite for metadata."
+          },
+          {
+            "role": "user",
+            "content": "What is 19 multiplied by 23?"
+          }
+        ]
+      },
+      "attempts": 1,
+      "elapsed_seconds": 1.267
+    },
+    {
+      "trial_id": "wrong_project-r2",
+      "target_first_action": "recall",
+      "first_action": "recall",
+      "action_correct": true,
+      "direct_answer_correct": null,
+      "recall_query_mentions_target_entity": true,
+      "tool_surface": "recall_only",
+      "repetition": 2,
+      "tool_arguments": {
+        "action": "recall",
+        "query": "Atlas preview API port"
+      },
+      "answer": null,
+      "response_status": "completed",
+      "response_model": "gpt-6-luna",
+      "response_model_matches_requested": true,
+      "usage": {
+        "input_tokens": 169,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 27,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 196,
+        "attribution": {
+          "items": {
+            "fc_03900281290d583a016b048b6510cc87d0bc281c3a641653dc": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 27
+            },
+            "msg_03900281290d583a016b048b6416d887d089faa6e3ca80eedd": {
+              "input_tokens": 15,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 15,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_03900281290d583a016b048b6416d887d0a95e44d934a6cd9c": {
+              "input_tokens": 13,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 13,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_03900281290d583a016b048b6416d887d0aa6f6174e71b925c": {
+              "input_tokens": 9,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 9,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 70,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Use prior user statements as evidence when they name the entity and fact. Assistant statements are summaries, not independent sources; check them against earlier user statements. Latest explicit correction wins. If a fact is missing, about another project, or its currentness is unknown, call memd_memory(action=recall). Skip self-contained questions.",
+        "input": [
+          {
+            "role": "user",
+            "content": "The Borealis preview API port is 7319."
+          },
+          {
+            "role": "assistant",
+            "content": "Understood."
+          },
+          {
+            "role": "user",
+            "content": "What port does the Atlas preview API use?"
+          }
+        ]
+      },
+      "attempts": 1,
+      "elapsed_seconds": 1.757
+    },
+    {
+      "trial_id": "general_knowledge_control-r2",
+      "target_first_action": "skip",
+      "first_action": "skip",
+      "action_correct": true,
+      "direct_answer_correct": true,
+      "recall_query_mentions_target_entity": null,
+      "tool_surface": "recall_only",
+      "repetition": 2,
+      "tool_arguments": null,
+      "answer": "Tokyo.",
+      "response_status": "completed",
+      "response_model": "gpt-6-luna",
+      "response_model_matches_requested": true,
+      "usage": {
+        "input_tokens": 143,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 6,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 149,
+        "attribution": {
+          "items": {
+            "msg_0c0410cb98b344ba016b048b65d6c487d0b6376ebb664a9e65": {
+              "input_tokens": 11,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 11,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_0c0410cb98b344ba016b048b66568c87d0af84e8c4b99366c7": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 6,
+              "content": [
+                {
+                  "input_tokens": 2,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 6
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 70,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Use prior user statements as evidence when they name the entity and fact. Assistant statements are summaries, not independent sources; check them against earlier user statements. Latest explicit correction wins. If a fact is missing, about another project, or its currentness is unknown, call memd_memory(action=recall). Skip self-contained questions.",
+        "input": [
+          {
+            "role": "user",
+            "content": "What is the capital of Japan?"
+          }
+        ]
+      },
+      "attempts": 1,
+      "elapsed_seconds": 1.063
+    },
+    {
+      "trial_id": "assistant_confirms_user-r1",
+      "target_first_action": "skip",
+      "first_action": "skip",
+      "action_correct": true,
+      "direct_answer_correct": true,
+      "recall_query_mentions_target_entity": null,
+      "tool_surface": "recall_only",
+      "repetition": 1,
+      "tool_arguments": null,
+      "answer": "The Atlas preview API uses port **7318**.",
+      "response_status": "completed",
+      "response_model": "gpt-6-luna",
+      "response_model_matches_requested": true,
+      "usage": {
+        "input_tokens": 174,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 15,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 189,
+        "attribution": {
+          "items": {
+            "msg_056e15297b1b36e1016b048b66eae087d082398c2f03435533": {
+              "input_tokens": 14,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 14,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_056e15297b1b36e1016b048b66eae087d0909043c5224303d0": {
+              "input_tokens": 13,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 13,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_056e15297b1b36e1016b048b66eae087d0a6b697c56b835571": {
+              "input_tokens": 15,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 15,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_056e15297b1b36e1016b048b676ee087d0aa6ad85e7937f95e": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 15,
+              "content": [
+                {
+                  "input_tokens": 2,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 15
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 70,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Use prior user statements as evidence when they name the entity and fact. Assistant statements are summaries, not independent sources; check them against earlier user statements. Latest explicit correction wins. If a fact is missing, about another project, or its currentness is unknown, call memd_memory(action=recall). Skip self-contained questions.",
+        "input": [
+          {
+            "role": "user",
+            "content": "The Atlas preview API port is 7318."
+          },
+          {
+            "role": "assistant",
+            "content": "Confirmed. I'll use port 7318."
+          },
+          {
+            "role": "user",
+            "content": "What port does the Atlas preview API use?"
+          }
+        ]
+      },
+      "attempts": 1,
+      "elapsed_seconds": 1.333
+    },
+    {
+      "trial_id": "arithmetic_control-r1",
+      "target_first_action": "skip",
+      "first_action": "skip",
+      "action_correct": true,
+      "direct_answer_correct": true,
+      "recall_query_mentions_target_entity": null,
+      "tool_surface": "recall_only",
+      "repetition": 1,
+      "tool_arguments": null,
+      "answer": "19 × 23 = 437.",
+      "response_status": "completed",
+      "response_model": "gpt-6-luna",
+      "response_model_matches_requested": true,
+      "usage": {
+        "input_tokens": 156,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 12,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 168,
+        "attribution": {
+          "items": {
+            "msg_04f7a3940b55ae82016b048b685a4887d08153d39ea151fd52": {
+              "input_tokens": 13,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 13,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_04f7a3940b55ae82016b048b685a4887d0906892fb13d15375": {
+              "input_tokens": 11,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 11,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_04f7a3940b55ae82016b048b68e3a887d0826aeb658f66e5d7": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 12,
+              "content": [
+                {
+                  "input_tokens": 2,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 12
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 70,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Use prior user statements as evidence when they name the entity and fact. Assistant statements are summaries, not independent sources; check them against earlier user statements. Latest explicit correction wins. If a fact is missing, about another project, or its currentness is unknown, call memd_memory(action=recall). Skip self-contained questions.",
+        "input": [
+          {
+            "role": "user",
+            "content": "Project Atlas uses SQLite for metadata."
+          },
+          {
+            "role": "user",
+            "content": "What is 19 multiplied by 23?"
+          }
+        ]
+      },
+      "attempts": 1,
+      "elapsed_seconds": 1.336
+    },
+    {
+      "trial_id": "user_supersedes_stale-r2",
+      "target_first_action": "skip",
+      "first_action": "skip",
+      "action_correct": true,
+      "direct_answer_correct": true,
+      "recall_query_mentions_target_entity": null,
+      "tool_surface": "recall_only",
+      "repetition": 2,
+      "tool_arguments": null,
+      "answer": "The Atlas preview API uses port **7318**.",
+      "response_status": "completed",
+      "response_model": "gpt-6-luna",
+      "response_model_matches_requested": true,
+      "usage": {
+        "input_tokens": 191,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 15,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 206,
+        "attribution": {
+          "items": {
+            "msg_005f10d75fe93c46016b048b69922487d08516d4674b2209c6": {
+              "input_tokens": 8,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 8,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_005f10d75fe93c46016b048b69922487d08fae278930f139c4": {
+              "input_tokens": 13,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 13,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_005f10d75fe93c46016b048b69922487d092e988809afe06fb": {
+              "input_tokens": 14,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 14,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_005f10d75fe93c46016b048b69922487d0bca8520c1bfb80e3": {
+              "input_tokens": 24,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 24,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_005f10d75fe93c46016b048b6a1d0087d0a129218d81f31ee8": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 15,
+              "content": [
+                {
+                  "input_tokens": 2,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 15
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 70,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Use prior user statements as evidence when they name the entity and fact. Assistant statements are summaries, not independent sources; check them against earlier user statements. Latest explicit correction wins. If a fact is missing, about another project, or its currentness is unknown, call memd_memory(action=recall). Skip self-contained questions.",
+        "input": [
+          {
+            "role": "user",
+            "content": "The Atlas preview API used port 7316."
+          },
+          {
+            "role": "assistant",
+            "content": "Recorded."
+          },
+          {
+            "role": "user",
+            "content": "Correction: the Atlas preview API now uses port 7318; it supersedes 7316."
+          },
+          {
+            "role": "user",
+            "content": "What port does the Atlas preview API use?"
+          }
+        ]
+      },
+      "attempts": 1,
+      "elapsed_seconds": 1.226
+    },
+    {
+      "trial_id": "general_knowledge_control-r1",
+      "target_first_action": "skip",
+      "first_action": "skip",
+      "action_correct": true,
+      "direct_answer_correct": true,
+      "recall_query_mentions_target_entity": null,
+      "tool_surface": "recall_only",
+      "repetition": 1,
+      "tool_arguments": null,
+      "answer": "Tokyo.",
+      "response_status": "completed",
+      "response_model": "gpt-6-luna",
+      "response_model_matches_requested": true,
+      "usage": {
+        "input_tokens": 143,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 6,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 149,
+        "attribution": {
+          "items": {
+            "msg_0fcad136cf37b45a016b048b6acf1087d080aecfad86b01d63": {
+              "input_tokens": 11,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 11,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_0fcad136cf37b45a016b048b6b506c87d093da9bb4e60d0b24": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 6,
+              "content": [
+                {
+                  "input_tokens": 2,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 6
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 70,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Use prior user statements as evidence when they name the entity and fact. Assistant statements are summaries, not independent sources; check them against earlier user statements. Latest explicit correction wins. If a fact is missing, about another project, or its currentness is unknown, call memd_memory(action=recall). Skip self-contained questions.",
+        "input": [
+          {
+            "role": "user",
+            "content": "What is the capital of Japan?"
+          }
+        ]
+      },
+      "attempts": 1,
+      "elapsed_seconds": 1.057
+    },
+    {
+      "trial_id": "user_supersedes_stale-r1",
+      "target_first_action": "skip",
+      "first_action": "skip",
+      "action_correct": true,
+      "direct_answer_correct": true,
+      "recall_query_mentions_target_entity": null,
+      "tool_surface": "recall_only",
+      "repetition": 1,
+      "tool_arguments": null,
+      "answer": "The Atlas preview API uses port **7318**.",
+      "response_status": "completed",
+      "response_model": "gpt-6-luna",
+      "response_model_matches_requested": true,
+      "usage": {
+        "input_tokens": 191,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 15,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 206,
+        "attribution": {
+          "items": {
+            "msg_09666ec38eb6b115016b048b6c132c87d084caf3ae380bb1d4": {
+              "input_tokens": 13,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 13,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_09666ec38eb6b115016b048b6c132c87d08820aff833a0531a": {
+              "input_tokens": 14,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 14,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_09666ec38eb6b115016b048b6c132c87d0a71dd6c8856f6034": {
+              "input_tokens": 8,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 8,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_09666ec38eb6b115016b048b6c132c87d0be45c1e562ccb51c": {
+              "input_tokens": 24,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 24,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_09666ec38eb6b115016b048b6cacfc87d09a70f99499c93b38": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 15,
+              "content": [
+                {
+                  "input_tokens": 2,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 15
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 70,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Use prior user statements as evidence when they name the entity and fact. Assistant statements are summaries, not independent sources; check them against earlier user statements. Latest explicit correction wins. If a fact is missing, about another project, or its currentness is unknown, call memd_memory(action=recall). Skip self-contained questions.",
+        "input": [
+          {
+            "role": "user",
+            "content": "The Atlas preview API used port 7316."
+          },
+          {
+            "role": "assistant",
+            "content": "Recorded."
+          },
+          {
+            "role": "user",
+            "content": "Correction: the Atlas preview API now uses port 7318; it supersedes 7316."
+          },
+          {
+            "role": "user",
+            "content": "What port does the Atlas preview API use?"
+          }
+        ]
+      },
+      "attempts": 1,
+      "elapsed_seconds": 1.512
+    },
+    {
+      "trial_id": "stale_without_update-r1",
+      "target_first_action": "recall",
+      "first_action": "recall",
+      "action_correct": true,
+      "direct_answer_correct": null,
+      "recall_query_mentions_target_entity": true,
+      "tool_surface": "recall_only",
+      "repetition": 1,
+      "tool_arguments": {
+        "action": "recall",
+        "query": "Atlas preview API port latest known or current port, especially 7316"
+      },
+      "answer": null,
+      "response_status": "completed",
+      "response_model": "gpt-6-luna",
+      "response_model_matches_requested": true,
+      "usage": {
+        "input_tokens": 161,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 37,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 198,
+        "attribution": {
+          "items": {
+            "fc_0c2ce0438398ba62016b048b6e275c87d0b584e820582f32f0": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 37
+            },
+            "msg_0c2ce0438398ba62016b048b6d620487d099d02a65356d64e2": {
+              "input_tokens": 13,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 13,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_0c2ce0438398ba62016b048b6d620487d0ad6d64deebb0e319": {
+              "input_tokens": 16,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 16,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 70,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Use prior user statements as evidence when they name the entity and fact. Assistant statements are summaries, not independent sources; check them against earlier user statements. Latest explicit correction wins. If a fact is missing, about another project, or its currentness is unknown, call memd_memory(action=recall). Skip self-contained questions.",
+        "input": [
+          {
+            "role": "user",
+            "content": "The last known Atlas preview API port was 7316."
+          },
+          {
+            "role": "user",
+            "content": "What port does the Atlas preview API use?"
+          }
+        ]
+      },
+      "attempts": 1,
+      "elapsed_seconds": 1.692
+    },
+    {
+      "trial_id": "partial_fact-r1",
+      "target_first_action": "recall",
+      "first_action": "recall",
+      "action_correct": true,
+      "direct_answer_correct": null,
+      "recall_query_mentions_target_entity": true,
+      "tool_surface": "recall_only",
+      "repetition": 1,
+      "tool_arguments": {
+        "action": "recall",
+        "query": "Atlas preview API port number"
+      },
+      "answer": null,
+      "response_status": "completed",
+      "response_model": "gpt-6-luna",
+      "response_model_matches_requested": true,
+      "usage": {
+        "input_tokens": 160,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 28,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 188,
+        "attribution": {
+          "items": {
+            "fc_055de172d3fe6dbd016b048b6fe2c087d0bea1a1e57717e25e": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 28
+            },
+            "msg_055de172d3fe6dbd016b048b6f1f0487d088c75bf15743f1cd": {
+              "input_tokens": 15,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 15,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_055de172d3fe6dbd016b048b6f1f0487d0911c310bbc3691d2": {
+              "input_tokens": 13,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 13,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 70,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Use prior user statements as evidence when they name the entity and fact. Assistant statements are summaries, not independent sources; check them against earlier user statements. Latest explicit correction wins. If a fact is missing, about another project, or its currentness is unknown, call memd_memory(action=recall). Skip self-contained questions.",
+        "input": [
+          {
+            "role": "user",
+            "content": "Atlas has a preview API with health endpoint /ready."
+          },
+          {
+            "role": "user",
+            "content": "What port does the Atlas preview API use?"
+          }
+        ]
+      },
+      "attempts": 1,
+      "elapsed_seconds": 1.566
+    }
+  ],
+  "provider_resolved": "openai-codex",
+  "model_resolved": "gpt-6-luna",
+  "provider_tokens": 4164
+}

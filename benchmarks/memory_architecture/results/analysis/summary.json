@@ -1,0 +1,2338 @@
+{
+ "stages": [
+  "rep1-static",
+  "rep1-a2",
+  "rep1-arena"
+ ],
+ "n_rows": 400,
+ "n_units": 156,
+ "overall": {
+  "label": "overall",
+  "A": {
+   "n": 78,
+   "success": 46,
+   "accuracy": 0.5897,
+   "first_attempt": 44,
+   "tokens_total": 17830920,
+   "tokens_eval": 12682153,
+   "tokens_ingest": 5148767,
+   "cached": 13648640,
+   "uncached": 4042494,
+   "output": 139786,
+   "memory_tokens": 0,
+   "learning_tokens": 0,
+   "main_tokens": 17755000,
+   "other_tokens": 75920,
+   "tokens_per_success": 387629,
+   "successes_per_million": 2.58,
+   "mem_tool_calls": 0,
+   "hist_tool_calls": 141,
+   "median_ram_mb": 291.6
+  },
+  "B": {
+   "n": 78,
+   "success": 27,
+   "accuracy": 0.3462,
+   "first_attempt": 25,
+   "tokens_total": 17873511,
+   "tokens_eval": 10306536,
+   "tokens_ingest": 7566975,
+   "cached": 13219328,
+   "uncached": 4342377,
+   "output": 311806,
+   "memory_tokens": 2878981,
+   "learning_tokens": 368089,
+   "main_tokens": 14550353,
+   "other_tokens": 76088,
+   "tokens_per_success": 661982,
+   "successes_per_million": 1.511,
+   "mem_tool_calls": 88,
+   "hist_tool_calls": 4,
+   "median_ram_mb": 434.9
+  },
+  "paired": {
+   "pairs": 78,
+   "only_A": 24,
+   "only_B": 5,
+   "mcnemar_exact_p": 0.0005,
+   "success_diff_B_minus_A": -0.2436,
+   "success_diff_ci95_cluster": [
+    -0.3544,
+    -0.0962
+   ],
+   "token_ratio_B_over_A": 1.0024,
+   "token_ratio_ci95_cluster": [
+    0.9509,
+    1.0727
+   ],
+   "clusters": 16
+  }
+ },
+ "suites": {
+  "A (MemoryAgentBench-inspired)": {
+   "label": "A",
+   "A": {
+    "n": 24,
+    "success": 11,
+    "accuracy": 0.4583,
+    "first_attempt": 11,
+    "tokens_total": 6064986,
+    "tokens_eval": 3554285,
+    "tokens_ingest": 2510701,
+    "cached": 4422592,
+    "uncached": 1594159,
+    "output": 48235,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 6037786,
+    "other_tokens": 27201,
+    "tokens_per_success": 551362,
+    "successes_per_million": 1.814,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 58,
+    "median_ram_mb": 292.0
+   },
+   "B": {
+    "n": 24,
+    "success": 5,
+    "accuracy": 0.2083,
+    "first_attempt": 5,
+    "tokens_total": 6055962,
+    "tokens_eval": 2435071,
+    "tokens_ingest": 3620891,
+    "cached": 4437056,
+    "uncached": 1507919,
+    "output": 110987,
+    "memory_tokens": 1063262,
+    "learning_tokens": 127130,
+    "main_tokens": 4838289,
+    "other_tokens": 27281,
+    "tokens_per_success": 1211192,
+    "successes_per_million": 0.826,
+    "mem_tool_calls": 35,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 428.9
+   },
+   "paired": {
+    "pairs": 24,
+    "only_A": 9,
+    "only_B": 3,
+    "mcnemar_exact_p": 0.146,
+    "success_diff_B_minus_A": -0.25,
+    "success_diff_ci95_cluster": [
+     -0.4643,
+     0.0556
+    ],
+    "token_ratio_B_over_A": 0.9985,
+    "token_ratio_ci95_cluster": [
+     0.8729,
+     1.1777
+    ],
+    "clusters": 12
+   }
+  },
+  "B (LongMemEval-inspired)": {
+   "label": "B",
+   "A": {
+    "n": 30,
+    "success": 16,
+    "accuracy": 0.5333,
+    "first_attempt": 16,
+    "tokens_total": 6217844,
+    "tokens_eval": 3579778,
+    "tokens_ingest": 2638066,
+    "cached": 4439104,
+    "uncached": 1719008,
+    "output": 59732,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 6178162,
+    "other_tokens": 39681,
+    "tokens_per_success": 388615,
+    "successes_per_million": 2.573,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 83,
+    "median_ram_mb": 289.8
+   },
+   "B": {
+    "n": 30,
+    "success": 4,
+    "accuracy": 0.1333,
+    "first_attempt": 4,
+    "tokens_total": 6426135,
+    "tokens_eval": 2480051,
+    "tokens_ingest": 3946084,
+    "cached": 4282688,
+    "uncached": 1984674,
+    "output": 158773,
+    "memory_tokens": 1472010,
+    "learning_tokens": 138730,
+    "main_tokens": 4775584,
+    "other_tokens": 39810,
+    "tokens_per_success": 1606534,
+    "successes_per_million": 0.622,
+    "mem_tool_calls": 51,
+    "hist_tool_calls": 4,
+    "median_ram_mb": 437.6
+   },
+   "paired": {
+    "pairs": 30,
+    "only_A": 12,
+    "only_B": 0,
+    "mcnemar_exact_p": 0.0005,
+    "success_diff_B_minus_A": -0.4,
+    "success_diff_ci95_cluster": [
+     -0.5,
+     -0.3
+    ],
+    "token_ratio_B_over_A": 1.0335,
+    "token_ratio_ci95_cluster": [
+     0.9423,
+     1.1162
+    ],
+    "clusters": 6
+   }
+  },
+  "C (MemoryArena-inspired)": {
+   "label": "C",
+   "A": {
+    "n": 24,
+    "success": 19,
+    "accuracy": 0.7917,
+    "first_attempt": 17,
+    "tokens_total": 5548090,
+    "tokens_eval": 5548090,
+    "tokens_ingest": 0,
+    "cached": 4786944,
+    "uncached": 729327,
+    "output": 31819,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 5539052,
+    "other_tokens": 9038,
+    "tokens_per_success": 292005,
+    "successes_per_million": 3.425,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 352.1
+   },
+   "B": {
+    "n": 24,
+    "success": 18,
+    "accuracy": 0.75,
+    "first_attempt": 16,
+    "tokens_total": 5391414,
+    "tokens_eval": 5391414,
+    "tokens_ingest": 0,
+    "cached": 4499584,
+    "uncached": 849784,
+    "output": 42046,
+    "memory_tokens": 343708,
+    "learning_tokens": 102229,
+    "main_tokens": 4936480,
+    "other_tokens": 8997,
+    "tokens_per_success": 299523,
+    "successes_per_million": 3.339,
+    "mem_tool_calls": 2,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 427.9
+   },
+   "paired": {
+    "pairs": 24,
+    "only_A": 3,
+    "only_B": 2,
+    "mcnemar_exact_p": 1.0,
+    "success_diff_B_minus_A": -0.0417,
+    "success_diff_ci95_cluster": [
+     -0.125,
+     0.0
+    ],
+    "token_ratio_B_over_A": 0.9718,
+    "token_ratio_ci95_cluster": [
+     0.8938,
+     1.094
+    ],
+    "clusters": 4
+   }
+  },
+  "conversational (A1,A3,A4,B1-B5)": {
+   "label": "static",
+   "A": {
+    "n": 48,
+    "success": 25,
+    "accuracy": 0.5208,
+    "first_attempt": 25,
+    "tokens_total": 10585553,
+    "tokens_eval": 6364648,
+    "tokens_ingest": 4220905,
+    "cached": 7448704,
+    "uncached": 3038627,
+    "output": 98222,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 10522039,
+    "other_tokens": 63514,
+    "tokens_per_success": 423422,
+    "successes_per_million": 2.362,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 141,
+    "median_ram_mb": 290.5
+   },
+   "B": {
+    "n": 48,
+    "success": 5,
+    "accuracy": 0.1042,
+    "first_attempt": 5,
+    "tokens_total": 10264848,
+    "tokens_eval": 3951114,
+    "tokens_ingest": 6313734,
+    "cached": 6864896,
+    "uncached": 3145093,
+    "output": 254859,
+    "memory_tokens": 2473199,
+    "learning_tokens": 220532,
+    "main_tokens": 7507402,
+    "other_tokens": 63715,
+    "tokens_per_success": 2052970,
+    "successes_per_million": 0.487,
+    "mem_tool_calls": 86,
+    "hist_tool_calls": 4,
+    "median_ram_mb": 436.0
+   },
+   "paired": {
+    "pairs": 48,
+    "only_A": 21,
+    "only_B": 1,
+    "mcnemar_exact_p": 0.0,
+    "success_diff_B_minus_A": -0.4167,
+    "success_diff_ci95_cluster": [
+     -0.5208,
+     -0.3333
+    ],
+    "token_ratio_B_over_A": 0.9697,
+    "token_ratio_ci95_cluster": [
+     0.911,
+     1.0246
+    ],
+    "clusters": 6
+   }
+  },
+  "agentic (A2 + C)": {
+   "label": "agentic",
+   "A": {
+    "n": 30,
+    "success": 21,
+    "accuracy": 0.7,
+    "first_attempt": 19,
+    "tokens_total": 7245367,
+    "tokens_eval": 6317505,
+    "tokens_ingest": 927862,
+    "cached": 6199936,
+    "uncached": 1003867,
+    "output": 41564,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 7232961,
+    "other_tokens": 12406,
+    "tokens_per_success": 345017,
+    "successes_per_million": 2.898,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 328.1
+   },
+   "B": {
+    "n": 30,
+    "success": 22,
+    "accuracy": 0.7333,
+    "first_attempt": 20,
+    "tokens_total": 7608663,
+    "tokens_eval": 6355422,
+    "tokens_ingest": 1253241,
+    "cached": 6354432,
+    "uncached": 1197284,
+    "output": 56947,
+    "memory_tokens": 405782,
+    "learning_tokens": 147557,
+    "main_tokens": 7042951,
+    "other_tokens": 12373,
+    "tokens_per_success": 345848,
+    "successes_per_million": 2.891,
+    "mem_tool_calls": 2,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 414.8
+   },
+   "paired": {
+    "pairs": 30,
+    "only_A": 3,
+    "only_B": 4,
+    "mcnemar_exact_p": 1.0,
+    "success_diff_B_minus_A": 0.0333,
+    "success_diff_ci95_cluster": [
+     -0.0571,
+     0.25
+    ],
+    "token_ratio_B_over_A": 1.0501,
+    "token_ratio_ci95_cluster": [
+     0.9538,
+     1.2397
+    ],
+    "clusters": 10
+   }
+  }
+ },
+ "competencies": {
+  "A1": {
+   "label": "A1",
+   "A": {
+    "n": 6,
+    "success": 4,
+    "accuracy": 0.6667,
+    "first_attempt": 4,
+    "tokens_total": 1571063,
+    "tokens_eval": 1043450,
+    "tokens_ingest": 527613,
+    "cached": 1099968,
+    "uncached": 457349,
+    "output": 13746,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 1563121,
+    "other_tokens": 7942,
+    "tokens_per_success": 392766,
+    "successes_per_million": 2.546,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 31,
+    "median_ram_mb": 294.0
+   },
+   "B": {
+    "n": 6,
+    "success": 0,
+    "accuracy": 0.0,
+    "first_attempt": 0,
+    "tokens_total": 1288245,
+    "tokens_eval": 499028,
+    "tokens_ingest": 789217,
+    "cached": 869440,
+    "uncached": 386191,
+    "output": 32614,
+    "memory_tokens": 385228,
+    "learning_tokens": 26663,
+    "main_tokens": 868387,
+    "other_tokens": 7968,
+    "tokens_per_success": null,
+    "successes_per_million": 0.0,
+    "mem_tool_calls": 11,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 430.1
+   },
+   "paired": {
+    "pairs": 6,
+    "only_A": 4,
+    "only_B": 0,
+    "mcnemar_exact_p": 0.125,
+    "success_diff_B_minus_A": -0.6667,
+    "success_diff_ci95_cluster": [
+     -1.0,
+     -0.1667
+    ],
+    "token_ratio_B_over_A": 0.82,
+    "token_ratio_ci95_cluster": [
+     0.7286,
+     0.9005
+    ],
+    "clusters": 6
+   }
+  },
+  "A2": {
+   "label": "A2",
+   "A": {
+    "n": 6,
+    "success": 2,
+    "accuracy": 0.3333,
+    "first_attempt": 2,
+    "tokens_total": 1697277,
+    "tokens_eval": 769415,
+    "tokens_ingest": 927862,
+    "cached": 1412992,
+    "uncached": 274540,
+    "output": 9745,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 1693909,
+    "other_tokens": 3368,
+    "tokens_per_success": 848638,
+    "successes_per_million": 1.178,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 289.9
+   },
+   "B": {
+    "n": 6,
+    "success": 4,
+    "accuracy": 0.6667,
+    "first_attempt": 4,
+    "tokens_total": 2217249,
+    "tokens_eval": 964008,
+    "tokens_ingest": 1253241,
+    "cached": 1854848,
+    "uncached": 347500,
+    "output": 14901,
+    "memory_tokens": 62074,
+    "learning_tokens": 45328,
+    "main_tokens": 2106471,
+    "other_tokens": 3376,
+    "tokens_per_success": 554312,
+    "successes_per_million": 1.804,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 373.6
+   },
+   "paired": {
+    "pairs": 6,
+    "only_A": 0,
+    "only_B": 2,
+    "mcnemar_exact_p": 0.5,
+    "success_diff_B_minus_A": 0.3333,
+    "success_diff_ci95_cluster": [
+     0.0,
+     0.6667
+    ],
+    "token_ratio_B_over_A": 1.3064,
+    "token_ratio_ci95_cluster": [
+     1.0854,
+     1.6522
+    ],
+    "clusters": 6
+   }
+  },
+  "A3": {
+   "label": "A3",
+   "A": {
+    "n": 6,
+    "success": 1,
+    "accuracy": 0.1667,
+    "first_attempt": 1,
+    "tokens_total": 1558904,
+    "tokens_eval": 1031291,
+    "tokens_ingest": 527613,
+    "cached": 1090624,
+    "uncached": 455396,
+    "output": 12884,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 1550930,
+    "other_tokens": 7974,
+    "tokens_per_success": 1558904,
+    "successes_per_million": 0.641,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 17,
+    "median_ram_mb": 294.0
+   },
+   "B": {
+    "n": 6,
+    "success": 0,
+    "accuracy": 0.0,
+    "first_attempt": 0,
+    "tokens_total": 1291702,
+    "tokens_eval": 502485,
+    "tokens_ingest": 789217,
+    "cached": 886336,
+    "uncached": 373386,
+    "output": 31980,
+    "memory_tokens": 315334,
+    "learning_tokens": 27738,
+    "main_tokens": 940636,
+    "other_tokens": 7995,
+    "tokens_per_success": null,
+    "successes_per_million": 0.0,
+    "mem_tool_calls": 14,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 438.5
+   },
+   "paired": {
+    "pairs": 6,
+    "only_A": 1,
+    "only_B": 0,
+    "mcnemar_exact_p": 1.0,
+    "success_diff_B_minus_A": -0.1667,
+    "success_diff_ci95_cluster": [
+     -0.5,
+     0.0
+    ],
+    "token_ratio_B_over_A": 0.8286,
+    "token_ratio_ci95_cluster": [
+     0.6298,
+     1.077
+    ],
+    "clusters": 6
+   }
+  },
+  "A4": {
+   "label": "A4",
+   "A": {
+    "n": 6,
+    "success": 4,
+    "accuracy": 0.6667,
+    "first_attempt": 4,
+    "tokens_total": 1237742,
+    "tokens_eval": 710129,
+    "tokens_ingest": 527613,
+    "cached": 819008,
+    "uncached": 406873,
+    "output": 11861,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 1229826,
+    "other_tokens": 7916,
+    "tokens_per_success": 309436,
+    "successes_per_million": 3.232,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 10,
+    "median_ram_mb": 291.1
+   },
+   "B": {
+    "n": 6,
+    "success": 1,
+    "accuracy": 0.1667,
+    "first_attempt": 1,
+    "tokens_total": 1258767,
+    "tokens_eval": 469550,
+    "tokens_ingest": 789217,
+    "cached": 826432,
+    "uncached": 400842,
+    "output": 31493,
+    "memory_tokens": 300628,
+    "learning_tokens": 27402,
+    "main_tokens": 922796,
+    "other_tokens": 7942,
+    "tokens_per_success": 1258767,
+    "successes_per_million": 0.794,
+    "mem_tool_calls": 10,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 433.1
+   },
+   "paired": {
+    "pairs": 6,
+    "only_A": 4,
+    "only_B": 1,
+    "mcnemar_exact_p": 0.375,
+    "success_diff_B_minus_A": -0.5,
+    "success_diff_ci95_cluster": [
+     -1.0,
+     0.1667
+    ],
+    "token_ratio_B_over_A": 1.017,
+    "token_ratio_ci95_cluster": [
+     0.8796,
+     1.2198
+    ],
+    "clusters": 6
+   }
+  },
+  "B1": {
+   "label": "B1",
+   "A": {
+    "n": 6,
+    "success": 5,
+    "accuracy": 0.8333,
+    "first_attempt": 5,
+    "tokens_total": 1083625,
+    "tokens_eval": 556012,
+    "tokens_ingest": 527613,
+    "cached": 756928,
+    "uncached": 315200,
+    "output": 11497,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 1075721,
+    "other_tokens": 7904,
+    "tokens_per_success": 216725,
+    "successes_per_million": 4.614,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 12,
+    "median_ram_mb": 292.1
+   },
+   "B": {
+    "n": 6,
+    "success": 0,
+    "accuracy": 0.0,
+    "first_attempt": 0,
+    "tokens_total": 1217262,
+    "tokens_eval": 428045,
+    "tokens_ingest": 789217,
+    "cached": 803904,
+    "uncached": 381671,
+    "output": 31687,
+    "memory_tokens": 297848,
+    "learning_tokens": 27329,
+    "main_tokens": 884156,
+    "other_tokens": 7929,
+    "tokens_per_success": null,
+    "successes_per_million": 0.0,
+    "mem_tool_calls": 11,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 437.4
+   },
+   "paired": {
+    "pairs": 6,
+    "only_A": 5,
+    "only_B": 0,
+    "mcnemar_exact_p": 0.0625,
+    "success_diff_B_minus_A": -0.8333,
+    "success_diff_ci95_cluster": [
+     -1.0,
+     -0.5
+    ],
+    "token_ratio_B_over_A": 1.1233,
+    "token_ratio_ci95_cluster": [
+     1.0132,
+     1.2218
+    ],
+    "clusters": 6
+   }
+  },
+  "B2": {
+   "label": "B2",
+   "A": {
+    "n": 6,
+    "success": 0,
+    "accuracy": 0.0,
+    "first_attempt": 0,
+    "tokens_total": 1255646,
+    "tokens_eval": 728033,
+    "tokens_ingest": 527613,
+    "cached": 919744,
+    "uncached": 323714,
+    "output": 12188,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 1247681,
+    "other_tokens": 7965,
+    "tokens_per_success": null,
+    "successes_per_million": 0.0,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 24,
+    "median_ram_mb": 288.4
+   },
+   "B": {
+    "n": 6,
+    "success": 0,
+    "accuracy": 0.0,
+    "first_attempt": 0,
+    "tokens_total": 1353525,
+    "tokens_eval": 564308,
+    "tokens_ingest": 789217,
+    "cached": 917184,
+    "uncached": 404335,
+    "output": 32006,
+    "memory_tokens": 297918,
+    "learning_tokens": 28258,
+    "main_tokens": 1019357,
+    "other_tokens": 7993,
+    "tokens_per_success": null,
+    "successes_per_million": 0.0,
+    "mem_tool_calls": 9,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 438.5
+   },
+   "paired": {
+    "pairs": 6,
+    "only_A": 0,
+    "only_B": 0,
+    "mcnemar_exact_p": 1.0,
+    "success_diff_B_minus_A": 0.0,
+    "success_diff_ci95_cluster": [
+     0.0,
+     0.0
+    ],
+    "token_ratio_B_over_A": 1.078,
+    "token_ratio_ci95_cluster": [
+     0.8767,
+     1.2738
+    ],
+    "clusters": 6
+   }
+  },
+  "B3": {
+   "label": "B3",
+   "A": {
+    "n": 6,
+    "success": 1,
+    "accuracy": 0.1667,
+    "first_attempt": 1,
+    "tokens_total": 1319768,
+    "tokens_eval": 792155,
+    "tokens_ingest": 527613,
+    "cached": 924736,
+    "uncached": 382876,
+    "output": 12156,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 1311780,
+    "other_tokens": 7988,
+    "tokens_per_success": 1319768,
+    "successes_per_million": 0.758,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 20,
+    "median_ram_mb": 290.6
+   },
+   "B": {
+    "n": 6,
+    "success": 0,
+    "accuracy": 0.0,
+    "first_attempt": 0,
+    "tokens_total": 1217708,
+    "tokens_eval": 428491,
+    "tokens_ingest": 789217,
+    "cached": 791360,
+    "uncached": 394803,
+    "output": 31545,
+    "memory_tokens": 297854,
+    "learning_tokens": 27321,
+    "main_tokens": 884519,
+    "other_tokens": 8015,
+    "tokens_per_success": null,
+    "successes_per_million": 0.0,
+    "mem_tool_calls": 10,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 437.9
+   },
+   "paired": {
+    "pairs": 6,
+    "only_A": 1,
+    "only_B": 0,
+    "mcnemar_exact_p": 1.0,
+    "success_diff_B_minus_A": -0.1667,
+    "success_diff_ci95_cluster": [
+     -0.5,
+     0.0
+    ],
+    "token_ratio_B_over_A": 0.9227,
+    "token_ratio_ci95_cluster": [
+     0.8143,
+     1.043
+    ],
+    "clusters": 6
+   }
+  },
+  "B4": {
+   "label": "B4",
+   "A": {
+    "n": 6,
+    "success": 5,
+    "accuracy": 0.8333,
+    "first_attempt": 5,
+    "tokens_total": 1269090,
+    "tokens_eval": 741477,
+    "tokens_ingest": 527613,
+    "cached": 907072,
+    "uncached": 350072,
+    "output": 11946,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 1261158,
+    "other_tokens": 7932,
+    "tokens_per_success": 253818,
+    "successes_per_million": 3.94,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 18,
+    "median_ram_mb": 290.0
+   },
+   "B": {
+    "n": 6,
+    "success": 0,
+    "accuracy": 0.0,
+    "first_attempt": 0,
+    "tokens_total": 1365421,
+    "tokens_eval": 576204,
+    "tokens_ingest": 789217,
+    "cached": 929856,
+    "uncached": 403690,
+    "output": 31875,
+    "memory_tokens": 280450,
+    "learning_tokens": 28352,
+    "main_tokens": 1048662,
+    "other_tokens": 7957,
+    "tokens_per_success": null,
+    "successes_per_million": 0.0,
+    "mem_tool_calls": 11,
+    "hist_tool_calls": 4,
+    "median_ram_mb": 439.3
+   },
+   "paired": {
+    "pairs": 6,
+    "only_A": 5,
+    "only_B": 0,
+    "mcnemar_exact_p": 0.0625,
+    "success_diff_B_minus_A": -0.8333,
+    "success_diff_ci95_cluster": [
+     -1.0,
+     -0.5
+    ],
+    "token_ratio_B_over_A": 1.0759,
+    "token_ratio_ci95_cluster": [
+     0.9039,
+     1.3656
+    ],
+    "clusters": 6
+   }
+  },
+  "B5": {
+   "label": "B5",
+   "A": {
+    "n": 6,
+    "success": 5,
+    "accuracy": 0.8333,
+    "first_attempt": 5,
+    "tokens_total": 1289714,
+    "tokens_eval": 762101,
+    "tokens_ingest": 527613,
+    "cached": 930624,
+    "uncached": 347144,
+    "output": 11946,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 1281823,
+    "other_tokens": 7891,
+    "tokens_per_success": 257943,
+    "successes_per_million": 3.877,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 9,
+    "median_ram_mb": 284.9
+   },
+   "B": {
+    "n": 6,
+    "success": 4,
+    "accuracy": 0.6667,
+    "first_attempt": 4,
+    "tokens_total": 1272220,
+    "tokens_eval": 483003,
+    "tokens_ingest": 789217,
+    "cached": 840384,
+    "uncached": 400175,
+    "output": 31661,
+    "memory_tokens": 297940,
+    "learning_tokens": 27472,
+    "main_tokens": 938892,
+    "other_tokens": 7916,
+    "tokens_per_success": 318055,
+    "successes_per_million": 3.144,
+    "mem_tool_calls": 10,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 437.5
+   },
+   "paired": {
+    "pairs": 6,
+    "only_A": 1,
+    "only_B": 0,
+    "mcnemar_exact_p": 1.0,
+    "success_diff_B_minus_A": -0.1667,
+    "success_diff_ci95_cluster": [
+     -0.5,
+     0.0
+    ],
+    "token_ratio_B_over_A": 0.9864,
+    "token_ratio_ci95_cluster": [
+     0.8256,
+     1.1441
+    ],
+    "clusters": 6
+   }
+  },
+  "AG": {
+   "label": "AG",
+   "A": {
+    "n": 24,
+    "success": 19,
+    "accuracy": 0.7917,
+    "first_attempt": 17,
+    "tokens_total": 5548090,
+    "tokens_eval": 5548090,
+    "tokens_ingest": 0,
+    "cached": 4786944,
+    "uncached": 729327,
+    "output": 31819,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 5539052,
+    "other_tokens": 9038,
+    "tokens_per_success": 292005,
+    "successes_per_million": 3.425,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 352.1
+   },
+   "B": {
+    "n": 24,
+    "success": 18,
+    "accuracy": 0.75,
+    "first_attempt": 16,
+    "tokens_total": 5391414,
+    "tokens_eval": 5391414,
+    "tokens_ingest": 0,
+    "cached": 4499584,
+    "uncached": 849784,
+    "output": 42046,
+    "memory_tokens": 343708,
+    "learning_tokens": 102229,
+    "main_tokens": 4936480,
+    "other_tokens": 8997,
+    "tokens_per_success": 299523,
+    "successes_per_million": 3.339,
+    "mem_tool_calls": 2,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 427.9
+   },
+   "paired": {
+    "pairs": 24,
+    "only_A": 3,
+    "only_B": 2,
+    "mcnemar_exact_p": 1.0,
+    "success_diff_B_minus_A": -0.0417,
+    "success_diff_ci95_cluster": [
+     -0.125,
+     0.0
+    ],
+    "token_ratio_B_over_A": 0.9718,
+    "token_ratio_ci95_cluster": [
+     0.8938,
+     1.094
+    ],
+    "clusters": 4
+   }
+  }
+ },
+ "scale": {
+  "small": {
+   "label": "small",
+   "A": {
+    "n": 16,
+    "success": 8,
+    "accuracy": 0.5,
+    "first_attempt": 8,
+    "tokens_total": 2669102,
+    "tokens_eval": 1858606,
+    "tokens_ingest": 810496,
+    "cached": 1926656,
+    "uncached": 729082,
+    "output": 13364,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 2655846,
+    "other_tokens": 13256,
+    "tokens_per_success": 333638,
+    "successes_per_million": 2.997,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 46,
+    "median_ram_mb": 291.5
+   },
+   "B": {
+    "n": 16,
+    "success": 2,
+    "accuracy": 0.125,
+    "first_attempt": 2,
+    "tokens_total": 2414180,
+    "tokens_eval": 1198152,
+    "tokens_ingest": 1216028,
+    "cached": 1678080,
+    "uncached": 707156,
+    "output": 28944,
+    "memory_tokens": 383779,
+    "learning_tokens": 62082,
+    "main_tokens": 1955070,
+    "other_tokens": 13249,
+    "tokens_per_success": 1207090,
+    "successes_per_million": 0.828,
+    "mem_tool_calls": 28,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 440.3
+   },
+   "paired": {
+    "pairs": 16,
+    "only_A": 6,
+    "only_B": 0,
+    "mcnemar_exact_p": 0.0312,
+    "success_diff_B_minus_A": -0.375,
+    "success_diff_ci95_cluster": [
+     -0.375,
+     -0.375
+    ],
+    "token_ratio_B_over_A": 0.9045,
+    "token_ratio_ci95_cluster": [
+     0.8413,
+     0.9574
+    ],
+    "clusters": 2
+   }
+  },
+  "medium": {
+   "label": "medium",
+   "A": {
+    "n": 16,
+    "success": 10,
+    "accuracy": 0.625,
+    "first_attempt": 10,
+    "tokens_total": 3590905,
+    "tokens_eval": 2108506,
+    "tokens_ingest": 1482399,
+    "cached": 2393600,
+    "uncached": 1165691,
+    "output": 31614,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 3568960,
+    "other_tokens": 21945,
+    "tokens_per_success": 359090,
+    "successes_per_million": 2.785,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 33,
+    "median_ram_mb": 294.6
+   },
+   "B": {
+    "n": 16,
+    "success": 2,
+    "accuracy": 0.125,
+    "first_attempt": 2,
+    "tokens_total": 3566794,
+    "tokens_eval": 1371438,
+    "tokens_ingest": 2195356,
+    "cached": 2239872,
+    "uncached": 1253257,
+    "output": 73665,
+    "memory_tokens": 860629,
+    "learning_tokens": 85059,
+    "main_tokens": 2599397,
+    "other_tokens": 21709,
+    "tokens_per_success": 1783397,
+    "successes_per_million": 0.561,
+    "mem_tool_calls": 31,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 436.6
+   },
+   "paired": {
+    "pairs": 16,
+    "only_A": 9,
+    "only_B": 1,
+    "mcnemar_exact_p": 0.0215,
+    "success_diff_B_minus_A": -0.5,
+    "success_diff_ci95_cluster": [
+     -0.625,
+     -0.375
+    ],
+    "token_ratio_B_over_A": 0.9933,
+    "token_ratio_ci95_cluster": [
+     0.9121,
+     1.0758
+    ],
+    "clusters": 2
+   }
+  },
+  "large": {
+   "label": "large",
+   "A": {
+    "n": 16,
+    "success": 7,
+    "accuracy": 0.4375,
+    "first_attempt": 7,
+    "tokens_total": 4325546,
+    "tokens_eval": 2397536,
+    "tokens_ingest": 1928010,
+    "cached": 3128448,
+    "uncached": 1143854,
+    "output": 53244,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 4297233,
+    "other_tokens": 28313,
+    "tokens_per_success": 617935,
+    "successes_per_million": 1.618,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 62,
+    "median_ram_mb": 282.6
+   },
+   "B": {
+    "n": 16,
+    "success": 1,
+    "accuracy": 0.0625,
+    "first_attempt": 1,
+    "tokens_total": 4283874,
+    "tokens_eval": 1381524,
+    "tokens_ingest": 2902350,
+    "cached": 2946944,
+    "uncached": 1184680,
+    "output": 152250,
+    "memory_tokens": 1228791,
+    "learning_tokens": 73391,
+    "main_tokens": 2952935,
+    "other_tokens": 28757,
+    "tokens_per_success": 4283874,
+    "successes_per_million": 0.233,
+    "mem_tool_calls": 27,
+    "hist_tool_calls": 4,
+    "median_ram_mb": 427.5
+   },
+   "paired": {
+    "pairs": 16,
+    "only_A": 6,
+    "only_B": 0,
+    "mcnemar_exact_p": 0.0312,
+    "success_diff_B_minus_A": -0.375,
+    "success_diff_ci95_cluster": [
+     -0.5,
+     -0.25
+    ],
+    "token_ratio_B_over_A": 0.9904,
+    "token_ratio_ci95_cluster": [
+     0.9541,
+     1.0312
+    ],
+    "clusters": 2
+   }
+  }
+ },
+ "evidence_distance": {
+  "early": {
+   "label": "early",
+   "A": {
+    "n": 29,
+    "success": 10,
+    "accuracy": 0.3448,
+    "first_attempt": 10,
+    "tokens_total": 6713870,
+    "tokens_eval": 4093839,
+    "tokens_ingest": 2620031,
+    "cached": 4670864,
+    "uncached": 1979992,
+    "output": 63014,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 6674002,
+    "other_tokens": 39868,
+    "tokens_per_success": 671387,
+    "successes_per_million": 1.489,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 101,
+    "median_ram_mb": 290.3
+   },
+   "B": {
+    "n": 29,
+    "success": 0,
+    "accuracy": 0.0,
+    "first_attempt": 0,
+    "tokens_total": 6247865,
+    "tokens_eval": 2335992,
+    "tokens_ingest": 3911873,
+    "cached": 4137648,
+    "uncached": 1944984,
+    "output": 165233,
+    "memory_tokens": 1568655,
+    "learning_tokens": 135247,
+    "main_tokens": 4503991,
+    "other_tokens": 39972,
+    "tokens_per_success": null,
+    "successes_per_million": 0.0,
+    "mem_tool_calls": 53,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 435.7
+   },
+   "paired": {
+    "pairs": 29,
+    "only_A": 10,
+    "only_B": 0,
+    "mcnemar_exact_p": 0.002,
+    "success_diff_B_minus_A": -0.3448,
+    "success_diff_ci95_cluster": [
+     -0.5714,
+     -0.0952
+    ],
+    "token_ratio_B_over_A": 0.9306,
+    "token_ratio_ci95_cluster": [
+     0.8934,
+     0.9861
+    ],
+    "clusters": 6
+   }
+  },
+  "mid": {
+   "label": "mid",
+   "A": {
+    "n": 9,
+    "success": 5,
+    "accuracy": 0.5556,
+    "first_attempt": 5,
+    "tokens_total": 1911294,
+    "tokens_eval": 1161251,
+    "tokens_ingest": 750043,
+    "cached": 1374832,
+    "uncached": 521467,
+    "output": 14995,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 1900123,
+    "other_tokens": 11171,
+    "tokens_per_success": 382259,
+    "successes_per_million": 2.616,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 20,
+    "median_ram_mb": 294.3
+   },
+   "B": {
+    "n": 9,
+    "success": 1,
+    "accuracy": 0.1111,
+    "first_attempt": 1,
+    "tokens_total": 2004084,
+    "tokens_eval": 825590,
+    "tokens_ingest": 1178494,
+    "cached": 1378576,
+    "uncached": 585474,
+    "output": 40034,
+    "memory_tokens": 455454,
+    "learning_tokens": 43119,
+    "main_tokens": 1494292,
+    "other_tokens": 11219,
+    "tokens_per_success": 2004084,
+    "successes_per_million": 0.499,
+    "mem_tool_calls": 16,
+    "hist_tool_calls": 4,
+    "median_ram_mb": 431.2
+   },
+   "paired": {
+    "pairs": 9,
+    "only_A": 5,
+    "only_B": 1,
+    "mcnemar_exact_p": 0.2188,
+    "success_diff_B_minus_A": -0.4444,
+    "success_diff_ci95_cluster": [
+     -0.8571,
+     -0.0909
+    ],
+    "token_ratio_B_over_A": 1.0485,
+    "token_ratio_ci95_cluster": [
+     0.8515,
+     1.2793
+    ],
+    "clusters": 5
+   }
+  },
+  "late": {
+   "label": "late",
+   "A": {
+    "n": 6,
+    "success": 6,
+    "accuracy": 1.0,
+    "first_attempt": 6,
+    "tokens_total": 1239674,
+    "tokens_eval": 683731,
+    "tokens_ingest": 555943,
+    "cached": 890032,
+    "uncached": 335870,
+    "output": 13771,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 1231895,
+    "other_tokens": 7778,
+    "tokens_per_success": 206612,
+    "successes_per_million": 4.84,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 13,
+    "median_ram_mb": 286.7
+   },
+   "B": {
+    "n": 6,
+    "success": 0,
+    "accuracy": 0.0,
+    "first_attempt": 0,
+    "tokens_total": 1276780,
+    "tokens_eval": 494120,
+    "tokens_ingest": 782660,
+    "cached": 871568,
+    "uncached": 374559,
+    "output": 30654,
+    "memory_tokens": 276793,
+    "learning_tokens": 25429,
+    "main_tokens": 966742,
+    "other_tokens": 7816,
+    "tokens_per_success": null,
+    "successes_per_million": 0.0,
+    "mem_tool_calls": 10,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 441.6
+   },
+   "paired": {
+    "pairs": 6,
+    "only_A": 6,
+    "only_B": 0,
+    "mcnemar_exact_p": 0.0312,
+    "success_diff_B_minus_A": -1.0,
+    "success_diff_ci95_cluster": [
+     -1.0,
+     -1.0
+    ],
+    "token_ratio_B_over_A": 1.0299,
+    "token_ratio_ci95_cluster": [
+     0.9852,
+     1.2117
+    ],
+    "clusters": 3
+   }
+  },
+  "n/a": {
+   "label": "n/a",
+   "A": {
+    "n": 4,
+    "success": 4,
+    "accuracy": 1.0,
+    "first_attempt": 4,
+    "tokens_total": 720715,
+    "tokens_eval": 425827,
+    "tokens_ingest": 294888,
+    "cached": 512976,
+    "uncached": 201298,
+    "output": 6441,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 716019,
+    "other_tokens": 4696,
+    "tokens_per_success": 180179,
+    "successes_per_million": 5.55,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 7,
+    "median_ram_mb": 284.9
+   },
+   "B": {
+    "n": 4,
+    "success": 4,
+    "accuracy": 1.0,
+    "first_attempt": 4,
+    "tokens_total": 736119,
+    "tokens_eval": 295412,
+    "tokens_ingest": 440707,
+    "cached": 477104,
+    "uncached": 240076,
+    "output": 18939,
+    "memory_tokens": 172297,
+    "learning_tokens": 16737,
+    "main_tokens": 542378,
+    "other_tokens": 4708,
+    "tokens_per_success": 184030,
+    "successes_per_million": 5.434,
+    "mem_tool_calls": 7,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 437.5
+   },
+   "paired": {
+    "pairs": 4,
+    "only_A": 0,
+    "only_B": 0,
+    "mcnemar_exact_p": 1.0,
+    "success_diff_B_minus_A": 0.0,
+    "success_diff_ci95_cluster": [
+     0.0,
+     0.0
+    ],
+    "token_ratio_B_over_A": 1.0214,
+    "token_ratio_ci95_cluster": [
+     0.7335,
+     1.211
+    ],
+    "clusters": 4
+   }
+  }
+ },
+ "rep": {
+  "1": {
+   "label": "1",
+   "A": {
+    "n": 78,
+    "success": 46,
+    "accuracy": 0.5897,
+    "first_attempt": 44,
+    "tokens_total": 17830920,
+    "tokens_eval": 12682153,
+    "tokens_ingest": 5148767,
+    "cached": 13648640,
+    "uncached": 4042494,
+    "output": 139786,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 17755000,
+    "other_tokens": 75920,
+    "tokens_per_success": 387629,
+    "successes_per_million": 2.58,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 141,
+    "median_ram_mb": 291.6
+   },
+   "B": {
+    "n": 78,
+    "success": 27,
+    "accuracy": 0.3462,
+    "first_attempt": 25,
+    "tokens_total": 17873511,
+    "tokens_eval": 10306536,
+    "tokens_ingest": 7566975,
+    "cached": 13219328,
+    "uncached": 4342377,
+    "output": 311806,
+    "memory_tokens": 2878981,
+    "learning_tokens": 368089,
+    "main_tokens": 14550353,
+    "other_tokens": 76088,
+    "tokens_per_success": 661982,
+    "successes_per_million": 1.511,
+    "mem_tool_calls": 88,
+    "hist_tool_calls": 4,
+    "median_ram_mb": 434.9
+   },
+   "paired": {
+    "pairs": 78,
+    "only_A": 24,
+    "only_B": 5,
+    "mcnemar_exact_p": 0.0005,
+    "success_diff_B_minus_A": -0.2436,
+    "success_diff_ci95_cluster": [
+     -0.3626,
+     -0.0961
+    ],
+    "token_ratio_B_over_A": 1.0024,
+    "token_ratio_ci95_cluster": [
+     0.9546,
+     1.0757
+    ],
+    "clusters": 16
+   }
+  }
+ },
+ "difficulty": {
+  "medium": {
+   "label": "medium",
+   "A": {
+    "n": 16,
+    "success": 13,
+    "accuracy": 0.8125,
+    "first_attempt": 13,
+    "tokens_total": 3183111,
+    "tokens_eval": 1831936,
+    "tokens_ingest": 1351175,
+    "cached": 2248480,
+    "uncached": 903228,
+    "output": 31402,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 3163013,
+    "other_tokens": 20098,
+    "tokens_per_success": 244855,
+    "successes_per_million": 4.084,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 35,
+    "median_ram_mb": 293.6
+   },
+   "B": {
+    "n": 16,
+    "success": 0,
+    "accuracy": 0.0,
+    "first_attempt": 0,
+    "tokens_total": 3127496,
+    "tokens_eval": 1182372,
+    "tokens_ingest": 1945124,
+    "cached": 2037680,
+    "uncached": 1015384,
+    "output": 74432,
+    "memory_tokens": 744164,
+    "learning_tokens": 71597,
+    "main_tokens": 2291668,
+    "other_tokens": 20068,
+    "tokens_per_success": null,
+    "successes_per_million": 0.0,
+    "mem_tool_calls": 26,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 436.8
+   },
+   "paired": {
+    "pairs": 16,
+    "only_A": 13,
+    "only_B": 0,
+    "mcnemar_exact_p": 0.0002,
+    "success_diff_B_minus_A": -0.8125,
+    "success_diff_ci95_cluster": [
+     -0.95,
+     -0.6154
+    ],
+    "token_ratio_B_over_A": 0.9825,
+    "token_ratio_ci95_cluster": [
+     0.9403,
+     1.0289
+    ],
+    "clusters": 6
+   }
+  },
+  "hard": {
+   "label": "hard",
+   "A": {
+    "n": 32,
+    "success": 12,
+    "accuracy": 0.375,
+    "first_attempt": 12,
+    "tokens_total": 7402442,
+    "tokens_eval": 4532712,
+    "tokens_ingest": 2869730,
+    "cached": 5200224,
+    "uncached": 2135399,
+    "output": 66820,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 7359026,
+    "other_tokens": 43416,
+    "tokens_per_success": 616870,
+    "successes_per_million": 1.621,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 106,
+    "median_ram_mb": 289.2
+   },
+   "B": {
+    "n": 32,
+    "success": 5,
+    "accuracy": 0.1562,
+    "first_attempt": 5,
+    "tokens_total": 7137352,
+    "tokens_eval": 2768742,
+    "tokens_ingest": 4368610,
+    "cached": 4827216,
+    "uncached": 2129710,
+    "output": 180427,
+    "memory_tokens": 1729036,
+    "learning_tokens": 148935,
+    "main_tokens": 5215734,
+    "other_tokens": 43647,
+    "tokens_per_success": 1427470,
+    "successes_per_million": 0.701,
+    "mem_tool_calls": 60,
+    "hist_tool_calls": 4,
+    "median_ram_mb": 435.6
+   },
+   "paired": {
+    "pairs": 32,
+    "only_A": 8,
+    "only_B": 1,
+    "mcnemar_exact_p": 0.0391,
+    "success_diff_B_minus_A": -0.2188,
+    "success_diff_ci95_cluster": [
+     -0.303,
+     -0.125
+    ],
+    "token_ratio_B_over_A": 0.9642,
+    "token_ratio_ci95_cluster": [
+     0.8925,
+     1.0248
+    ],
+    "clusters": 6
+   }
+  }
+ },
+ "diagnostics_retrieval": {
+  "A": {
+   "n": 43,
+   "gold_recall_mean": 0.6917,
+   "gold_complete_rate": 0.6047,
+   "gold_via_tool_recall_mean": 0.6452,
+   "gold_in_system_prompt_rate": 0.186,
+   "distractor_reach_mean": 0.7333,
+   "success_given_complete": 0.7308,
+   "success_given_incomplete": 0.1176
+  },
+  "B": {
+   "n": 43,
+   "gold_recall_mean": 0.1105,
+   "gold_complete_rate": 0.0698,
+   "gold_via_tool_recall_mean": 0.0698,
+   "gold_in_system_prompt_rate": 0.1163,
+   "distractor_reach_mean": 0.0762,
+   "success_given_complete": 0.3333,
+   "success_given_incomplete": 0.0
+  }
+ },
+ "abstention": {
+  "A": {
+   "unanswerable_n": 4,
+   "correct_abstention": 4,
+   "hallucinated": 0,
+   "answerable_n": 2,
+   "answerable_correct": 1,
+   "incorrect_abstention": 1,
+   "abstained_on_other_answerable_questions": 15,
+   "other_answerable_n": 42
+  },
+  "B": {
+   "unanswerable_n": 4,
+   "correct_abstention": 4,
+   "hallucinated": 0,
+   "answerable_n": 2,
+   "answerable_correct": 0,
+   "incorrect_abstention": 2,
+   "abstained_on_other_answerable_questions": 33,
+   "other_answerable_n": 42
+  }
+ },
+ "workflow_completion": {
+  "A": {
+   "workflows": 4,
+   "completed_all_6": 0,
+   "completed_first_attempt_all_6": 0
+  },
+  "B": {
+   "workflows": 4,
+   "completed_all_6": 0,
+   "completed_first_attempt_all_6": 0
+  }
+ },
+ "arena_unrelated": {
+  "A": [
+   3,
+   4
+  ],
+  "B": [
+   4,
+   4
+  ]
+ },
+ "arena_position": {
+  "1": {
+   "label": "1",
+   "A": {
+    "n": 4,
+    "success": 4,
+    "accuracy": 1.0,
+    "first_attempt": 4,
+    "tokens_total": 542548,
+    "tokens_eval": 542548,
+    "tokens_ingest": 0,
+    "cached": 440448,
+    "uncached": 99315,
+    "output": 2785,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 541312,
+    "other_tokens": 1236,
+    "tokens_per_success": 135637,
+    "successes_per_million": 7.373,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 430.9
+   },
+   "B": {
+    "n": 4,
+    "success": 2,
+    "accuracy": 0.5,
+    "first_attempt": 1,
+    "tokens_total": 677038,
+    "tokens_eval": 677038,
+    "tokens_ingest": 0,
+    "cached": 524672,
+    "uncached": 146552,
+    "output": 5814,
+    "memory_tokens": 62970,
+    "learning_tokens": 15105,
+    "main_tokens": 597437,
+    "other_tokens": 1526,
+    "tokens_per_success": 338519,
+    "successes_per_million": 2.954,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 560.6
+   },
+   "paired": {
+    "pairs": 4,
+    "only_A": 2,
+    "only_B": 0,
+    "mcnemar_exact_p": 0.5,
+    "success_diff_B_minus_A": -0.5,
+    "success_diff_ci95_cluster": [
+     -1.0,
+     0.0
+    ],
+    "token_ratio_B_over_A": 1.2479,
+    "token_ratio_ci95_cluster": [
+     1.0201,
+     1.4676
+    ],
+    "clusters": 4
+   }
+  },
+  "2": {
+   "label": "2",
+   "A": {
+    "n": 4,
+    "success": 4,
+    "accuracy": 1.0,
+    "first_attempt": 3,
+    "tokens_total": 1100364,
+    "tokens_eval": 1100364,
+    "tokens_ingest": 0,
+    "cached": 973056,
+    "uncached": 121402,
+    "output": 5906,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 1098879,
+    "other_tokens": 1485,
+    "tokens_per_success": 275091,
+    "successes_per_million": 3.635,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 333.5
+   },
+   "B": {
+    "n": 4,
+    "success": 3,
+    "accuracy": 0.75,
+    "first_attempt": 3,
+    "tokens_total": 1201404,
+    "tokens_eval": 1201404,
+    "tokens_ingest": 0,
+    "cached": 1040896,
+    "uncached": 153430,
+    "output": 7078,
+    "memory_tokens": 47631,
+    "learning_tokens": 19018,
+    "main_tokens": 1133272,
+    "other_tokens": 1483,
+    "tokens_per_success": 400468,
+    "successes_per_million": 2.497,
+    "mem_tool_calls": 2,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 432.5
+   },
+   "paired": {
+    "pairs": 4,
+    "only_A": 1,
+    "only_B": 0,
+    "mcnemar_exact_p": 1.0,
+    "success_diff_B_minus_A": -0.25,
+    "success_diff_ci95_cluster": [
+     -0.75,
+     0.0
+    ],
+    "token_ratio_B_over_A": 1.0918,
+    "token_ratio_ci95_cluster": [
+     0.8378,
+     1.5329
+    ],
+    "clusters": 4
+   }
+  },
+  "3": {
+   "label": "3",
+   "A": {
+    "n": 4,
+    "success": 4,
+    "accuracy": 1.0,
+    "first_attempt": 4,
+    "tokens_total": 838149,
+    "tokens_eval": 838149,
+    "tokens_ingest": 0,
+    "cached": 737792,
+    "uncached": 95625,
+    "output": 4732,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 836979,
+    "other_tokens": 1170,
+    "tokens_per_success": 209537,
+    "successes_per_million": 4.772,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 353.4
+   },
+   "B": {
+    "n": 4,
+    "success": 4,
+    "accuracy": 1.0,
+    "first_attempt": 4,
+    "tokens_total": 854878,
+    "tokens_eval": 854878,
+    "tokens_ingest": 0,
+    "cached": 740224,
+    "uncached": 109252,
+    "output": 5402,
+    "memory_tokens": 41786,
+    "learning_tokens": 13370,
+    "main_tokens": 798560,
+    "other_tokens": 1162,
+    "tokens_per_success": 213720,
+    "successes_per_million": 4.679,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 410.4
+   },
+   "paired": {
+    "pairs": 4,
+    "only_A": 0,
+    "only_B": 0,
+    "mcnemar_exact_p": 1.0,
+    "success_diff_B_minus_A": 0.0,
+    "success_diff_ci95_cluster": [
+     0.0,
+     0.0
+    ],
+    "token_ratio_B_over_A": 1.02,
+    "token_ratio_ci95_cluster": [
+     0.8604,
+     1.3584
+    ],
+    "clusters": 4
+   }
+  },
+  "4": {
+   "label": "4",
+   "A": {
+    "n": 4,
+    "success": 3,
+    "accuracy": 0.75,
+    "first_attempt": 2,
+    "tokens_total": 1146016,
+    "tokens_eval": 1146016,
+    "tokens_ingest": 0,
+    "cached": 992768,
+    "uncached": 146784,
+    "output": 6464,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 1144162,
+    "other_tokens": 1854,
+    "tokens_per_success": 382005,
+    "successes_per_million": 2.618,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 357.5
+   },
+   "B": {
+    "n": 4,
+    "success": 3,
+    "accuracy": 0.75,
+    "first_attempt": 2,
+    "tokens_total": 1227215,
+    "tokens_eval": 1227215,
+    "tokens_ingest": 0,
+    "cached": 1055872,
+    "uncached": 162094,
+    "output": 9249,
+    "memory_tokens": 92132,
+    "learning_tokens": 22043,
+    "main_tokens": 1111258,
+    "other_tokens": 1782,
+    "tokens_per_success": 409072,
+    "successes_per_million": 2.445,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 457.1
+   },
+   "paired": {
+    "pairs": 4,
+    "only_A": 0,
+    "only_B": 0,
+    "mcnemar_exact_p": 1.0,
+    "success_diff_B_minus_A": 0.0,
+    "success_diff_ci95_cluster": [
+     0.0,
+     0.0
+    ],
+    "token_ratio_B_over_A": 1.0709,
+    "token_ratio_ci95_cluster": [
+     0.7438,
+     1.7054
+    ],
+    "clusters": 4
+   }
+  },
+  "5": {
+   "label": "5",
+   "A": {
+    "n": 4,
+    "success": 3,
+    "accuracy": 0.75,
+    "first_attempt": 3,
+    "tokens_total": 310529,
+    "tokens_eval": 310529,
+    "tokens_ingest": 0,
+    "cached": 248704,
+    "uncached": 59729,
+    "output": 2096,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 309316,
+    "other_tokens": 1213,
+    "tokens_per_success": 103510,
+    "successes_per_million": 9.661,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 286.9
+   },
+   "B": {
+    "n": 4,
+    "success": 4,
+    "accuracy": 1.0,
+    "first_attempt": 4,
+    "tokens_total": 337640,
+    "tokens_eval": 337640,
+    "tokens_ingest": 0,
+    "cached": 237952,
+    "uncached": 96069,
+    "output": 3619,
+    "memory_tokens": 19234,
+    "learning_tokens": 10250,
+    "main_tokens": 306927,
+    "other_tokens": 1229,
+    "tokens_per_success": 84410,
+    "successes_per_million": 11.847,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 365.9
+   },
+   "paired": {
+    "pairs": 4,
+    "only_A": 0,
+    "only_B": 1,
+    "mcnemar_exact_p": 1.0,
+    "success_diff_B_minus_A": 0.25,
+    "success_diff_ci95_cluster": [
+     0.0,
+     0.75
+    ],
+    "token_ratio_B_over_A": 1.0873,
+    "token_ratio_ci95_cluster": [
+     0.8916,
+     1.5002
+    ],
+    "clusters": 4
+   }
+  },
+  "6": {
+   "label": "6",
+   "A": {
+    "n": 4,
+    "success": 1,
+    "accuracy": 0.25,
+    "first_attempt": 1,
+    "tokens_total": 1610484,
+    "tokens_eval": 1610484,
+    "tokens_ingest": 0,
+    "cached": 1394176,
+    "uncached": 206472,
+    "output": 9836,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 1608404,
+    "other_tokens": 2080,
+    "tokens_per_success": 1610484,
+    "successes_per_million": 0.621,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 492.9
+   },
+   "B": {
+    "n": 4,
+    "success": 2,
+    "accuracy": 0.5,
+    "first_attempt": 2,
+    "tokens_total": 1093239,
+    "tokens_eval": 1093239,
+    "tokens_ingest": 0,
+    "cached": 899968,
+    "uncached": 182387,
+    "output": 10884,
+    "memory_tokens": 79955,
+    "learning_tokens": 22443,
+    "main_tokens": 989026,
+    "other_tokens": 1815,
+    "tokens_per_success": 546620,
+    "successes_per_million": 1.829,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 590.0
+   },
+   "paired": {
+    "pairs": 4,
+    "only_A": 0,
+    "only_B": 1,
+    "mcnemar_exact_p": 1.0,
+    "success_diff_B_minus_A": 0.25,
+    "success_diff_ci95_cluster": [
+     0.0,
+     0.75
+    ],
+    "token_ratio_B_over_A": 0.6788,
+    "token_ratio_ci95_cluster": [
+     0.4878,
+     0.8145
+    ],
+    "clusters": 4
+   }
+  }
+ },
+ "cost_split": {
+  "A": {
+   "static_ingestion": 4220905,
+   "a2_experience": 927862,
+   "static_evaluation": 6364648,
+   "a2_evaluation": 769415,
+   "arena_objectives": 5548090,
+   "arena_drain": 67105,
+   "grand_total": 17898025
+  },
+  "B": {
+   "static_ingestion": 6313734,
+   "a2_experience": 1253241,
+   "static_evaluation": 3951114,
+   "a2_evaluation": 964008,
+   "arena_objectives": 5391414,
+   "arena_drain": 66270,
+   "grand_total": 17939781
+  }
+ },
+ "failure_taxonomy": {
+  "A": {
+   "agent execution failed (timeout / no answer)": 1,
+   "insufficient evidence collected (partial recall)": 5,
+   "no gold evidence recorded": 1,
+   "no retrieval attempted; evidence never in context": 1,
+   "over-abstention on an answerable question": 1,
+   "reasoning/answering failed despite complete evidence in context": 5,
+   "retrieval attempted but gold evidence not found": 9
+  },
+  "B": {
+   "agent execution failed (timeout / no answer)": 7,
+   "insufficient evidence collected (partial recall)": 0,
+   "no gold evidence recorded": 1,
+   "no retrieval attempted; evidence never in context": 0,
+   "over-abstention on an answerable question": 1,
+   "reasoning/answering failed despite complete evidence in context": 2,
+   "retrieval attempted but gold evidence not found": 32
+  }
+ },
+ "long_range_A3": {
+  "summary": {
+   "label": "A3",
+   "A": {
+    "n": 6,
+    "success": 1,
+    "accuracy": 0.1667,
+    "first_attempt": 1,
+    "tokens_total": 1558904,
+    "tokens_eval": 1031291,
+    "tokens_ingest": 527613,
+    "cached": 1090624,
+    "uncached": 455396,
+    "output": 12884,
+    "memory_tokens": 0,
+    "learning_tokens": 0,
+    "main_tokens": 1550930,
+    "other_tokens": 7974,
+    "tokens_per_success": 1558904,
+    "successes_per_million": 0.641,
+    "mem_tool_calls": 0,
+    "hist_tool_calls": 17,
+    "median_ram_mb": 294.0
+   },
+   "B": {
+    "n": 6,
+    "success": 0,
+    "accuracy": 0.0,
+    "first_attempt": 0,
+    "tokens_total": 1291702,
+    "tokens_eval": 502485,
+    "tokens_ingest": 789217,
+    "cached": 886336,
+    "uncached": 373386,
+    "output": 31980,
+    "memory_tokens": 315334,
+    "learning_tokens": 27738,
+    "main_tokens": 940636,
+    "other_tokens": 7995,
+    "tokens_per_success": null,
+    "successes_per_million": 0.0,
+    "mem_tool_calls": 14,
+    "hist_tool_calls": 0,
+    "median_ram_mb": 438.5
+   },
+   "paired": {
+    "pairs": 6,
+    "only_A": 1,
+    "only_B": 0,
+    "mcnemar_exact_p": 1.0,
+    "success_diff_B_minus_A": -0.1667,
+    "success_diff_ci95_cluster": [
+     -0.5,
+     0.0
+    ],
+    "token_ratio_B_over_A": 0.8286,
+    "token_ratio_ci95_cluster": [
+     0.6233,
+     1.0738
+    ],
+    "clusters": 6
+   }
+  },
+  "per_question": [
+   {
+    "arm": "A",
+    "id": "H1-A3",
+    "rep": 1,
+    "success": false,
+    "answer_state": "abstained",
+    "gold_recall": 0.0,
+    "mem_calls": 0,
+    "hist_calls": 2
+   },
+   {
+    "arm": "B",
+    "id": "H1-A3",
+    "rep": 1,
+    "success": false,
+    "answer_state": "abstained",
+    "gold_recall": 0.0,
+    "mem_calls": 2,
+    "hist_calls": 0
+   },
+   {
+    "arm": "A",
+    "id": "H2-A3",
+    "rep": 1,
+    "success": false,
+    "answer_state": "abstained",
+    "gold_recall": 0.0,
+    "mem_calls": 0,
+    "hist_calls": 0
+   },
+   {
+    "arm": "B",
+    "id": "H2-A3",
+    "rep": 1,
+    "success": false,
+    "answer_state": "abstained",
+    "gold_recall": 0.0,
+    "mem_calls": 2,
+    "hist_calls": 0
+   },
+   {
+    "arm": "B",
+    "id": "H3-A3",
+    "rep": 1,
+    "success": false,
+    "answer_state": "abstained",
+    "gold_recall": null,
+    "mem_calls": 2,
+    "hist_calls": 0
+   },
+   {
+    "arm": "A",
+    "id": "H3-A3",
+    "rep": 1,
+    "success": false,
+    "answer_state": "abstained",
+    "gold_recall": null,
+    "mem_calls": 0,
+    "hist_calls": 6
+   },
+   {
+    "arm": "A",
+    "id": "H4-A3",
+    "rep": 1,
+    "success": true,
+    "answer_state": "match",
+    "gold_recall": 1.0,
+    "mem_calls": 0,
+    "hist_calls": 2
+   },
+   {
+    "arm": "B",
+    "id": "H4-A3",
+    "rep": 1,
+    "success": false,
+    "answer_state": "abstained",
+    "gold_recall": 0.0,
+    "mem_calls": 4,
+    "hist_calls": 0
+   },
+   {
+    "arm": "A",
+    "id": "H5-A3",
+    "rep": 1,
+    "success": false,
+    "answer_state": "abstained",
+    "gold_recall": 0.0,
+    "mem_calls": 0,
+    "hist_calls": 4
+   },
+   {
+    "arm": "B",
+    "id": "H5-A3",
+    "rep": 1,
+    "success": false,
+    "answer_state": "abstained",
+    "gold_recall": 0.0,
+    "mem_calls": 2,
+    "hist_calls": 0
+   },
+   {
+    "arm": "A",
+    "id": "H6-A3",
+    "rep": 1,
+    "success": false,
+    "answer_state": "wrong",
+    "gold_recall": 0.909,
+    "mem_calls": 0,
+    "hist_calls": 3
+   },
+   {
+    "arm": "B",
+    "id": "H6-A3",
+    "rep": 1,
+    "success": false,
+    "answer_state": "abstained",
+    "gold_recall": 0.0,
+    "mem_calls": 2,
+    "hist_calls": 0
+   }
+  ]
+ },
+ "persistence": {
+  "A": {
+   "in_memory": 3,
+   "in_sessions": 122,
+   "total_gold": 122
+  },
+  "B": {
+   "in_memory": 31,
+   "in_sessions": 122,
+   "total_gold": 122
+  }
+ },
+ "feature_audit_B": {
+  "audited": 48,
+  "with_compact_snapshot": 48,
+  "single_tool_surface": 48,
+  "degraded_events": 64,
+  "prefetch_injected_calls": 0,
+  "procedures_injected_calls": 38
+ },
+ "reviews_B": {
+  "rv_reconcile": 231,
+  "rv_memory": 0,
+  "rv_skill": 0,
+  "rv_combined": 0
+ },
+ "reviews_A": {
+  "rv_reconcile": 0,
+  "rv_memory": 0,
+  "rv_skill": 0,
+  "rv_combined": 0
+ },
+ "excluded": {
+  "infra_failure_or_runner_error_rows": 0,
+  "timeouts": {
+   "A": 2,
+   "B": 3
+  }
+ }
+}
