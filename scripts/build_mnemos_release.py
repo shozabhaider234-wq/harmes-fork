@@ -161,10 +161,14 @@ def build(args):
         (tree / "mnemos-release.json").write_text(
             json.dumps({"platform": key, "commit": commit, "version": args.version}), encoding="utf-8")
         out = args.out / f"mnemos-{args.version}-{key}.zip"
+        private_names = {".env", "auth.json", "state.db", "memories.db", "learning.db",
+                         "review_queue.sqlite3"}
         with ZipFile(out, "w", compression=ZIP_DEFLATED, compresslevel=3,
                      strict_timestamps=False) as bundle:
             for path in sorted(tree.rglob("*")):
                 if path.is_file() and "__pycache__" not in path.parts:
+                    if path.name.casefold() in private_names:
+                        raise ValueError(f"Private profile file in source bundle: {path.relative_to(tree)}")
                     bundle.write(path, Path("app") / path.relative_to(tree))
         checksum = digest(out)
         out.with_suffix(".zip.sha256").write_text(f"{checksum}  {out.name}\n", encoding="utf-8")

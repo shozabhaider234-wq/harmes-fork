@@ -5,9 +5,9 @@
 Mnemos Agent is a fork of [Hermes Agent by Nous Research](https://github.com/NousResearch/hermes-agent). It keeps the Hermes agent loop and terminal experience, and adds a Rust memory service and an opt-in procedural learning system.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Research baseline: team-a-v1.0](https://img.shields.io/badge/research%20tag-team--a--v1.0-blue.svg)](https://github.com/shozabhaider234-wq/harmes-fork/tree/team-a-v1.0)
+[![Research baseline: team-a-v1.0](https://img.shields.io/badge/research%20tag-team--a--v1.0-blue.svg)](https://github.com/shozabhaider234-wq/mnemos-agent/tree/team-a-v1.0)
 
-**Release status.** The Windows x64 review candidate was installed and tested on Windows 11. Public downloads and Linux/macOS validation are pending. [Install a candidate](#installation).
+**Release status.** Windows x64, Linux x64 and Linux ARM64 passed the candidate build and installation checks. Public release downloads are pending approval. [Review artifacts](https://github.com/shozabhaider234-wq/mnemos-agent/actions/runs/49358254979) · [Installation](#installation)
 
 ## What is Mnemos Agent?
 
@@ -39,17 +39,22 @@ mnemos
 Omit `-AddToUserPath` for the current PowerShell session only. Run the script once per selected archive if several candidates are downloaded.
 You can also run `python .\install_mnemos.py --archive $bundle.FullName --sha256 $sha`, then add the reported launcher directory to your PATH.
 
-### Linux and macOS candidate builds
+### Linux
 
-The release workflow targets Linux x64/ARM64 and Apple Silicon. See the readiness report for validation status. Use the archive that matches your system and its checksum:
+Use the archive that matches your system and place it beside its checksum and `install_mnemos.py`. Run from that directory with one Linux archive present.
 
 ```bash
-python3 install_mnemos.py --archive "$bundle" --sha256 "$sha"
+bundle="$(find . -maxdepth 1 -name 'mnemos-*-linux-*.zip' -type f -print)"
+sha="$(awk 'NR == 1 { print $1 }' "$bundle.sha256")"
+python3 ./install_mnemos.py --archive "$bundle" --sha256 "$sha"
 export PATH="$HOME/.local/share/mnemos-app/bin:$PATH"
 mnemos
 ```
 
 To inspect the installer before running it, open the downloaded `install_mnemos.py`. Use the same command with a verified HTTPS archive URL or a local archive. After publication, the versioned GitHub Release will provide the installer and checksum files.
+
+macOS validation is tracked in the [readiness report](docs/research/mnemos-release-readiness.md).
+Add the same PATH export to your shell startup file to use `mnemos` in new terminals.
 
 ### Source build
 
@@ -194,7 +199,7 @@ bash scripts/run_tests.sh memd/tests/
 cargo test --manifest-path memd/Cargo.toml --workspace --no-default-features --locked
 ```
 
-The no-default-features Rust suite avoids the ONNX runtime. See the [daemon README](memd/README.md) for model-backed tests and the [benchmark reproduction guide](docs/research/memory-architecture-benchmark.md#11-artifacts-and-reproduction) for experimental prerequisites and commands. Report issues and submit changes in the [Mnemos repository](https://github.com/shozabhaider234-wq/harmes-fork). Include the revision, platform, reproduction steps and relevant test results.
+The no-default-features Rust suite avoids the ONNX runtime. See the [daemon README](memd/README.md) for model-backed tests and the [benchmark reproduction guide](docs/research/memory-architecture-benchmark.md#11-artifacts-and-reproduction) for experimental prerequisites and commands. Report issues and submit changes in the [Mnemos repository](https://github.com/shozabhaider234-wq/mnemos-agent). Include the revision, platform, reproduction steps and relevant test results.
 
 ## Roadmap
 
