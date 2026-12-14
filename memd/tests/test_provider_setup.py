@@ -25,7 +25,8 @@ def test_setup_installs_runtime_and_uses_defaults(tmp_path, monkeypatch):
     home.mkdir()
     (home / "memd.json").write_bytes(
         b"\xef\xbb\xbf" + json.dumps({"endpoint": "pipe:custom", "namespace": "existing", "top_k": 5,
-                                      "store_path": str(tmp_path / "existing.db")}).encode()
+                                      "store_path": str(tmp_path / "existing.db"), "decoupled_storage": True,
+                                      "search_note_asks_only": True, "semantic_storage_chars": 240_000}).encode()
     )
     config = {"memory": {"nudge_interval": 2}}
     saved = {}
@@ -38,6 +39,9 @@ def test_setup_installs_runtime_and_uses_defaults(tmp_path, monkeypatch):
     assert stored["endpoint"] == "pipe:custom"
     assert stored["namespace"] == "existing"
     assert stored["top_k"] == 5
+    assert stored["decoupled_storage"] is True
+    assert stored["search_note_asks_only"] is True
+    assert stored["semantic_storage_chars"] == 240_000
     # An old store_path survives only as the place to move data from.
     assert stored["store_path"] == str(tmp_path / "existing.db")
     assert not (home / "memd.json").read_bytes().startswith(b"\xef\xbb\xbf")

@@ -70,6 +70,12 @@ def _cmd_memory_reset(args):
 
 def cmd_memory(args):
     sub = getattr(args, "memory_command", None)
+    from hermes_cli.mnemos import enabled
+    if enabled() and sub == "setup" and getattr(args, "provider", None) in {None, "hermes-memd"}:
+        from hermes_cli.mnemos_memory import require_memory
+        require_memory()
+        print("Mnemos persistent memory is configured and healthy.")
+        return
     if sub == "off":
         _cmd_memory_off()
     elif sub == "reset":

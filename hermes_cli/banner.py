@@ -208,6 +208,10 @@ def format_banner_version_label() -> str:
     from hermes_cli.steward import read_install_stamp
     from hermes_cli.update_channel import is_canary_tag
 
+    from hermes_cli.mnemos import enabled, version
+    if enabled():
+        return f"Mnemos Agent {version()} · Built on Hermes Agent by Nous Research"
+
     stamp = read_install_stamp(get_project_root())
     if stamp.get("distribution") == "desktop-app":
         label = f"Hermes Agent v{get_version_info().derived_version}"
@@ -773,6 +777,8 @@ def build_welcome_banner(
         border_style=_skin_color("banner_border", "#CD7F32"), padding=(0, 2))
     console.print()
     if shutil.get_terminal_size().columns >= 95:
-        console.print(getattr(_bskin, "banner_logo", None) or HERMES_AGENT_LOGO)
+        from hermes_cli.mnemos import enabled
+        logo = "[bold #FFD700]MNEMOS AGENT[/]" if enabled() else HERMES_AGENT_LOGO
+        console.print(logo if enabled() else getattr(_bskin, "banner_logo", None) or logo)
         console.print()
     console.print(outer_panel)

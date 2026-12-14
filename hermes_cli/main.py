@@ -1755,11 +1755,11 @@ def _start_chat_background_prefetch() -> None:
 def _first_run_setup_guard(args) -> None:
     """No provider configured: offer `hermes setup` (TTY) or exit 1 with guidance."""
     print()
-    print(
-        "It looks like Hermes isn't configured yet -- no API keys or providers found."
-    )
+    from hermes_cli.mnemos import PRODUCT, enabled
+    product, command = (PRODUCT, "mnemos") if enabled() else ("Hermes", "hermes")
+    print(f"It looks like {product} isn't configured yet -- no API keys or providers found.")
     print()
-    print("  Run:  hermes setup")
+    print(f"  Run:  {command} setup")
     print()
 
     from hermes_cli.setup import (
@@ -1781,7 +1781,7 @@ def _first_run_setup_guard(args) -> None:
         cmd_setup(args)
         return
     print()
-    print("You can run 'hermes setup' at any time to configure.")
+    print(f"You can run '{command} setup' at any time to configure.")
     sys.exit(1)
 
 
@@ -1829,6 +1829,10 @@ def cmd_chat(args):
     _apply_safe_mode(args)
     _apply_user_config_bypass(args)
     _guard_noninteractive_user_config(args)
+    from hermes_cli.mnemos import enabled as mnemos_enabled
+    if mnemos_enabled() and not getattr(args, "_mnemos_memory_ready", False):
+        from hermes_cli.mnemos_memory import require_memory
+        require_memory()
     from hermes_cli.stream_json import stream_json_requested
     # Structured stdout is a non-interactive protocol: it overrides HERMES_TUI/display.interface too.
     use_tui = False if stream_json_requested(args) else _resolve_use_tui(args)
@@ -1841,10 +1845,12 @@ def cmd_chat(args):
     # that may create the identity), then the inventory decides whether setup is needed.
     from hermes_cli.free_tier_bootstrap import run_bootstrap
 
-    run_bootstrap(announce=False)
+    if not mnemos_enabled():
+        run_bootstrap(announce=False)
     if not _has_any_provider_configured():
         _first_run_setup_guard(args)
-        return
+        if not mnemos_enabled() or not _has_any_provider_configured():
+            return
 
     _start_chat_background_prefetch()
 
@@ -2329,6 +2335,10 @@ def cmd_backup(args):
 
 def _print_version_info(*, check_updates: bool = True) -> None:
     # Shared with the `hermes --version` pre-import fast path.
+    from hermes_cli.mnemos import PRODUCT, enabled, version
+    if enabled():
+        print(f"{PRODUCT} {version()}")
+        return
     _startup_fast.print_fast_version_info(check_updates=check_updates)
 
 
@@ -2343,6 +2353,10 @@ def cmd_uninstall(args):
     ``--yes`` paths run from the desktop app's non-interactive cleanup scripts,
     so the TTY gate applies only when we actually need to prompt.
     """
+    from hermes_cli.mnemos import enabled
+    if enabled():
+        raise SystemExit("Use the Mnemos installer with --uninstall to remove the launcher.")
+
     # Machine-readable snapshot for the desktop uninstall UI; before any TTY gate.
     if getattr(args, "gui_summary", False):
         from hermes_cli.gui_uninstall import gui_install_summary
@@ -2487,6 +2501,9 @@ from hermes_cli.update_receipt import update_receipt_scope
 @update_receipt_scope()
 def cmd_update(args):
     """Update Hermes Agent: hangup protection + update lock around ``_cmd_update_impl``."""
+    from hermes_cli.mnemos import enabled
+    if enabled():
+        raise SystemExit("Re-run the Mnemos installer with the new verified archive and checksum.")
     # Marks this frame as the CURRENT updater for
     # _old_updater.in_historical_update(); historical on-disk updaters do not
     # declare this local, so only they hand off through retired shims.
@@ -3009,6 +3026,12 @@ def _prepare_agent_startup(args) -> None:
     _apply_safe_mode(args)
     _apply_user_config_bypass(args)
     _guard_noninteractive_user_config(args)
+
+    from hermes_cli.mnemos import enabled as mnemos_enabled
+    if mnemos_enabled() and args.command in {None, "chat"}:
+        from hermes_cli.mnemos_memory import require_memory
+        require_memory()
+        args._mnemos_memory_ready = True
 
     if not (args.command in _AGENT_COMMANDS or _agent_subcommand_selected(args)):
         return

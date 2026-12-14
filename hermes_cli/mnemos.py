@@ -1,0 +1,37 @@
+"""Mnemos product entry point for the existing agent CLI."""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+import sys
+
+PRODUCT = "Mnemos Agent"
+
+
+def enabled() -> bool:
+    return os.environ.get("MNEMOS_LAUNCH") == "1"
+
+
+def version() -> str:
+    stamp = Path(__file__).resolve().parents[1] / "mnemos-version"
+    return stamp.read_text(encoding="utf-8").strip() if stamp.is_file() else "1.0.0.dev0"
+
+
+def main():
+    from hermes_constants import _get_platform_default_hermes_home
+
+    inherited_home = _get_platform_default_hermes_home().resolve()
+    default = inherited_home.with_name("Mnemos" if os.name == "nt" else ".mnemos")
+    root = Path(os.environ.get("MNEMOS_HOME") or default).expanduser().resolve()
+    if root.is_relative_to(inherited_home) or inherited_home.is_relative_to(root):
+        print("Mnemos needs a data directory separate from Hermes. Set MNEMOS_HOME.", file=sys.stderr)
+        return 2
+    os.environ["MNEMOS_LAUNCH"] = "1"
+    os.environ["MNEMOS_HOME"] = os.environ["HERMES_HOME"] = str(root)
+    from hermes_cli.main import main as run_cli
+
+    return run_cli()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

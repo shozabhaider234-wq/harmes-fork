@@ -279,8 +279,7 @@ class MemdMemoryProvider(MemoryProvider):
         if path.is_file():
             try:
                 previous = json.loads(path.read_text(encoding="utf-8-sig"))
-                preserved = {key: value for key, value in previous.items()
-                             if key in {"endpoint", "namespace", "top_k", "token_budget", "safe_available_tokens", "detail_budgets", "minimum_utility_per_token", "safety_margin_tokens", "additional_safety_margin_tokens", "tool_result_wrapper_tokens", "other_tool_result_reserve_tokens", "task_prefetch", "episodic_char_limit", "write_checks"}}
+                preserved = dict(previous)
                 if profile_storage.is_saved_default(preserved.get("endpoint")):
                     del preserved["endpoint"]
                 elif "endpoint" in preserved:
@@ -368,7 +367,8 @@ class MemdMemoryProvider(MemoryProvider):
             # Kept only because it is the one pointer to records that may still need moving.
             values["store_path"] = old_store
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(values,indent=2),encoding="utf-8")
+        from utils import atomic_json_write
+        atomic_json_write(path, values)
 
     def initialize(self, session_id, **kwargs):
         home = kwargs.get("hermes_home") or get_hermes_home()

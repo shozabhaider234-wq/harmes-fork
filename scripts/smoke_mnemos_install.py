@@ -1,0 +1,75 @@
+"""Run candidate checks with an empty data root and installed PATH."""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+from install_mnemos import platform_id
+
+
+def main():
+    dist = Path(sys.argv[1]).resolve()
+    (archive,) = dist.glob(f"mnemos-*-{platform_id()}.zip")
+    checksum = archive.with_suffix(".zip.sha256").read_text().split()[0]
+    installer = dist / "install_mnemos.py"
+    with tempfile.TemporaryDirectory(prefix="mnemos-install-") as task:
+        root = Path(task)
+        prefix = root / "app"
+        home = root / "profile"
+        env = dict(os.environ, MNEMOS_HOME=str(home), HERMES_HOME=str(root / "other-hermes"))
+        env.pop("PYTHONPATH", None)
+        env.pop("PYTHONHOME", None)
+        env["PATH"] = os.pathsep.join((str(prefix / "bin"), env["PATH"]))
+
+        def run(*args):
+            return subprocess.run(args, cwd=root, env=env, check=True,
+                                  capture_output=True, text=True, encoding="utf-8")
+
+        install = [sys.executable, str(installer), "--prefix", str(prefix),
+                   "--archive", str(archive), "--sha256", checksum]
+        for _ in range(2):
+            try:
+                run(*install)
+            except subprocess.CalledProcessError as exc:
+                print(exc.stdout)
+                print(exc.stderr, file=sys.stderr)
+                raise
+
+        cli = shutil.which("mnemos", path=env["PATH"])
+        assert cli and Path(cli).parent == prefix / "bin"
+        assert "Mnemos Agent" in run(cli, "--version").stdout
+        assert "usage: mnemos" in run(cli, "--help").stdout
+        assert "healthy" in run(cli, "memory", "setup").stdout
+        settings_file = home / "memd.json"
+        config_file = home / "config.yaml"
+        pointer = home / "memd/model.json"
+        settings = json.loads(settings_file.read_text(encoding="utf-8"))
+        assert settings["decoupled_storage"] and settings["search_note_asks_only"]
+        assert settings["semantic_storage_chars"] == 200_000
+        assert not (root / "other-hermes").exists()
+        assert "minilm-int8" in pointer.read_text(encoding="utf-8")
+        config = config_file.read_text(encoding="utf-8")
+        assert all(term in config for term in ("review_request: lean", "background_save_guard: capacity", "provider: prime"))
+        settings["semantic_storage_chars"] = 205_000
+        settings_file.write_text(json.dumps(settings), encoding="utf-8")
+        assert "healthy" in run(cli, "memory", "setup").stdout
+        assert json.loads(settings_file.read_text(encoding="utf-8")) == settings
+        assert config_file.read_text(encoding="utf-8") == config
+        run(sys.executable, str(installer), "--prefix", str(prefix), "--activate", checksum)
+        run(sys.executable, str(installer), "--prefix", str(prefix), "--uninstall")
+        assert not Path(cli).exists() and pointer.exists()
+        print("Clean installation, PATH, CLI, INT8 daemon, repeat setup, activation, and launcher removal passed.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except subprocess.CalledProcessError as failure:
+        print(failure.stdout)
+        print(failure.stderr, file=sys.stderr)
+        raise

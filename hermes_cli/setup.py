@@ -705,9 +705,11 @@ def _run_setup_wizard_impl(args):
     from hermes_cli.auth import get_active_provider
     is_existing = bool(get_env_value("OPENROUTER_API_KEY") or get_env_value("OPENAI_BASE_URL")
                        or get_active_provider() is not None)
-    _print_banner("│             ☤ Hermes Agent Setup Wizard                │",
+    from hermes_cli.mnemos import PRODUCT, enabled
+    product = PRODUCT if enabled() else "Hermes Agent"
+    _print_banner(f"│{f'{product} Setup Wizard':^57}│",
                   "├─────────────────────────────────────────────────────────┤",
-                  "│  Let's configure your Hermes Agent installation.       │",
+                  f"│  {f"Let's configure your {product} installation.":<55}│",
                   "│  Press Ctrl+C at any time to exit.                     │")
     migration_ran = False
     if is_existing:
