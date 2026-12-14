@@ -7,7 +7,7 @@ Mnemos Agent is a fork of [Hermes Agent by Nous Research](https://github.com/Nou
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Research baseline: team-a-v1.0](https://img.shields.io/badge/research%20tag-team--a--v1.0-blue.svg)](https://github.com/shozabhaider234-wq/mnemos-agent/tree/team-a-v1.0)
 
-**Release status.** Windows x64, Linux x64 and Linux ARM64 passed the candidate build and installation checks. Public release downloads are pending approval. [Review artifacts](https://github.com/shozabhaider234-wq/mnemos-agent/actions/runs/49360518007) · [Installation](#installation)
+**Mnemos Agent v1.0.0** supports Windows x64, Linux x64 and Linux ARM64. [Release downloads](https://github.com/shozabhaider234-wq/mnemos-agent/releases/tag/mnemos-v1.0.0) · [Installation](#installation)
 
 ## What is Mnemos Agent?
 
@@ -23,42 +23,55 @@ Mnemos runs a tool-using agent with your configured LLM provider. Its persistent
 
 ## Installation
 
-The installer takes a Mnemos platform archive and the SHA-256 published alongside it. It provisions an isolated Python environment from the source lock. The archive already contains the Rust daemon, INT8 MiniLM model and ONNX Runtime. A bootstrap Python 3.11 or newer and network access for managed Python dependencies are required. Release downloads remain pending. See [candidate verification and platform coverage](docs/research/mnemos-release-readiness.md).
+The installer provisions an isolated Python environment. The platform archive includes the Rust daemon, INT8 MiniLM model and ONNX Runtime. You need Python 3.11 or newer and network access for Python dependencies.
 
 ### Windows PowerShell
 
-Download the candidate ZIP, its `.sha256` file, `install_mnemos.py`, and `install_mnemos.ps1` into the same directory. To put Mnemos on your current and future user PATH, run this from that directory:
+Run from an empty download directory. The installer adds Mnemos to your user PATH.
 
 ```powershell
-$bundle = Get-Item .\mnemos-*-windows-x64.zip
-$sha = ((Get-Content -LiteralPath ($bundle.FullName + '.sha256') -Raw).Trim() -split '\s+')[0]
-.\install_mnemos.ps1 -Archive $bundle.FullName -Sha256 $sha -AddToUserPath
+$release = 'https://github.com/shozabhaider234-wq/mnemos-agent/releases/download/mnemos-v1.0.0'
+$bundle = 'mnemos-1.0.0-windows-x64.zip'
+foreach ($file in @('install_mnemos.py', 'install_mnemos.ps1', "$bundle.sha256")) {
+    Invoke-WebRequest -ErrorAction Stop -Uri "$release/$file" -OutFile $file
+}
+$sha = ((Get-Content -LiteralPath "$bundle.sha256" -Raw).Trim() -split '\s+')[0]
+.\install_mnemos.ps1 -Archive "$release/$bundle" -Sha256 $sha -AddToUserPath
 mnemos
 ```
-
-Omit `-AddToUserPath` for the current PowerShell session only. Run the script once per selected archive if several candidates are downloaded.
-You can also run `python .\install_mnemos.py --archive $bundle.FullName --sha256 $sha`, then add the reported launcher directory to your PATH.
 
 ### Linux
 
-Use the archive that matches your system and place it beside its checksum and `install_mnemos.py`. Run from that directory with one Linux archive present.
+Run from an empty download directory with Python 3 and curl available.
 
 ```bash
-bundle="$(find . -maxdepth 1 -name 'mnemos-*-linux-*.zip' -type f -print)"
-sha="$(awk 'NR == 1 { print $1 }' "$bundle.sha256")"
-python3 ./install_mnemos.py --archive "$bundle" --sha256 "$sha"
-export PATH="$HOME/.local/share/mnemos-app/bin:$PATH"
-mnemos
+install_mnemos() {
+  local platform release bundle sha
+  case "$(uname -m)" in
+    x86_64) platform=x64 ;;
+    aarch64|arm64) platform=arm64 ;;
+    *) printf 'Unsupported Linux architecture\n' >&2; return 1 ;;
+  esac
+  release=https://github.com/shozabhaider234-wq/mnemos-agent/releases/download/mnemos-v1.0.0
+  bundle="mnemos-1.0.0-linux-$platform.zip"
+  curl -fsSLo install_mnemos.py "$release/install_mnemos.py" &&
+  curl -fsSLo "$bundle.sha256" "$release/$bundle.sha256" &&
+  sha="$(awk 'NR == 1 { print $1 }' "$bundle.sha256")" &&
+  python3 ./install_mnemos.py --archive "$release/$bundle" --sha256 "$sha" &&
+  export PATH="$HOME/.local/share/mnemos-app/bin:$PATH"
+}
+install_mnemos && mnemos
 ```
 
-To inspect the installer before running it, open the downloaded `install_mnemos.py`. Use the same command with a verified HTTPS archive URL or a local archive. After publication, the versioned GitHub Release will provide the installer and checksum files.
+Add the PATH export to your shell startup file to use `mnemos` in new terminals. Apple Silicon validation is pending.
 
-macOS validation is tracked in the [readiness report](docs/research/mnemos-release-readiness.md).
-Add the same PATH export to your shell startup file to use `mnemos` in new terminals.
+### Manual ZIP installation
+
+Download the platform ZIP, its companion `.zip.sha256` file and `install_mnemos.py` from the [release](https://github.com/shozabhaider234-wq/mnemos-agent/releases/tag/mnemos-v1.0.0). Inspect the installer before running it if you prefer. On Linux you can check the ZIP with `sha256sum -c <archive>.zip.sha256`. In PowerShell, use `Get-FileHash -Algorithm SHA256 <archive>.zip` and compare with the companion file. To install, use `python install_mnemos.py --archive <archive>.zip --sha256 <hash>`. On Windows, download the companion `install_mnemos.ps1` and use the Windows command above with the local ZIP path to configure PATH.
 
 ### Source build
 
-Clone the Mnemos repository and check out the release source revision. The [readiness report](docs/research/mnemos-release-readiness.md#build-from-source) gives the commands to build memd, generate the candidate archive and install it. Rust and a C toolchain are required for this path. Public candidate installation uses the prebuilt daemon.
+Check out the tagged source with `git clone --branch mnemos-v1.0.0 https://github.com/shozabhaider234-wq/mnemos-agent.git`. Follow the [source build instructions](docs/research/mnemos-release-readiness.md#build-from-source) to compile memd, assemble the archive and install it. This path requires Rust and a platform C toolchain.
 
 ### Upgrade, rollback and uninstall
 
