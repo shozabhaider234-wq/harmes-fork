@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -58,7 +59,50 @@ def _launcher(prefix: Path) -> Path:
     return prefix / "bin" / ("mnemos.cmd" if os.name == "nt" else "mnemos")
 
 
+OWNER = ".mnemos-installation"
+
+
+@contextmanager
+def _changing_installation(prefix: Path):
+    lock = prefix / ".installing"
+    try:
+        lock.mkdir()
+    except FileExistsError as exc:
+        raise ValueError(f"An installation operation is in progress at {lock}.") from exc
+    try:
+        yield
+    finally:
+        lock.rmdir()
+
+
+def _claim_prefix(prefix: Path):
+    prefix.mkdir(parents=True, exist_ok=True)
+    marker = prefix / OWNER
+    if marker.is_file():
+        return
+    if any(prefix.iterdir()):
+        raise ValueError("Choose an empty Mnemos installation prefix.")
+    marker.touch(exist_ok=True)
+
+
+def _uninstall(prefix: Path, purge_runtime: bool):
+    if not (prefix / OWNER).is_file():
+        raise ValueError("This prefix has no Mnemos installation marker.")
+    for name in ("versions", "runtime", "dependency-cache", "pm-bootstrap"):
+        if name != "versions" and not purge_runtime:
+            continue
+        target = prefix / name
+        if target.exists():
+            if target.resolve() != target:
+                raise ValueError(f"Application directory resolves outside its prefix: {target}")
+            shutil.rmtree(target)
+    _launcher(prefix).unlink(missing_ok=True)
+    print("Mnemos application and launcher removed. Profile data is separate.")
+
+
 def _activate(prefix: Path, checksum: str):
+    if not (prefix / OWNER).is_file():
+        raise ValueError("This prefix has no Mnemos installation marker.")
     if not re.fullmatch("[0-9a-f]{64}", checksum):
         raise ValueError("An installed archive SHA-256 is required.")
     target = prefix / "versions" / checksum
@@ -96,14 +140,23 @@ def install(location: str, checksum: str, prefix: Path):
     if not re.fullmatch("[0-9a-f]{64}", checksum):
         raise ValueError("Supply the published SHA-256 for this platform archive.")
     platform_key = platform_id()
-    prefix.mkdir(parents=True, exist_ok=True)
+    _claim_prefix(prefix)
+    with _changing_installation(prefix):
+        _install_candidate(location, checksum, prefix, platform_key)
+
+
+def _install_candidate(location: str, checksum: str, prefix: Path, platform_key: str):
     versions = prefix / "versions"
     versions.mkdir(exist_ok=True)
     target = versions / checksum
     source = target / "app"
     receipt = target / "installed"
     if not receipt.exists():
-        target.mkdir(exist_ok=True)
+        if target.exists():
+            if target.is_symlink() or target.resolve().parent != versions.resolve():
+                raise ValueError(f"Candidate path resolves outside the installation: {target}")
+            shutil.rmtree(target)
+        target.mkdir()
         with tempfile.TemporaryDirectory(dir=prefix) as scratch:
             download = Path(scratch) / "release.zip"
             with _open_archive(location.replace("{platform}", platform_key)) as incoming, download.open("wb") as out:
@@ -116,8 +169,7 @@ def install(location: str, checksum: str, prefix: Path):
             raise ValueError(f"Archive targets {product['platform']}; this system is {platform_key}.")
         # PM owns the Python interpreter and installs exactly the source lock.
         env = os.environ.copy()
-        env.pop("HERMES_HOME", None)
-        env.pop("HERMES_RUNTIME_DIR", None)
+        env.pop("HERMES_INSTALL_ROOT", None)
         env["HERMES_HOME"] = str(prefix / "pm-bootstrap")
         env["HERMES_RUNTIME_DIR"] = str(prefix / "runtime")
         build = [sys.executable, "-m", "pm.build_env", "--source", str(source),
@@ -137,16 +189,20 @@ def main():
     parser.add_argument("--archive", help="Local bundle or HTTPS URL with optional {platform}")
     parser.add_argument("--sha256")
     operation = parser.add_mutually_exclusive_group()
-    operation.add_argument("--uninstall", action="store_true", help="Remove the application launcher")
+    operation.add_argument("--uninstall", action="store_true", help="Remove the application and launcher")
     operation.add_argument("--activate", help="Switch to a previously installed archive SHA-256")
+    parser.add_argument("--purge-runtime", action="store_true", help="Also remove managed downloads with --uninstall")
     args = parser.parse_args()
     prefix = args.prefix.expanduser().resolve()
     try:
         if args.uninstall:
-            _launcher(prefix).unlink(missing_ok=True)
-            print(f"Launcher removed. Installed versions and runtime remain under {prefix}.")
+            if not (prefix / OWNER).is_file():
+                raise ValueError("This prefix has no Mnemos installation marker.")
+            with _changing_installation(prefix):
+                _uninstall(prefix, args.purge_runtime)
         elif args.activate:
-            _activate(prefix, args.activate.lower())
+            with _changing_installation(prefix):
+                _activate(prefix, args.activate.lower())
         elif args.archive and args.sha256:
             install(args.archive, args.sha256.lower(), prefix)
         else:

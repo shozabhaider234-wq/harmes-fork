@@ -46,13 +46,17 @@ def prepare(*, start=True):
         copy_if_changed(file, target / "lib" / file.name)
 
     pointer = target / "model.json"
+    bundled_model = f"models/{MODEL_REVISION}"
     if not pointer.exists():
         for file in (runtime / "model").iterdir():
-            copy_if_changed(file, target / "models" / MODEL_REVISION / file.name)
+            copy_if_changed(file, target / bundled_model / file.name)
         atomic_json_write(pointer, {
-            "model_dir": f"models/{MODEL_REVISION}", "revision": MODEL_REVISION,
+            "model_dir": bundled_model, "revision": MODEL_REVISION,
             "store": "memories.db",
         })
+    elif json.loads(pointer.read_text(encoding="utf-8")).get("model_dir") == bundled_model:
+        for file in (runtime / "model").iterdir():
+            copy_if_changed(file, target / bundled_model / file.name)
     paths = runtime_paths(home)
     if not paths["ort_dylib"].is_file() or not (paths["model_dir"] / "model.onnx").is_file():
         raise ValueError("The active embedding installation is incomplete.")
@@ -66,6 +70,7 @@ def prepare(*, start=True):
         atomic_json_write(service_config, settings)
 
     defaults = yaml.safe_load((source / "memd/optimized/config.yaml").read_text(encoding="utf-8"))
+    defaults["auth"] = {"adopt_external_logins": False}
     config_path = home / "config.yaml"
     config = read_user_config_raw(config_path)
     previous = copy.deepcopy(config)

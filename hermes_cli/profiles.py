@@ -235,7 +235,15 @@ def _get_active_profile_path() -> Path:
 
 
 def _get_wrapper_dir() -> Path:
+    from hermes_cli.mnemos import enabled
+    if enabled():
+        return _get_default_hermes_home() / "bin"
     return Path.home() / ".local" / "bin"
+
+
+def _wrapper_command() -> str:
+    from hermes_cli.mnemos import enabled
+    return "mnemos" if enabled() else "hermes"
 
 
 def _wrapper_path(alias: str) -> Path:
@@ -246,7 +254,7 @@ def _wrapper_path(alias: str) -> Path:
 def _is_our_wrapper(path: Path) -> bool:
     """True when *path* reads as a Hermes-generated wrapper (contains ``hermes -p``)."""
     try:
-        return "hermes -p" in path.read_text(encoding="utf-8-sig")
+        return f"{_wrapper_command()} -p" in path.read_text(encoding="utf-8-sig")
     except Exception:
         return False
 
@@ -471,9 +479,10 @@ def create_wrapper_script(name: str, target: Optional[str] = None) -> Optional[P
     wrapper_path = _wrapper_path(canon)
     try:
         if sys.platform == "win32":
-            wrapper_path.write_text(f"@echo off\r\nhermes -p {profile} %*\r\n", encoding="utf-8")
+            wrapper_path.write_text(f"@echo off\r\n{_wrapper_command()} -p {profile} %*\r\n", encoding="utf-8")
         else:
-            hermes_exe = shutil.which("hermes") or "hermes"
+            command = _wrapper_command()
+            hermes_exe = command if command == "mnemos" else shutil.which(command) or command
             wrapper_path.write_text(f'#!/bin/sh\nexec {shlex.quote(hermes_exe)} -p {profile} "$@"\n', encoding="utf-8")
             wrapper_path.chmod(wrapper_path.stat().st_mode | stat.S_IEXEC | stat.S_IXGRP | stat.S_IXOTH)
         return wrapper_path
@@ -547,7 +556,7 @@ def build_alias_map() -> dict[str, str]:
     if not wrapper_dir.is_dir():
         return result
     is_windows = sys.platform == "win32"
-    prefix = "hermes -p "
+    prefix = f"{_wrapper_command()} -p "
     for entry in sorted(wrapper_dir.iterdir()):
         if not entry.is_file():
             continue

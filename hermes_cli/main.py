@@ -2355,7 +2355,7 @@ def cmd_uninstall(args):
     """
     from hermes_cli.mnemos import enabled
     if enabled():
-        raise SystemExit("Use the Mnemos installer with --uninstall to remove the launcher.")
+        raise SystemExit("Use the Mnemos installer with --uninstall to remove the application and launcher.")
 
     # Machine-readable snapshot for the desktop uninstall UI; before any TTY gate.
     if getattr(args, "gui_summary", False):

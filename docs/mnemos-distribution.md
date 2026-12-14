@@ -1,6 +1,6 @@
 # Mnemos Agent distribution requirements
 
-This document tracks the public installation and CLI work for Task 2. This source revision exposes `hermes` through [pyproject.toml](../pyproject.toml). The inherited [shell installer](../scripts/install.sh) and [PowerShell installer](../scripts/install.ps1) default to the upstream Hermes repository.
+This document records the distribution acceptance requirements for Task 2. The candidate exposes `mnemos` alongside the inherited entry points in [pyproject.toml](../pyproject.toml). Use the [Mnemos installer](../scripts/install_mnemos.py) and see the [readiness report](research/mnemos-release-readiness.md) for current verification. The inherited shell and PowerShell installers still target the upstream Hermes repository.
 
 | Area | Required before updating the public README |
 |---|---|

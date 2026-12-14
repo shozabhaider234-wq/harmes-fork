@@ -90,6 +90,11 @@ def _rust_notices(source, runtime, cargo, target):
         dest.mkdir(parents=True)
         files = {f for f in root.rglob("*") if f.is_file() and
                  f.name.upper().startswith(("LICENSE", "COPYRIGHT", "NOTICE", "COPYING", "UNLICENSE"))}
+        if not files:
+            root = source / "notices" / dest.name
+            files = {f for f in root.glob("*") if f.is_file()}
+            if not files:
+                raise ValueError(f"No redistribution notice found for {dest.name}.")
         for file in files:
             to = dest / file.relative_to(root)
             to.parent.mkdir(parents=True, exist_ok=True)
@@ -98,6 +103,11 @@ def _rust_notices(source, runtime, cargo, target):
     (runtime / "notices/rust/dependencies.json").write_text(
         json.dumps(sorted(inventory, key=lambda item: (item["name"], item["version"])), indent=2),
         encoding="utf-8")
+    sysroot = Path(_capture(os.environ.get("RUSTC", "rustc"), "--print", "sysroot"))
+    compiler_notices = sysroot / "share/doc/rust"
+    standard_library = runtime / "notices/rust-standard-library"
+    shutil.copytree(compiler_notices / "licenses", standard_library / "licenses")
+    shutil.copy2(compiler_notices / "COPYRIGHT-library.html", standard_library)
 
 
 def build(args):

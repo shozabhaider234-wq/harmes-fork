@@ -674,6 +674,12 @@ def _run_setup_wizard_impl(args):
     if is_managed():
         managed_error("run setup wizard")
         return
+    from hermes_cli.mnemos import enabled
+    if enabled():
+        if getattr(args, "reset", False):
+            raise SystemExit("Use a new Mnemos profile to start without existing settings.")
+        from hermes_cli.mnemos_memory import require_memory
+        require_memory()
     ensure_hermes_home()
     # Back up BEFORE --reset: save_config below overwrites the very file we copy (#3522, #77299).
     config_path = get_config_path()
@@ -705,7 +711,7 @@ def _run_setup_wizard_impl(args):
     from hermes_cli.auth import get_active_provider
     is_existing = bool(get_env_value("OPENROUTER_API_KEY") or get_env_value("OPENAI_BASE_URL")
                        or get_active_provider() is not None)
-    from hermes_cli.mnemos import PRODUCT, enabled
+    from hermes_cli.mnemos import PRODUCT
     product = PRODUCT if enabled() else "Hermes Agent"
     _print_banner(f"│{f'{product} Setup Wizard':^57}│",
                   "├─────────────────────────────────────────────────────────┤",

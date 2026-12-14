@@ -68,7 +68,8 @@ def main():
         run(sys.executable, str(installer), "--prefix", str(prefix), "--activate", checksum)
         run(sys.executable, str(installer), "--prefix", str(prefix), "--uninstall")
         assert not Path(cli).exists() and pointer.exists()
-        print("Clean installation, PATH, CLI, INT8 daemon, repeat setup, activation, and launcher removal passed.")
+        assert not (prefix / "versions").exists()
+        print("Clean installation, PATH, CLI, INT8 daemon, repeat setup, activation, and uninstall passed.")
 
 
 if __name__ == "__main__":

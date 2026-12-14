@@ -37,12 +37,16 @@ def adopt_external_logins_enabled() -> bool:
     out. When the user opts out, Hermes never reads or refreshes those files and says so once per
     process (INFO) the first time it would have."""
     global _notice_logged
+    from hermes_cli.mnemos import enabled as mnemos_enabled
+
+    default = not mnemos_enabled()
     try:
-        from hermes_cli.config import load_config_readonly
-        auth_cfg = (load_config_readonly() or {}).get("auth")
+        from hermes_cli.config import load_config_readonly, read_raw_config_readonly
+        load = load_config_readonly if default else read_raw_config_readonly
+        auth_cfg = (load() or {}).get("auth")
     except Exception:
-        return True
-    enabled = not isinstance(auth_cfg, dict) or bool(auth_cfg.get("adopt_external_logins", True))
+        return default
+    enabled = bool(auth_cfg.get("adopt_external_logins", default)) if isinstance(auth_cfg, dict) else default
     if not enabled and not _notice_logged:
         _notice_logged = True
         logger.info(EXTERNAL_LOGINS_NOT_ADOPTED_NOTICE)

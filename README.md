@@ -7,7 +7,7 @@ Mnemos Agent is a fork of [Hermes Agent by Nous Research](https://github.com/Nou
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Research baseline: team-a-v1.0](https://img.shields.io/badge/research%20tag-team--a--v1.0-blue.svg)](https://github.com/shozabhaider234-wq/harmes-fork/tree/team-a-v1.0)
 
-**Installation status.** Public Mnemos installers and the `mnemos` command are pending. The [source workflow](#installation) uses the inherited `hermes` command.
+**Release status.** Mnemos provides the `mnemos` launcher in local release candidates. Public download links will be added after review. [Install a candidate](#installation).
 
 ## What is Mnemos Agent?
 
@@ -23,42 +23,57 @@ Mnemos runs a tool-using agent with your configured LLM provider. Its persistent
 
 ## Installation
 
-| Path | Status |
-|---|---|
-| Linux | Public installer, upgrade and uninstall pending |
-| macOS | Public installer, upgrade and uninstall pending |
-| Windows PowerShell | Public installer, upgrade and uninstall pending. The benchmark used Windows 11. |
-| Source | Developer setup available through the inherited Hermes tooling |
+The installer takes a Mnemos platform archive and the SHA-256 published alongside it. It provisions an isolated Python environment from the source lock. The archive already contains the Rust daemon, INT8 MiniLM model and ONNX Runtime. A bootstrap Python 3.11 or newer and network access for managed Python dependencies are required. Release downloads remain pending. See [candidate verification and platform coverage](docs/research/mnemos-release-readiness.md).
 
-For a source checkout, install Git and a Python version supported by [the package manifest](pyproject.toml) (3.11–3.14). Building the memory daemon also needs Rust/Cargo and a compatible C compiler and linker for bundled SQLite and sqlite-vec. Local embeddings require the model files and a compatible ONNX Runtime library. See the [daemon build and model instructions](memd/README.md).
+### Windows PowerShell
 
-```bash
-git clone --branch main https://github.com/shozabhaider234-wq/harmes-fork.git
-cd harmes-fork
-source ./activate
+Download the candidate ZIP, its `.sha256` file, `install_mnemos.py`, and `install_mnemos.ps1` into the same directory. To put Mnemos on your current and future user PATH, run this from that directory:
+
+```powershell
+$bundle = Get-Item .\mnemos-*-windows-x64.zip
+$sha = ((Get-Content -LiteralPath ($bundle.FullName + '.sha256') -Raw).Trim() -split '\s+')[0]
+.\install_mnemos.ps1 -Archive $bundle.FullName -Sha256 $sha -AddToUserPath
+mnemos
 ```
 
-PowerShell uses `. .\activate.ps1` from the checkout. Follow the [source configuration walkthrough](TEAM_A_README.md#6-running-the-optimized-architecture) to provision the daemon and apply the optimized settings. Keep profile data separate from the checkout. For source upgrades, review changes to the profile settings and back up the profile before updating the checkout and rebuilding the daemon. To remove a source installation, deactivate the development shell and remove the checkout when no longer needed. Profile data and credentials live separately and need their own retention or deletion decision. [Distribution requirements](docs/mnemos-distribution.md) track the pending public paths.
+Omit `-AddToUserPath` for the current PowerShell session only. Run the script once per selected archive if several candidates are downloaded.
+
+### Linux and macOS candidate builds
+
+The release workflow targets Linux x64/ARM64 and Apple Silicon. See the readiness report for validation status. Use the archive that matches your system and its checksum:
+
+```bash
+python3 install_mnemos.py --archive "$bundle" --sha256 "$sha"
+export PATH="$HOME/.local/share/mnemos-app/bin:$PATH"
+mnemos
+```
+
+To inspect the installer before running it, open the downloaded `install_mnemos.py`. Use the same command with a verified HTTPS archive URL or a local archive. After publication, the versioned GitHub Release will provide the installer and checksum files.
+
+### Source build
+
+Clone the Mnemos repository and check out the release source revision. The [readiness report](docs/research/mnemos-release-readiness.md#build-from-source) gives the commands to build memd, generate the candidate archive and install it. Rust and a C toolchain are required for this path. Public candidate installation uses the prebuilt daemon.
+
+### Upgrade, rollback and uninstall
+
+Run the installer with a new archive and SHA-256 to upgrade. Use `python install_mnemos.py --activate <previous-sha256>` to switch back to an installed version. The launcher changes after the new environment is built. Back up the profile before crossing a release that changes a database schema.
+
+Close the terminal agent before running `python install_mnemos.py --uninstall`. Add `--purge-runtime` to remove managed Python downloads and dependency caches too. Use the same `--prefix` as the installation if you supplied one. These commands preserve profile data. Remove the Mnemos launcher directory from your user PATH if you added it.
 
 ## Quick start
 
-From the activated source checkout:
+Run `mnemos`. On first launch, follow the inherited setup wizard to configure a supported provider and model. The agent opens the existing terminal chat when credentials are ready. Future launches reuse the profile. Run `mnemos --help`, `mnemos --version`, or `mnemos memory setup` to verify and repair the installed memory configuration.
 
-```bash
-hermes setup
-hermes --help
-```
+For a cross-session example, ask Mnemos to remember a preference such as using UTC in incident summaries. If the profile requires approval, approve the write. Exit, start a new conversation on the same profile and ask for an incident summary using your saved preferences.
 
-Use `hermes setup` to select and authenticate a provider. Follow the source walkthrough to install the local plugin first. In memory setup, select `hermes-memd`, then apply the two optimized configuration files linked below. Run `hermes` to start chat. The intended public entry point, `mnemos`, will launch the interactive terminal once distribution ships.
-
-To try cross-session memory with the configured source build, ask the agent to remember that you prefer UTC in incident summaries. Approve the write if prompted and check that it was saved. Exit, start a new conversation on the same profile, and ask the agent to draft an incident summary using your saved preferences.
+If memory does not start, inspect `logs/memd.log` in the Mnemos profile and verify the platform archive checksum. Reinstall the candidate if its runtime files are damaged. On Windows, check the Microsoft Visual C++ runtime if ONNX Runtime reports a missing DLL. For a setup or launch error, see [release readiness](docs/research/mnemos-release-readiness.md).
 
 ## Architecture
 
 ```mermaid
 flowchart TD
   subgraph H["Inherited Hermes runtime"]
-    CLI["Terminal CLI · hermes today · mnemos planned"] --> Loop["Agent execution loop"]
+    CLI["Terminal CLI · mnemos"] --> Loop["Agent execution loop"]
     Loop <--> LLM["Configured LLM provider"]
     Sessions["SQLite session transcripts"]
     Loop --> Sessions
@@ -147,9 +162,9 @@ Overall RAM was higher with separate profiles and close with a shared profile. T
 
 ## Configuration
 
-- **Provider and profile.** Use `hermes setup` for provider selection and credentials. The active Hermes profile home contains `config.yaml`, `.env`, `auth.json` where applicable, and `state.db` for session storage. Keep experiments in a separate profile.
-- **Memory.** Merge [optimized config.yaml](memd/optimized/config.yaml) into the profile configuration and apply [optimized memd.json](memd/optimized/memd.json) in that profile home. The first file enables the provider, review and startup budgets. The second enables tiered storage, prefetch and storage budgets. Review setup changes before reapplying your settings.
-- **Learning.** The optimized profile selects `learning.provider: prime` and enables trajectory learning. Set `learning.provider: none` to disable it. The source defaults leave the Mnemos memory and learning providers opt-in. Task 2 will establish and verify the installer defaults.
+- **Provider and profile.** Use `mnemos setup` for provider selection and credentials. Mnemos uses `%LOCALAPPDATA%/Mnemos` on Windows and `~/.mnemos` on Unix by default. Set `MNEMOS_HOME` to choose a separate data directory. The active Mnemos profile home contains `config.yaml`, `.env`, `auth.json` where applicable, and `state.db` for session storage. Keep experiments in a separate profile.
+- **Memory.** Fresh profiles fill in the defaults from [optimized config.yaml](memd/optimized/config.yaml) and [optimized memd.json](memd/optimized/memd.json). The first file enables the provider, review and startup budgets. The second enables tiered storage, prefetch and storage budgets. Repeat setup preserves explicit profile settings.
+- **Learning.** The optimized profile selects `learning.provider: prime` and enables trajectory learning. Set `learning.provider: none` to disable it. Fresh Mnemos profiles enable it automatically.
 - **Stored data.** The daemon stores records below the profile's `memd/` directory, with `model.json` selecting the active store if present. Learning uses `learning/learning.db` and memory review has its own durable queue. Use an explicit forget request or the unified memory tool's `remove` action for individual records. Transcript and procedure retention are separate from structured memory.
 
 ## Privacy and security
@@ -166,7 +181,6 @@ Local IPC and profile scoping provide a sharing boundary for agents, with a curr
 - Exhaustive historical aggregation remains difficult. Retrieval latency increases with store size.
 - The comprehensive benchmark found no overall RAM reduction or test-time learning gain.
 - Validation covers a limited set of platforms and toolchains. The benchmark report records a pre-existing memory test failure and provider credential warm-up requirements.
-- Source setup still needs manual optimized configuration and an explicit INT8 model step. The default memory setup can replace optimized storage settings.
 
 ## Development and contributing
 

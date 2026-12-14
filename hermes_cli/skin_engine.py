@@ -33,6 +33,10 @@ class SkinConfig:
         return self.colors.get(key, fallback)
 
     def get_branding(self, key: str, fallback: str = "") -> str:
+        from hermes_cli.mnemos import enabled
+
+        if enabled() and key in {"agent_name", "response_label"}:
+            return "Mnemos Agent" if key == "agent_name" else " Mnemos "
         return self.branding.get(key, fallback)
 
     def get_spinner_wings(self) -> List[Tuple[str, str]]:
