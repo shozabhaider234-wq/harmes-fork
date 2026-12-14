@@ -63,7 +63,7 @@ install_mnemos() {
 install_mnemos && mnemos
 ```
 
-Add the PATH export to your shell startup file to use `mnemos` in new terminals. Apple Silicon validation is pending.
+Add the PATH export to your shell startup file to use `mnemos` in new terminals. macOS is outside the v1.0.0 support matrix. Apple Silicon and Intel Mac support are planned for a future release.
 
 ### Manual ZIP installation
 
@@ -85,7 +85,7 @@ Run `mnemos`. On first launch, follow the inherited setup wizard to configure a 
 
 For a cross-session example, ask Mnemos to remember a preference such as using UTC in incident summaries. If the profile requires approval, approve the write. Exit, start a new conversation on the same profile and ask for an incident summary using your saved preferences.
 
-If memory does not start, inspect `logs/memd.log` in the Mnemos profile and verify the platform archive checksum. Reinstall the candidate if its runtime files are damaged. On Windows, check the Microsoft Visual C++ runtime if ONNX Runtime reports a missing DLL. For a setup or launch error, see [release readiness](docs/research/mnemos-release-readiness.md).
+If memory does not start, inspect `logs/memd.log` in the Mnemos profile and verify the platform archive checksum. Reinstall the release bundle if its runtime files are damaged. On Windows, check the Microsoft Visual C++ runtime if ONNX Runtime reports a missing DLL. For a setup or launch error, see [release readiness](docs/research/mnemos-release-readiness.md).
 
 ## Architecture
 
