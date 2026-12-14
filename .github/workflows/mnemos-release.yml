@@ -3,6 +3,7 @@ name: Mnemos release candidates
 on:
   workflow_dispatch:
   push:
+    branches: [release/mnemos-agent]
     tags:
       - 'mnemos-v*'
 
@@ -11,7 +12,7 @@ permissions:
 
 jobs:
   bundle:
-    if: github.repository == 'shozabhaider234-wq/harmes-fork' && (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/mnemos-v'))
+    if: github.repository == 'shozabhaider234-wq/harmes-fork' && (github.ref == 'refs/heads/release/mnemos-agent' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/mnemos-v'))
     strategy:
       fail-fast: false
       matrix:
