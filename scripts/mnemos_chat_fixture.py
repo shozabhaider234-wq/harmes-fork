@@ -180,11 +180,14 @@ def verify_terminal(cli, *, setup=False):
         if setup:
             expect("How would you like to set up Mnemos Agent?")
             expect("Nous Portal")
-            write("\x03")
-            deadline = time.monotonic() + 20
-            while terminal.isalive() and time.monotonic() < deadline:
-                time.sleep(0.1)
-            assert not terminal.isalive(), "The setup wizard stayed open after Ctrl+C"
+            # ptyprocess needs the running wizard to exit before force-close.
+            # On Windows, winpty handles termination directly.
+            if os.name != "nt":
+                write("\x03")
+                deadline = time.monotonic() + 20
+                while terminal.isalive() and time.monotonic() < deadline:
+                    time.sleep(0.1)
+                assert not terminal.isalive(), "The setup wizard stayed open after Ctrl+C"
             return
         expect("MNEMOS AGENT")
         expect("Welcome to Mnemos Agent")
