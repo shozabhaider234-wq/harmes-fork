@@ -42,20 +42,34 @@ def _onnx(runtime, platform, archive_override):
         library = {"windows": "onnxruntime.dll", "macos": "libonnxruntime.dylib",
                    "linux": "libonnxruntime.so"}[platform.split("-")[0]]
         notices = {"LICENSE", "ThirdPartyNotices.txt", "Privacy.md", "README.md"}
+        provider_libraries = {"onnxruntime_providers_shared.dll", "libonnxruntime_providers_shared.so",
+                              "libonnxruntime_providers_shared.dylib"}
+
+        def native_member(member):
+            path = Path(member.name)
+            name = path.name
+            if name in notices:
+                return member.isfile()
+            return member.isfile() and path.parent.name == "lib" and (
+                name in provider_libraries or name == library
+                or (library.endswith(".so") and name.startswith(f"{library}."))
+                or (library.endswith(".dylib") and name.startswith("libonnxruntime.")
+                    and name.endswith(".dylib"))
+            )
+
         if extension == "zip":
             with ZipFile(archive) as package:
                 members = [(Path(name), package.read(name)) for name in package.namelist()
-                           if Path(name).name in notices | {library, "onnxruntime_providers_shared.dll"}]
+                           if Path(name).name in notices | {library} | provider_libraries]
         else:
             with tarfile.open(archive) as package:
-                members = [(Path(member.name), package.extractfile(member).read()) for member in package
-                           if member.isfile() and (Path(member.name).name in notices or
-                              Path(member.name).name.startswith(library.split(".")[0] + "."))]
+                members = [(Path(member.name), package.extractfile(member).read())
+                           for member in package if native_member(member)]
         selected = False
         for path, data in members:
             if path.name in notices:
                 (runtime / "notices/onnxruntime" / path.name).write_bytes(data)
-            elif path.name != "onnxruntime_providers_shared.dll":
+            elif path.name not in provider_libraries:
                 if selected:
                     continue
                 (runtime / "lib" / library).write_bytes(data)
@@ -152,10 +166,11 @@ def build(args):
             for path in sorted(tree.rglob("*")):
                 if path.is_file() and "__pycache__" not in path.parts:
                     bundle.write(path, Path("app") / path.relative_to(tree))
-        out.with_suffix(".zip.sha256").write_text(f"{digest(out)}  {out.name}\n", encoding="utf-8")
+        checksum = digest(out)
+        out.with_suffix(".zip.sha256").write_text(f"{checksum}  {out.name}\n", encoding="utf-8")
         shutil.copy2(source / "scripts/install_mnemos.py", args.out / "install_mnemos.py")
         shutil.copy2(source / "scripts/install_mnemos.ps1", args.out / "install_mnemos.ps1")
-        print(out)
+        print(f"{out} ({out.stat().st_size} bytes, SHA-256 {checksum}, source {commit})")
 
 
 def main():

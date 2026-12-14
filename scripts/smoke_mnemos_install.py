@@ -9,9 +9,26 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from zipfile import ZipFile
 
-from install_mnemos import platform_id
+from install_mnemos import digest, platform_id
 from mnemos_chat_fixture import verify_chat
+
+
+def make_upgrade_fixture(archive, output):
+    """Give the same application bits a distinct version and installer checksum."""
+    version = "1.0.0.dev999999999"
+    with ZipFile(archive) as original, ZipFile(output, "w") as upgraded:
+        for entry in original.infolist():
+            data = original.read(entry)
+            if entry.filename == "app/mnemos-version":
+                data = (version + "\n").encode()
+            elif entry.filename == "app/mnemos-release.json":
+                metadata = json.loads(data)
+                metadata["version"] = version
+                data = json.dumps(metadata).encode()
+            upgraded.writestr(entry, data)
+    return version, digest(output)
 
 
 def main():
@@ -80,7 +97,19 @@ def main():
         assert pointer.read_bytes() == model_pointer
         run(sys.executable, str(installer), "--prefix", str(prefix), "--activate", checksum)
         chat_home = root / "chat-profile"
-        verify_chat(cli, root, chat_home, env)
+
+        def upgrade():
+            upgrade_zip = root / "upgrade-fixture.zip"
+            version, replacement = make_upgrade_fixture(archive, upgrade_zip)
+            run(sys.executable, str(installer), "--prefix", str(prefix),
+                "--archive", str(upgrade_zip), "--sha256", replacement)
+            assert version in run(cli, "--version").stdout
+            executable = "Scripts/python.exe" if os.name == "nt" else "bin/python"
+            return prefix / "versions" / replacement / "env" / executable
+
+        verify_chat(cli, root, chat_home, env, between_sessions=upgrade)
+        assert json.loads(settings_file.read_text(encoding="utf-8")) == settings
+        assert pointer.read_bytes() == model_pointer
         run(sys.executable, str(installer), "--prefix", str(prefix), "--uninstall")
         assert not Path(cli).exists() and pointer.exists()
         assert not (prefix / "versions").exists()

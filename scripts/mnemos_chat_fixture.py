@@ -1,7 +1,11 @@
 """Local deterministic endpoint for validating an installed terminal and memory tools."""
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import os
+from pathlib import Path
+import queue
 import subprocess
+import sys
 import threading
 import time
 
@@ -84,7 +88,7 @@ class Provider(BaseHTTPRequestHandler):
         self.wfile.flush()
 
 
-def verify_chat(cli, root, home, env):
+def verify_chat(cli, root, home, env, *, between_sessions=lambda: None):
     home.mkdir()
     with ThreadingHTTPServer(("127.0.0.1", 0), Provider) as server:
         server.memory_observed = threading.Event()
@@ -102,12 +106,70 @@ def verify_chat(cli, root, home, env):
                 (f"Please remember the release canary for the Mnemos install test is {CANARY}.", "Canary saved."),
                 ("What was the release canary for the Mnemos install test?", CANARY),
             )
-            for query, expected in commands:
+            for index, (query, expected) in enumerate(commands):
+                if index:
+                    python = between_sessions()
                 result = subprocess.run([cli, "chat", "-q", query], cwd=root, env=env,
                                         capture_output=True, text=True, encoding="utf-8", timeout=180)
                 if result.returncode or expected not in result.stdout:
                     raise AssertionError(f"Installed fixture chat failed: {result.stdout}\n{result.stderr}")
             assert server.memory_observed.is_set(), "No earlier-session evidence was supplied to the provider"
+            if python:
+                subprocess.run([str(python), str(Path(__file__).resolve()), cli],
+                               cwd=root, env=env, check=True, timeout=100)
         finally:
             server.shutdown()
             worker.join()
+
+
+def verify_terminal(cli):
+    """Use the installed environment's native PTY implementation."""
+    if os.name == "nt":
+        from winpty import PtyProcess
+        terminal = PtyProcess.spawn(["cmd.exe", "/d", "/c", cli], dimensions=(35, 110))
+        write = terminal.write
+    else:
+        from ptyprocess import PtyProcess
+        terminal = PtyProcess.spawn([cli], dimensions=(35, 110))
+        write = lambda string: terminal.write(string.encode())
+
+    messages = queue.Queue()
+
+    def read():
+        while True:
+            try:
+                chunk = terminal.read()
+            except (EOFError, OSError):
+                return
+            messages.put(chunk.decode("utf-8", errors="replace") if isinstance(chunk, bytes) else chunk)
+
+    threading.Thread(target=read, daemon=True).start()
+    output = ""
+
+    def expect(fragment):
+        nonlocal output
+        deadline = time.monotonic() + 45
+        while fragment not in output:
+            try:
+                output += messages.get(timeout=max(0, deadline - time.monotonic()))
+            except queue.Empty:
+                raise AssertionError(f"Terminal never showed {fragment!r}: {output[-4000:]}") from None
+
+    try:
+        expect("MNEMOS AGENT")
+        expect("Welcome to Mnemos Agent")
+        expect("❯")
+        write("/exit")
+        time.sleep(0.5)
+        write("\r")
+        deadline = time.monotonic() + 20
+        while terminal.isalive() and time.monotonic() < deadline:
+            time.sleep(0.1)
+        assert not terminal.isalive(), "The terminal stayed open after /exit"
+    finally:
+        terminal.close(force=True)
+    print("The installed Mnemos terminal displayed its branding and exited.")
+
+
+if __name__ == "__main__":
+    verify_terminal(sys.argv[1])
