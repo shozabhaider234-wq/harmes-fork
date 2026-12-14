@@ -171,7 +171,9 @@ def _install_candidate(location: str, checksum: str, prefix: Path, platform_key:
         env = os.environ.copy()
         env.pop("HERMES_INSTALL_ROOT", None)
         env["HERMES_HOME"] = str(prefix / "pm-bootstrap")
-        env["HERMES_RUNTIME_DIR"] = str(prefix / "runtime")
+        # An installed Windows interpreter can keep its directory open while a
+        # new candidate is built. PM must never replace the previous runtime.
+        env["HERMES_RUNTIME_DIR"] = str(target / "runtime")
         build = [sys.executable, "-m", "pm.build_env", "--source", str(source),
                  "--out", str(target / "env"), "--cache", str(prefix / "dependency-cache"),
                  "--no-install-project"]
