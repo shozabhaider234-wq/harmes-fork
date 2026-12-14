@@ -13,7 +13,7 @@ from run_model_recall_pilot import _budget_allows_next_question
 from run_completion_benchmark import _score
 
 
-def test_model_recall_fixture_has_six_balanced_categories_and_resolvable_evidence():
+def test_model_recall_fixture_has_balanced_categories_and_resolvable_evidence():
     fixture = json.loads(DATASET.read_text(encoding="utf-8"))
     questions = fixture["questions"]
     memories = {item["id"]: item for item in fixture["memory_records"]}
@@ -38,6 +38,7 @@ def test_model_recall_fixture_has_six_balanced_categories_and_resolvable_evidenc
         "correction_conflict": 5,
         "scope_distractors": 5,
         "unknown_information": 5,
+        "general_knowledge_control": 5,
     }
     assert all(item["phase"] == "after_context" for item in fixture["memory_records"]
                if item["id"].startswith("dynamic-"))

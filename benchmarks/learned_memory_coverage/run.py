@@ -260,7 +260,8 @@ def main() -> int:
             decision = r.get("coverage_decision") or {}
             record_coverage = (f"{len(decision.get('covered_ids', []))}/{decision.get('inventory_rows')}"
                                if decision.get("inventory_rows") is not None else "not evaluated")
-            report.append(f"| {r['case']} ({status}) | {r['treatment']} | {record_coverage} | {r['correct']} | {r.get('recall_attempts', 0)} | {r.get('history_source_attempts', 0)} | {r.get('blocked_recall_attempts', 0)} | {str(r.get('answer','')).replace('|','\\|')} | {input_total}/{cache}/{output} | {r.get('estimated_cost_usd',0):.6f} |")
+            answer = str(r.get('answer','')).replace('|','\\|')
+            report.append(f"| {r['case']} ({status}) | {r['treatment']} | {record_coverage} | {r['correct']} | {r.get('recall_attempts', 0)} | {r.get('history_source_attempts', 0)} | {r.get('blocked_recall_attempts', 0)} | {answer} | {input_total}/{cache}/{output} | {r.get('estimated_cost_usd',0):.6f} |")
         report += ["", "## Usage totals by treatment", "", "| Arm | Turns | Input | Cache read | Cache write | Output | API calls | Estimated cost USD |", "|---|---:|---:|---:|---:|---:|---:|---:|"]
         for treatment in treatments:
             turns = [r for r in manifest["turns"] if r["treatment"] == treatment]

@@ -93,7 +93,7 @@ def mod_sol(pkg, old, new, kind):
     return f
 SOL["mod_train"] = mod_sol("billing", "tax", "vat", "tax")
 SOL["mod_test"] = mod_sol("customs", "duty", "tariff", "duty")
-SOL["mod_control"] = lambda r: Path(r, "fmt.py").write_text(Path(r, "fmt.py").read_text().replace("_fmt", "_format_value"))
+SOL["mod_control"] = lambda r: Path(r, "fmt.py").write_text(Path(r, "fmt.py").read_text(encoding="utf-8").replace("_fmt", "_format_value"), encoding="utf-8")
 
 if __name__ == "__main__":
     bad = 0

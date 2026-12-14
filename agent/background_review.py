@@ -1410,14 +1410,14 @@ def spawn_background_review_thread(
 
     from agent import review_reconcile
     if (review_memory and not review_skills and not focus and not explicit
-            and getattr(agent, "_selective_review", False) and review_reconcile.enabled(agent)):
+            and getattr(agent, "_selective_review", False) is True and review_reconcile.enabled(agent)):
         job = getattr(agent, "_scheduled_review_job", None)
         batch = review_reconcile.prepare(agent._memory_store, messages_snapshot,
                                          job[0].processed(agent.session_id) if job else ())
         prompt = review_reconcile.prompt(batch)
         from agent import review_lean
         task_cfg = {**task_cfg, "review_stop": "single", "reconcile": batch, "lean": review_lean.enabled(agent)}
-    elif review_memory and getattr(agent, "_selective_review", False) and not focus:
+    elif review_memory and getattr(agent, "_selective_review", False) is True and not focus:
         from agent.review_context import addendum, reviewed_through
         covered = reviewed_through(messages_snapshot, (task_cfg or {}).get("covered_upto", 0))
         # A skill review reads and edits in several steps, and an attended one answers the user.

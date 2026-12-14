@@ -15,7 +15,7 @@ def load(d, label):
     p = RES / d / "rows.jsonl"
     if p.exists():
         cfg[label] = {x["qid"]: dict(ok=x["success"] and not x.get("private_path_access"), tokens=x["tokens"], uncached=x.get("uncached_input"), gold=x["evidence"]["gold_recall"],
-                                      mem=sum(v for k, v in x["tool_names"].items() if k == "memd_memory"), hist=0, detail=x["detail"]) for x in map(json.loads, open(p))}
+                                      mem=sum(v for k, v in x["tool_names"].items() if k == "memd_memory"), hist=0, detail=x["detail"]) for x in map(json.loads, open(p, encoding="utf-8"))}
 load("rca-live-inplace", "B path fixed only (old plugin, same path)")
 load("fix-diag-C", "C identity + FTS5 history")
 load("fix-diag-D", "D C + paging, list, guidance")

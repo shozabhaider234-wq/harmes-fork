@@ -3,6 +3,9 @@
 # memory.write_approval is deliberately absent: your approval setting is kept.
 memory:
   provider: hermes-memd
+  # Standing (startup) budgets, the values the benchmark ran with. They equal the Hermes defaults.
+  memory_char_limit: 2200
+  user_char_limit: 1375
   # Only the background review writes memory, every 5 user messages and once at session end.
   save_mode: background
   selective_review: true
@@ -21,3 +24,14 @@ memory:
     enabled: true
     single_tool_when_complete: true
     single_tool: memd_memory
+    token_budget: 1500         # startup snapshot budget
+
+# Prime-inspired trajectory learning, as benchmarked. Other trajectory settings keep their defaults, including the pre-gate that
+# skips single-turn sessions with nothing to learn from (single_turn_signal_gate). Rollback: provider: none
+learning:
+  provider: prime
+  prime:
+    enabled: true
+    scope: global
+    trajectory:
+      enabled: true

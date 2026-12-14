@@ -121,4 +121,4 @@ for k, (n, t, c) in sorted(by.items(), key=lambda kv: -kv[1][1]):
 print(f"{'TOTAL memd calls':75s}{len(rows):6d}{sum(v[1] for v in by.values()):24,.0f}{sum(v[2] for v in by.values()):10,.0f}{sum(v[1] for v in by.values()) / tot:10.1%}")
 print("actions:", dict(collections.Counter(r["action"] for r in rows)), "| calls issued in parallel inside one round:", sum(1 for r in rows if r["parallel"] > 1))
 print("sessions with >=1 memd call:", len({(r['hist'], r['session']) for r in rows}), "of", len(sess_summary), "| by form:", dict(collections.Counter(r['form'] for r in rows)))
-json.dump(rows, open(RES.parent / "rca" / f"main_overhead_{STAGE}.json", "w"), indent=0)
+json.dump(rows, open(RES.parent / "rca" / f"main_overhead_{STAGE}.json", "w", encoding="utf-8"), indent=0)

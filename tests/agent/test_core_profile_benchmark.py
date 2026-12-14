@@ -81,7 +81,7 @@ def test_memory_tools_have_distinct_write_and_recall_contracts():
 
     assert native_actions == ["add", "replace", "remove"]
     assert "recall" not in native_actions
-    assert {"remember", "recall", "source", "history"} == set(memd_actions)
+    assert {"remember", "recall", "list", "source", "history"} == set(memd_actions)
     assert "does not search or retrieve" in MEMORY_SCHEMA["description"]
     assert "calculations and general knowledge" in MEMORY_SCHEMA["description"]
     assert "memd_memory.recall" in memd_schema["description"]

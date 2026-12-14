@@ -48,6 +48,43 @@ check out `a59ebfd243` and rebuild.
 (it misses imperatives with no cue word, such as "Use tabs, not spaces", and treats cue words in temporary or technical
 notes as durable); retrieval time grows linearly with record count (about 0.3 s per query at 10,000 records, about 1.4 s at 50,000); the error text for a total-cap rejection still quotes the standing limit.
 
+## Final benchmark (original Hermes against this architecture)
+
+Full report: `docs/research/memory-architecture-benchmark.md` (commit `a00e4d7e0b`; harness tag `final-benchmark-frozen`).
+Synthetic, benchmark-inspired workloads, `gpt-6-luna` through `openai-codex`, 78 objectives per arm, 3 repetitions. **These are
+not official benchmark scores.** Task designs are the development ones with new seeds, so this is not a fully held-out test.
+
+| | Original Hermes `f42f579cf8` | Team A `924a7b199c` |
+|---|---:|---:|
+| Correct objectives | 137/234 (58.5%) | 180/234 (76.9%) |
+| Total scored tokens | 55.95M | 54.65M |
+| Tokens per success | 408k | 304k |
+| Incorrect abstentions | 38 | 14 |
+
+* Accuracy: statistical significance across the 16 task groups is **not** established at p < 0.05 (sign-flip p = 0.097; the six
+  static histories alone give p = 0.031).
+* Absolute token savings are **not** established: ingestion costs 15% more, and counting the tokens of interrupted runs turns
+  -2.3% into +2.2%.
+* **No RAM reduction.** With one profile per agent Team A uses 23-39% more; with a shared profile it is about equal.
+
+## Known limitations
+
+* Test-time procedural learning tied original Hermes (8/18 each); exhaustive "list every item" questions fail in both arms.
+* The standing/retrievable policy is lexical; retrieval time grows linearly with record count.
+* int8 embeddings need the manual model step (section 6); `hermes memory setup` installs the 32-bit model and does not keep the
+  storage keys of `memd.json`.
+* The daemon builds with a C toolchain; see `memd/README.md`.
+
+## Rollback
+
+| To get back | Do |
+|---|---|
+| Original Hermes behaviour | `memory.provider: ''`, `learning.provider: none` (both are the shipped defaults) |
+| No procedural learning | `learning.provider: none` |
+| The pre-tier memory architecture | `"decoupled_storage": false` in `memd.json` (tag `team-a-frozen-a59ebfd243`) |
+| Fork-based reviews | `memory.review_request: full` |
+| `main` before this integration | tags `backup/main-origin-pre-team-a`, `backup/main-local-pre-team-a` |
+
 ## 1. Retained architecture
 
 ```text
@@ -81,7 +118,8 @@ Rust daemon (memd), one per profile, shared by its agents: SQLite + sqlite-vec +
 | Atomic operations and receipts | `memcore/src/native.rs` | always on |
 | Extraction of `Decision:`-style lines before compaction | `agent/compaction_memory_extraction.py` | on with the startup list (`extract_on_compaction`) |
 
-Procedural learning (`learning.provider`) is separate, off by default and not part of this configuration.
+Procedural learning (`learning.provider: prime` with trajectory learning) is part of this configuration, as benchmarked. Hermes itself
+still ships it off.
 
 ## 2. Configuration
 
@@ -95,15 +133,23 @@ memory:
   nudge_interval: 5
   review_reconcile: llm
   review_stop: single
+  review_request: lean
+  background_save_guard: capacity
+  memory_char_limit: 2200
+  user_char_limit: 1375
   compact_initial_context:
     enabled: true
     single_tool_when_complete: true
     single_tool: memd_memory
+    token_budget: 1500
+learning:
+  provider: prime
+  prime: {enabled: true, scope: global, trajectory: {enabled: true}}
 ```
 
 ```json
 { "task_prefetch": true, "search_note_asks_only": true, "decoupled_storage": true,
-  "semantic_storage_chars": 200000, "user_storage_chars": 100000 }
+  "semantic_storage_chars": 200000, "user_storage_chars": 100000, "episodic_char_limit": 100000 }
 ```
 
 `memory.write_approval` is not set by it: your approval setting stays.
@@ -226,7 +272,8 @@ From the checkout, with Hermes and `hermes-memd` stopped:
    `<HERMES_HOME>/plugins/hermes-memd/`.
 2. `hermes memory setup`, choose `hermes-memd`. It builds the daemon and installs the 32-bit model.
 3. Merge `memd/optimized/config.yaml` into `<HERMES_HOME>/config.yaml`.
-4. Copy `memd/optimized/memd.json` to `<HERMES_HOME>/memd.json` (prefetch, search note, decoupled storage and its total budgets; set `"decoupled_storage": false` to roll back).
+4. Merge the keys of `memd/optimized/memd.json` into `<HERMES_HOME>/memd.json` (prefetch, search note, decoupled storage and its budgets;
+   set `"decoupled_storage": false` to roll back). Do this again after re-running `hermes memory setup`, which does not keep the storage keys.
 5. For int8 embeddings, put `model.onnx` (the `model_int8` variant of `Xenova/all-MiniLM-L6-v2`, SHA-256
    `afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1`) and its tokenizer files in one folder, then:
 

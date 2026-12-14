@@ -102,6 +102,19 @@ def test_the_optimized_configuration_enables_decoupled_storage_with_total_budget
     shipped = json.loads((OPTIMIZED / "memd.json").read_text(encoding="utf-8"))
     memory = YAML(typ="safe").load((OPTIMIZED / "config.yaml").read_text(encoding="utf-8"))["memory"]
     assert shipped["decoupled_storage"] is True
-    # total storage is a separate, larger budget than the standing (startup) one, which keeps its inherited defaults
+    # total storage is a separate, larger budget than the standing (startup) one, which stays at the Hermes defaults
     assert shipped["semantic_storage_chars"] > 2200 and shipped["user_storage_chars"] > 1375
-    assert "memory_char_limit" not in memory and "user_char_limit" not in memory and "initial_context_token_budget" not in memory
+    from agent.compact_initial_context import DEFAULT_TOKEN_BUDGET
+    from hermes_cli.config_defaults import DEFAULT_CONFIG
+    from memd.clients.python.native_store import EPISODIC_CHAR_LIMIT
+    for key in ("memory_char_limit", "user_char_limit"):
+        assert memory[key] == DEFAULT_CONFIG["memory"][key]
+    assert memory["compact_initial_context"]["token_budget"] == DEFAULT_TOKEN_BUDGET
+    assert shipped["episodic_char_limit"] == EPISODIC_CHAR_LIMIT
+
+
+def test_the_optimized_configuration_runs_the_benchmarked_procedural_learning():
+    from benchmarks.complete_architecture.common import CONFIG_B
+    yaml = YAML(typ="safe")
+    shipped = yaml.load((OPTIMIZED / "config.yaml").read_text(encoding="utf-8"))
+    assert shipped["learning"] == yaml.load(CONFIG_B)["learning"]

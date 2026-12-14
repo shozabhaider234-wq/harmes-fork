@@ -47,4 +47,4 @@ by = collections.defaultdict(lambda: [0, 0])
 for t in table:
     by[t["form"]][1] += 1; by[t["form"]][0] += t["noop"]
 print("no-op share by session form:", {k: f"{a}/{b}" for k, (a, b) in by.items()})
-json.dump(table, open(RES.parent / "rca" / "noop_reviews.json", "w"), indent=0)
+json.dump(table, open(RES.parent / "rca" / "noop_reviews.json", "w", encoding="utf-8"), indent=0)

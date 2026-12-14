@@ -134,7 +134,7 @@ def fake(port_file, log_file):
         request_queue_size = 128
 
     server = Server(('127.0.0.1', 0), Handler)
-    Path(port_file).write_text(str(server.server_address[1]))
+    Path(port_file).write_text(str(server.server_address[1]), encoding='utf-8')
     server.serve_forever()
 
 

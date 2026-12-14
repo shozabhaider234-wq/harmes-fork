@@ -84,4 +84,4 @@ for k in both:
         print(f"   {k[0]} {k[1]:7s} {COMP.get(a[k]['comp'], a[k]['comp']):32s} {k[2][:34]!r:38s} lean: {a[k]['how']} | frozen: {b[k]['how']}")
 print("held by frozen but missing in lean-only:", sum(1 for k in both if a[k]["cat"] == "lost" and b[k]["cat"] == "stored"),
       "| held by both:", sum(1 for k in both if a[k]["cat"] == b[k]["cat"] == "stored"), "| lost in both:", sum(1 for k in both if a[k]["cat"] == b[k]["cat"] == "lost"))
-json.dump(rows, open(RES.parent / "rca" / "capacity_analysis.json", "w"), indent=0, ensure_ascii=False)
+json.dump(rows, open(RES.parent / "rca" / "capacity_analysis.json", "w", encoding="utf-8"), indent=0, ensure_ascii=False)

@@ -61,7 +61,7 @@ for q in h.questions:
     row = {"qid": q.id, "comp": q.comp, "config": a.out, "success": ok, "detail": detail[:200], "status": "timeout" if res["timed_out"] else ("infra_failure" if bad else "ok"),
            "tokens": b["total_tokens"], "input_tokens": b["input_tokens"], "cached_tokens": b.get("cached_tokens", 0), "output_tokens": b["output_tokens"],
            "uncached_input": b["input_tokens"] - b.get("cached_tokens", 0), "wall_s": round(time.time() - t0, 1), "tool_names": r["tool_names"],
-           "private_path_access": leak, "evidence": R.evidence_stats(tap_rows, q), "identity": (json.load(open(qhome / "memd" / "identity.json")) if (qhome / "memd" / "identity.json").exists() else None)}
+           "private_path_access": leak, "evidence": R.evidence_stats(tap_rows, q), "identity": (json.load(open(qhome / "memd" / "identity.json", encoding="utf-8")) if (qhome / "memd" / "identity.json").exists() else None)}
     R.export_trace(qhome, [res["session"]], stage / "traces" / f"{q.id}.json")
     C.stop_memd(qhome); C.purge_credentials(qhome)
     for _ in range(10):

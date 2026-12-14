@@ -20,7 +20,7 @@ for h in ("H1", "H2", "H3", "H4", "H5", "H6"):
                         s2_in_session_db=f"{len(pb['in_sessions'])}/{pb['n_gold']}", s5_in_memd_store=f"{len(pb['in_memory'])}/{pb['n_gold']}",
                         B_recall_returned_empty=recall_empty, B_history_calls=hist_calls, B_gold_reached_llm=b["evidence"]["gold_recall"], B_correct=b["success"] in (True, "True"),
                         A_native_memory_has_gold=f"{len(pa['in_memory'])}/{pa['n_gold']}", A_session_search_calls=a["history_tool_calls"], A_gold_reached_llm=a["evidence"]["gold_recall"], A_correct=a["success"] in (True, "True")))
-with open(Path(__file__).parent / "b1_b4_pipeline.csv", "w", newline="") as f:
+with open(Path(__file__).parent / "b1_b4_pipeline.csv", "w", encoding="utf-8", newline="") as f:
     w = csv.DictWriter(f, fieldnames=list(out[0])); w.writeheader(); w.writerows(out)
 print("| " + " | ".join(out[0]) + " |"); print("|" + "---|" * len(out[0]))
 for o in out: print("| " + " | ".join(str(v) for v in o.values()) + " |")

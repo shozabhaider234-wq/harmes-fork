@@ -9,7 +9,7 @@ for name, d in (("B, same path (only the harness defect removed)", "rca-live-inp
     p = RES / d / "rows.jsonl"
     if p.exists():
         # H3-A1 in the scan100 run passed only because the agent searched the profile directory on disk (search_files on .../B-H3-r1/base/pending/memory); scored as a failure here
-        cfgs.append((name, {x["qid"]: (x["success"] and not (d.endswith("scan100") and x["qid"] == "H3-A1"), x["tokens"], x["evidence"]["gold_recall"]) for x in map(json.loads, open(p))}))
+        cfgs.append((name, {x["qid"]: (x["success"] and not (d.endswith("scan100") and x["qid"] == "H3-A1"), x["tokens"], x["evidence"]["gold_recall"]) for x in map(json.loads, open(p, encoding="utf-8"))}))
 qids = [f"H3-{c}" for c in ("A1", "A3", "A4", "B1", "B2", "B3", "B4", "B5")]
 print("| Configuration | " + " | ".join(q[3:] for q in qids) + " | correct | tokens (k) |"); print("|---|" + "---|" * (len(qids) + 2))
 for name, d in cfgs:
