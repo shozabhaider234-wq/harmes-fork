@@ -1,335 +1,197 @@
-# Team A — Shared Rust Memory, Agent-Directed Context & Prime-Inspired Learning
+# Mnemos Agent
 
-**Team A's architecture is implemented and integrated.** For how it works, installation, configuration, limits, benchmark results,
-known limitations and rollback, read [TEAM_A_README.md](TEAM_A_README.md). In short: a shared Rust memory daemon with standing and
-retrievable tiers, a 1,500-token startup list with one memory tool, single-call background reviews and trajectory learning, enabled
-by `memd/optimized/`; a profile that does not select it behaves as original Hermes. In the final synthetic evaluation it answered
-180 of 234 objectives against 137 for original Hermes, with no RAM reduction and no established absolute token saving
-([report](docs/research/memory-architecture-benchmark.md); not an official benchmark score).
+**An open-source terminal agent with persistent memory, selective context formation and evidence-based procedural learning.**
 
-The rest of this file is the original proposal, kept for history.
+Mnemos Agent is a fork of [Hermes Agent by Nous Research](https://github.com/NousResearch/hermes-agent). It keeps the Hermes agent loop and terminal experience, and adds a Rust memory service and an opt-in procedural learning system.
 
-Implementation status: this document records the original proposal. The current
-backend and native background-review integration are documented in
-[TEAM_A_README.md](TEAM_A_README.md) and [memd/NATIVE_REVIEW.md](memd/NATIVE_REVIEW.md).
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Research baseline: team-a-v1.0](https://img.shields.io/badge/research%20tag-team--a--v1.0-blue.svg)](https://github.com/shozabhaider234-wq/harmes-fork/tree/team-a-v1.0)
 
-**Project:** Shared-Memory, Self-Evaluating Agent Harness (Hermes fork)  
-**Owner:** Team A (A1 and A2)  
-**Timeline:** 9 build weeks + 1 spare week  
-**Status:** Proposed architecture and implementation plan; distinguish planned work from implemented work.
+**Installation status.** Public Mnemos installers and the `mnemos` command are pending. The [source workflow](#installation) uses the inherited `hermes` command.
 
-> **Architecture decision:** Hermes is the primary decision-maker for **when and what to retrieve**. It calls explicit memory tools backed by the shared Rust memory daemon. The daemon searches and returns scoped, ranked evidence; the context layer enforces budgets and progressive disclosure. A small deterministic bootstrap may load essential session/project context, but passive top-k retrieval on **every turn is not the default**. Team A also independently builds a Prime-inspired learning provider; Team B independently builds an NVIDIA AVO-inspired learning provider. Neither team's work requires the other.
+## What is Mnemos Agent?
 
-## 1. Objectives and boundaries
+Mnemos runs a tool-using agent with your configured LLM provider. Its persistent store keeps structured facts, user preferences and episodic records across sessions. A small standing snapshot goes into startup context. Prefetch and explicit search bring additional material into context when relevant. The optimized profile also captures evidence from completed work and evaluates candidate procedures for future tasks.
 
-Keep Hermes' existing agent loop, model access and tool ecosystem. Replace the memory backend with a shared, durable Rust service; expose retrieval as tools that Hermes can choose to call; return compact, provenance-bearing results; and add a separately evaluated learning/refinement provider.
+## Why Mnemos?
 
-Test three independent hypotheses:
+- Keep preferences and constraints across sessions without spending prompt space on the entire store.
+- Search structured semantic and episodic records and look up passages in prior conversations.
+- Carry forward reusable guidance from successful work and user corrections.
+- Let multiple agent processes serving the same profile share a memory daemon and embedding runtime.
+- Use the familiar Hermes terminal interface, tools and provider configuration.
 
-1. **RAM efficiency:** sharing a daemon, indexes, and caches reduces duplicate infrastructure across concurrent agents/sessions.
-2. **Token efficiency:** agent-directed retrieval plus budgeted, progressive results lowers total model tokens per completed task without harming success.
-3. **Learning:** evaluated, versioned procedural refinements improve performance on repeatable tasks.
+## Installation
 
-Do **not** assume any of these gains. Measure them against unmodified Hermes and alternative retrieval strategies. Count all model input/output tokens, including tool continuations, optional recursive exploration, extraction, and learning.
-
-**In scope:** durable transcripts, structured long-term memory, scope/permissions, Rust indexing and retrieval, Python client and Hermes tools, bounded context delivery, optional recursive exploration, Prime-inspired learning, integration, measurements, rollback.
-
-**Out of scope:** rewriting Hermes' whole Python agent loop in Rust, training model weights, Team B's AVO implementation, mandatory LLM calls to decide retrieval, and removing upstream files before migration is verified.
-
-**Source boundary:** Prime Agent and jcode are inspirations. Agent-directed tool use and RLM-style programmatic exploration motivate this design; the exact persistent-memory retrieval policy of upstream Prime Agent has **not** been established here. The tool names, routing rules, memory schema, and learning provider below are **our proposed implementation**, not claims that Prime ships these exact features.
-
-## 2. Team independence and ownership
-
-| Area | Team A | Team B |
-|---|---|---|
-| Memory | Shared Rust memory daemon, records, indexes, transcripts | No dependency |
-| Context | Hermes memory tools, bounded results, optional RLM exploration | Independent context strategy |
-| Learning | Prime-inspired artifact refinement and evaluation | NVIDIA AVO-inspired variation/evaluation |
-| Storage | Memory and accepted learning artifacts | Separate lineage/evaluation artifacts |
-| Evaluation | Standalone baselines, token/RAM/retrieval/learning tests | Standalone AVO tests |
-| Final integration | Optional `prime` learning provider | Optional `avo` learning provider |
-
-Team A must build, run, test, and demonstrate without importing Team B modules. Provider selection (`prime` or `avo`) can be integrated later; neither provider is required to call the other.
-
-### Member split
-
-- **A1 — Rust engine:** durable schemas, scoped storage, transcript indexing, deduplication, search/ranking, memory lifecycle, access enforcement, performance.
-- **A2 — Runtime and intelligence integration:** daemon protocol, Python client, Hermes tool registration, bounded context/progressive disclosure, optional recursive exploration, Prime-inspired learning hooks, benchmarks.
-
-Both members jointly freeze the wire contract, evaluation fixtures, and migration plan before integration.
-
-## 3. Target architecture
-
-```text
- User turn
-    |
-    v
- Hermes agent / existing LLM call
-    |  \
-    |   \-- enough current context? --> continue without memory search
-    |
-    \-- agent chooses memory_search / session_search / memory_get
-                 |
-           Hermes Python tool adapter (A2)
-                 |
-           MemdClient: versioned JSON IPC
-                 |
-         Shared Rust daemon (A1/A2)
-                 |
-         Rust memory core (A1)
-         - scope/permission filtering
-         - keyword + optional vector retrieval
-         - ranking, dedup, provenance
-         - durable transcripts and memory
-                 |
-           bounded results to tool adapter
-                 |
-         Context delivery (A2)
-         - summaries first, source references
-         - token caps, truncation and validation
-         - detail fetch only on demand
-                 |
-         Hermes LLM continuation
-
- Separate post-task path:
- completed task/outcome -> Prime-inspired learner -> evaluate candidate
- -> accept/reject/version/rollback -> applicable guidance for future tasks
-
- Team B: independent AVO-inspired learning provider (not a dependency)
-```
-
-### Responsibility separation
-
-| Component | Responsible for | Not responsible for |
-|---|---|---|
-| Hermes agent | Deciding whether it needs historical information and formulating search queries | Searching databases itself |
-| Rust memory engine | Enforcing scope, finding/ranking records, retrieving excerpts | Choosing the agent's next action |
-| Context delivery | Enforcing response token limits, safe formatting, dedup, provenance | Automatically injecting every memory into every prompt |
-| Prime-inspired learner | Proposing and validating reusable behavioral improvements | Treating every memory hit as a trusted instruction |
-
-**Important:** tool calls may cause an additional LLM continuation. Agent-directed retrieval avoids a dedicated *pre-turn retrieval-decision LLM*, but does **not** guarantee fewer model calls. Benchmark total cost.
-
-## 4. Memory model and isolation
-
-A **shared daemon** means one service/index/cache infrastructure can serve multiple concurrent top-level chats and subagents. It does **not** mean all agents may read all memories.
-
-Proposed logical records (not yet Week 2 protocol fields):
-
-```text
-MemoryEntry {
-  id, namespace, agent_id?, session_id?, kind,
-  text, source_ref?, created_at, updated_at,
-  importance?, confidence?, tags[], embedding_ref?,
-  access_scope, expires_at?
-}
-SessionTurn { id, session_id, turn_index, role, content_ref, timestamp, token_count? }
-LearningArtifact { id, version, parent_version?, scope, body_ref, status, evidence_refs[], created_at }
-ContextTrace { task_id, tool_name?, query?, candidate_ids[], selected_ids[], token_budget, token_used, reason_codes[] }
-```
-
-- **Session transcripts:** full durable source history, not automatically injected.
-- **Episodic memories:** concise past tasks, outcomes, errors, resolutions.
-- **Semantic memories:** stable facts, preferences, project configuration, with provenance.
-- **Procedural guidance:** versioned, validated instructions/skills; distinct from untrusted retrieved text.
-- **Context traces:** diagnostics on search, selection, budgets and outcomes.
-
-Access rules: server-side enforcement of `namespace`, session/agent identity and `access_scope`; the model must not be able to escalate permissions by passing arbitrary scope strings. Use authenticated/trusted adapter metadata for identity, not unverified model arguments. Treat retrieved text as data, not higher-priority instructions. Do not mix tenants or unrelated users.
-
-Preserve existing `MEMORY.md`/`USER.md` and session files during migration. Export/migrate validated contents, verify rollback, and only then disable duplicate active memory paths.
-
-## 5. Primary retrieval: agent-directed tools
-
-### 5.1 Tool contracts (proposed Hermes-facing API)
-
-```python
-memory_search(query: str, k: int = 5) -> SearchResults
-session_search(query: str, k: int = 5) -> SessionResults
-memory_get(memory_id: str, max_tokens: int = 1200) -> MemoryDetail
-```
-
-- `memory_search`: compact ranked episodic/semantic hits with IDs, summaries, timestamps and provenance.
-- `session_search`: matching past sessions or transcript segments; returns references and short snippets, **not entire logs**.
-- `memory_get`: fetch a specific authorized record or bounded source excerpt after the agent chooses it.
-
-`k` and `max_tokens` are clamped server-side. Scope is derived from the authenticated session/agent context, not chosen freely by the model. Define stable structured errors for unavailable memory, permission denial, stale references, timeouts and over-budget requests.
-
-### 5.2 Expected flow
-
-1. Hermes receives the task and available recent context.
-2. If history/project-specific evidence is needed, the **existing Hermes LLM** calls a memory tool.
-3. The Python tool adapter uses `MemdClient` and the versioned daemon protocol.
-4. Rust filters by access scope, retrieves and ranks records, and returns bounded hits.
-5. The context layer sends concise results with provenance to Hermes.
-6. Hermes may call `memory_get` for details, or proceed with the task.
-
-**Do not** automatically embed, search top-k, and inject results on every turn as the default strategy. Avoid a separate LLM classifier whose sole purpose is deciding retrieval.
-
-### 5.3 Agent guidance
-
-Tool descriptions should instruct the agent to search when a task depends on previous sessions, decisions, project-specific facts, earlier errors or missing evidence; to avoid redundant searches when context already contains sufficient information; and to fetch detailed records only when needed. Tool descriptions are guidance, not a reliability guarantee.
-
-### 5.4 Minimal automatic bootstrap (optional)
-
-On new session/project activation, deterministic code may load a **small, authorized, budgeted** set of essential instructions and project metadata. Do not equate this with full memory retrieval. Evaluate bootstrap-on vs bootstrap-off. Optional invalidation on project switch or changed record versions is allowed; it should not override agent-directed search as the primary path.
-
-### 5.5 Failure modes and mitigations
-
-| Failure | Mitigation |
+| Path | Status |
 |---|---|
-| Agent fails to search despite needing history | Clear tool guidance; optional tiny bootstrap; evaluate missed-memory cases |
-| Agent searches repeatedly | Per-session query/result cache, duplicate-query detection, budgets |
-| Search returns too much | Summary-first results, strict token cap, `memory_get` on demand |
-| Search returns wrong/stale memory | Scope/freshness metadata, provenance, ranking and conflict checks |
-| Agent follows malicious instructions in memory | Treat retrieved text as untrusted evidence; preserve instruction hierarchy |
-| Tool round trips cost more than saved tokens | Compare total tokens, latency and task success against passive retrieval |
+| Linux | Public installer, upgrade and uninstall pending |
+| macOS | Public installer, upgrade and uninstall pending |
+| Windows PowerShell | Public installer, upgrade and uninstall pending. The benchmark used Windows 11. |
+| Source | Developer setup available through the inherited Hermes tooling |
 
-## 6. Context formation: bounded delivery, not default retrieval orchestration
+For a source checkout, install Git and a Python version supported by [the package manifest](pyproject.toml) (3.11–3.14). Building the memory daemon also needs Rust/Cargo and a compatible C compiler and linker for bundled SQLite and sqlite-vec. Local embeddings require the model files and a compatible ONNX Runtime library. See the [daemon build and model instructions](memd/README.md).
 
-The Prime-inspired context layer no longer decides whether to query Rust before every turn. Its primary duties are **formatting and limiting what a memory tool returns**, and optionally composing a small session bootstrap.
-
-Context delivery steps:
-
-1. Validate tool request and authorized scope.
-2. Accept ranked records and provenance from Rust.
-3. Remove duplicates, stale/incompatible records, and low-confidence evidence where appropriate.
-4. Fit selected summaries/excerpts into a configurable tool-response token budget.
-5. Return IDs and source references so the agent can request details.
-6. Log selected/omitted records and token counts for evaluation.
-
-Use **progressive disclosure**: first a compact search-result list, then `memory_get` for specific detail. Large transcripts should remain durable source material, not default prompt contents.
-
-### Optional RLM-style recursive exploration
-
-For unusually large or ambiguous sources, Hermes may invoke programmatic inspection or delegate a focused subtask, with strict limits on depth, tokens, tool calls and wall time. This is an optional escalation, **not** a recursive LLM call for every turn. Do not claim that this exact memory workflow is implemented by upstream Prime Agent without source verification.
-
-### Illustrative search result
-
-```json
-{
-  "results": [
-    {"id": "mem_501", "summary": "Prior Prisma connection failure and fix", "score": 0.91, "source_ref": "session_12:turn_40"},
-    {"id": "mem_502", "summary": "Neon connection configuration", "score": 0.86, "source_ref": "session_18:turn_9"}
-  ],
-  "truncated": false,
-  "token_budget": 900
-}
+```bash
+git clone --branch main https://github.com/shozabhaider234-wq/harmes-fork.git
+cd harmes-fork
+source ./activate
 ```
 
-This is a **target response shape**, not the current daemon response. Scores are illustrative.
+PowerShell uses `. .\activate.ps1` from the checkout. Follow the [source configuration walkthrough](TEAM_A_README.md#6-running-the-optimized-architecture) to provision the daemon and apply the optimized settings. Keep profile data separate from the checkout. For source upgrades, review changes to the profile settings and back up the profile before updating the checkout and rebuilding the daemon. To remove a source installation, deactivate the development shell and remove the checkout when no longer needed. Profile data and credentials live separately and need their own retention or deletion decision. [Distribution requirements](docs/mnemos-distribution.md) track the pending public paths.
 
-## 7. Rust backend and IPC
+## Quick start
 
-### Existing Week 1–2 foundations (reported, verify in repository)
+From the activated source checkout:
 
-- `memd` Rust workspace and provisional `MemoryEngine` trait.
-- `MockEngine` for development, **not durable production memory**.
-- Versioned newline-delimited JSON requests with IDs and structured errors; 1 MiB request limit.
-- Concurrent Rust daemon over Unix socket; loopback TCP for Windows development.
-- Python `MemdClient` supporting `ping`, `store`, `retrieve`, `search_sessions`.
-- `memd/measure.py` for RPC latency, RSS and load measurements.
-
-### Required changes
-
-- Adapt existing `retrieve` and `search_sessions` to Hermes tool semantics; do not break existing clients.
-- Add an authorized fetch-by-ID / bounded-excerpt operation for `memory_get`.
-- Add identity/scope metadata via trusted adapter or authenticated connection.
-- Implement durable transcript and structured memory stores, indexes and rankers.
-- Add server-side caps, pagination, provenance, error handling, observability and tests.
-- Version protocol additions; document compatibility and migration.
-
-The Python tool layer is intentional: Hermes is Python-based, while Rust owns memory-heavy indexing/storage. Keep tool adapters thin; avoid replicating indexes or large transcript caches per agent.
-
-## 8. Prime-inspired learning — independent of retrieval
-
-Memory retrieval answers **what happened or what is known**. Learning answers **what reusable behavior should change**.
-
-Proposed loop:
-
-```text
-Completed task + outcome + trajectory
-        |
-  Identify a reusable failure or improvement
-        |
-  Propose a small instruction/skill/procedure refinement
-        |
-  Check scope, conflicts, safety and provenance
-        |
-  Evaluate on repeatable fixtures and regression tests
-        |
-  Accept / reject / review
-        |
-  Version accepted artifact with evidence and rollback
-        |
-  Apply only when relevant to future tasks
+```bash
+hermes setup
+hermes --help
 ```
 
-Learning artifacts are not automatically promoted from raw memory hits. Accepted guidance must be versioned and auditable; rejected candidates remain recorded for evaluation. Define one initial artifact type and a measurable acceptance rule before implementing multiple refinement strategies.
+Use `hermes setup` to select and authenticate a provider. Follow the source walkthrough to install the local plugin first. In memory setup, select `hermes-memd`, then apply the two optimized configuration files linked below. Run `hermes` to start chat. The intended public entry point, `mnemos`, will launch the interactive terminal once distribution ships.
 
-This is **Team A's Prime-inspired learning proposal**, not a verified exact reproduction of Prime Agent's upstream learning system.
+To try cross-session memory with the configured source build, ask the agent to remember that you prefer UTC in incident summaries. Approve the write if prompted and check that it was saved. Exit, start a new conversation on the same profile, and ask the agent to draft an incident summary using your saved preferences.
 
-## 9. Team B's separate AVO-inspired provider
+## Architecture
 
-Team B develops its variation/evaluation loop, lineage and scorer independently. Team A does not depend on it. At final integration, an optional selection contract may choose `learning_provider = prime` or `learning_provider = avo`; do not require simultaneous operation or shared internal schemas.
+```mermaid
+flowchart TD
+  subgraph H["Inherited Hermes runtime"]
+    CLI["Terminal CLI · hermes today · mnemos planned"] --> Loop["Agent execution loop"]
+    Loop <--> LLM["Configured LLM provider"]
+    Sessions["SQLite session transcripts"]
+    Loop --> Sessions
+  end
+  subgraph M["Mnemos extensions"]
+    Prefetch["Memory prefetch"] --> Context["Context builder · compact startup and retrieved context"]
+    Tool["Unified memory tool · memd_memory"] --> Context
+    Daemon["Shared Rust memory daemon"] --> Hybrid["Hybrid vector and keyword retrieval"]
+    Hybrid <--> Store["SQLite · standing, retrievable and episodic records"]
+    Review["Lean background memory evaluator"] --> Daemon
+    Tool --> History["Historical transcript search · FTS5"]
+    History --> Context
+    Proc["Procedural learning engine"] <--> Procedures["SQLite procedure store"]
+    Proc --> Context
+    Prefetch --> Daemon
+    Tool --> Daemon
+    Daemon --> Context
+  end
+  Loop --> Prefetch
+  Loop --> Tool
+  Loop --> Review
+  Loop --> Proc
+  Review <--> LLM
+  Proc <--> LLM
+  History --> Sessions
+  Sessions --> Proc
+  Context --> Loop
+```
 
-## 10. Evaluation and ablations
+The daemon serves local IPC and generates embeddings locally. The Python integration builds context, searches Hermes's session database, and schedules background work. The lean evaluator sends selected new messages and candidate memories for a single reconciliation call, then checks proposed changes before writing.
 
-Compare identical tasks, model resolution, hardware and test conditions:
+## Memory architecture
 
-| Variant | Memory behavior | Purpose |
-|---|---|---|
-| V0 | Unmodified Hermes | Baseline |
-| V1 | Rust memory with passive top-k each turn | Retrieval-frequency baseline |
-| V2 | Rust memory with rules/cache gating | Cheap-controller baseline |
-| V3 | **Agent-directed memory tools** + bounded results | **Primary Team A design** |
-| V4 | V3 + small automatic bootstrap | Measure missed-memory mitigation |
-| V5 | V3/V4 + optional recursive exploration | Measure escalation value |
-| V6 | Best retrieval variant + Prime learning | Isolate learning gains |
+| Memory component | Default optimized budget |
+|---|---:|
+| Standing semantic memory | 2,200 characters |
+| Total semantic memory | 200,000 characters |
+| Standing user memory | 1,375 characters |
+| Total user memory | 100,000 characters |
+| Episodic memory | 100,000 characters |
+| Startup memory snapshot | 1,500 tokens |
 
-Metrics: completed-task success, relevant-memory recall, missed retrieval opportunities, unnecessary searches, tool calls per task, total model calls, **all input/output tokens**, tool-result tokens, cost, p50/p95 latency, daemon RSS, per-agent marginal RAM, isolation/security failures, and learning acceptance/regression rates.
+**Standing semantic memory** contains durable facts and constraints. **Standing user memory** holds durable profile details and preferences. Standing entries are eligible for startup context. **Retrievable semantic memory** and **retrievable user memory** retain additional records, including overflow from their standing budgets, for retrieval when needed. Their total storage limits include standing entries. **Episodic memory** stores records of events or outcomes under a separate limit. **Historical transcripts** remain in the Hermes session database and can be searched for original passages. **Procedural knowledge** is versioned guidance in a separate learning database.
 
-Record model/provider identity at runtime. Target configuration is `openai-codex` OAuth and `gpt-6-luna` as requested; verify the resolved model rather than assuming a configured name proves usage.
+Storage limits govern retained content in characters. The startup token budget separately governs how much of the standing store can enter initial context. The single unified memory tool replaces the wider memory surface when the startup snapshot is complete and the optimized option is enabled. [Technical architecture](TEAM_A_README.md)
 
-## 11. Implementation schedule (9 weeks + 1 buffer)
+## Continual learning
 
-| Week | A1 — Rust core | A2 — runtime/context/learning |
-|---|---|---|
-| 1 | Freeze engine interfaces, mock | Workspace and integration contract |
-| 2 | Stabilize mock/protocol compatibility | Daemon, Python client, measurement harness |
-| 3 | Durable transcripts, scoped records | Hermes tool registration and end-to-end smoke tests |
-| 4 | Keyword search, indexing, provenance | `memory_search`, `session_search`, response budgets |
-| 5 | Ranking, dedup, fetch-by-ID, permissions | `memory_get`, progressive disclosure, cache/telemetry |
-| 6 | Retrieval performance and isolation tests | Context budget and retrieval ablations |
-| 7 | Memory lifecycle, extraction experiments | Prime learner candidate generation and validation |
-| 8 | Storage/retrieval hardening | Learning versioning, rollback, integration tests |
-| 9 | Performance and reliability fixes | Full benchmarks, report, demonstration |
-| 10 | Buffer | Buffer |
+The Prime-inspired learning provider records evidence from prior trajectories, including outcomes and user corrections, with references to the underlying sessions. A background evaluator can propose new guidance, revisions or no change. Evidence and validation rules determine which procedures become active. Relevant active procedures can be retrieved under a token budget for future turns. Learning changes external procedural memory while the provider's model weights stay fixed. [Procedural learning design](docs/research/trajectory-learning.md)
 
-Weeks 1–2 represent reported foundations, not evidence that later features are already complete. Adjust schedule based on verified repository state.
+## Benchmarks
 
-## 12. Definition of done
+The final comprehensive evaluation used `gpt-6-luna` via `openai-codex` on Windows 11, with **468 scored executions across three repetitions**. It compared Original Hermes at `f42f579cf8bac4918ac9599bece71618afadd846` with the final decoupled architecture at `ca37c98bcd9b8a8a5b4ad41f27ea02c0a11c4ddd` (recorded during the run as `924a7b199c`). The synthetic tasks drew on benchmark designs previously used in development, with fresh seeds. These results are a project evaluation outside official benchmark leaderboards. [Commit mapping](docs/research/commit-hash-mapping.md)
 
-- A new Hermes session can search and retrieve **durable**, appropriately scoped Rust memory through registered agent tools.
-- Hermes can continue without retrieval when current context suffices.
-- Search results are compact, attributable and budgeted; full detail requires explicit follow-up.
-- Multiple sessions and parent/subagents share daemon infrastructure without crossing access boundaries.
-- Context traces, all token costs, retrieval misses and daemon RAM are measurable.
-- Prime-inspired learning can propose, evaluate, accept/reject, version and roll back a procedural artifact.
-- Team A tests and demos work without Team B.
-- A baseline comparison demonstrates tradeoffs, including cases where agent-directed retrieval is worse.
-- Migration/rollback are verified before retiring upstream memory files.
+| Metric | Original Hermes | Mnemos Agent | Observed change |
+|---|---:|---:|---:|
+| Correct objectives | 137/234 | 180/234 | +43 |
+| Overall accuracy | 58.5% | 76.9% | +18.4 pp |
+| First-attempt accuracy | 55.1% | 73.5% | +18.4 pp |
+| Total scored tokens | 55.95M | 54.65M | −2.3% |
+| Tokens per successful task | 408k | 304k | −25.7% |
+| Incorrect abstentions | 38 | 14 | −63.2% |
+| Continual workflow objectives | 58/72 | 64/72 | +6 |
+| Test-time learning | 8/18 | 8/18 | No change |
 
-## 13. Open decisions
+The grouped sign-flip test over 16 task groups gave **p = 0.097**. Including interrupted-run expenditure changes the absolute token comparison to approximately **+2.2%** for Mnemos. The tokens-per-success change uses the unrounded counts.
 
-| Decision | Owner | Status |
-|---|---|---|
-| Confirm exact upstream Prime Agent behavior in pinned source | A1/A2 | Not yet verified |
-| Inspect Hermes tool registry and identify stable integration hook | A2 | Verify |
-| Freeze authorized namespace/scope model | A1/A2 | Proposed |
-| Choose SQLite/index/embedding approach from measurements | A1 | Open |
-| Define tool-response token caps and result schema | A2 | Proposed |
-| Define bootstrap policy and retrieval-miss fixtures | A2 | Open |
-| Define one learning artifact and acceptance evaluator | A2 | Open |
-| Freeze protocol extension for `memory_get` | A1/A2 | Open |
-| Optional provider selection (`prime` / `avo`) | Both teams, later | Non-blocking |
+| RAM configuration (peak aggregate RSS) | Original Hermes | Mnemos Agent |
+|---|---:|---:|
+| 20 agents, separate profiles | 5,389 MB | 6,717 MB |
+| 20 agents, shared profile | 5,411 MB | 5,440 MB |
+| Completed agents in each configuration | 20/20 | 20/20 |
 
-**Project principle:** the LLM determines when it needs memory; Rust retrieves it efficiently; the context layer controls how much evidence reaches the LLM; learning changes validated reusable behavior. Each contribution must be independently measured.
+Overall RAM was higher with separate profiles and close with a shared profile. This was one question per topology after serial credential warm-up. Exhaustive aggregation and test-time learning remain limitations.
+
+[Full report](docs/research/memory-architecture-benchmark.md) · [Raw execution results](benchmarks/memory_architecture/results/) · [Scored objectives](benchmarks/memory_architecture/results/final-analysis/units.csv) · [Original RAM data](benchmarks/memory_architecture/results/final-ram.json) · [Deduplicated Mnemos RAM data](benchmarks/memory_architecture/results/final-ram-b-dedup.json) · [Reproduction instructions](docs/research/memory-architecture-benchmark.md#11-artifacts-and-reproduction)
+
+## Supported capabilities
+
+| Inherited from Hermes | Added by Mnemos |
+|---|---|
+| Interactive terminal chat and model/provider selection | Shared local Rust daemon and hybrid structured memory retrieval |
+| Terminal commands, file tools and browser tools, subject to enabled toolsets and prerequisites | Standing and retrievable tiers, compact startup context and selective prefetch |
+| Skills, subagent delegation and scheduled jobs | Lean background memory review, unified memory access and transcript lookup |
+| Local profiles and persistent session history | Evidence-based procedural learning and retrieval |
+
+## Configuration
+
+- **Provider and profile.** Use `hermes setup` for provider selection and credentials. The active Hermes profile home contains `config.yaml`, `.env`, `auth.json` where applicable, and `state.db` for session storage. Keep experiments in a separate profile.
+- **Memory.** Merge [optimized config.yaml](memd/optimized/config.yaml) into the profile configuration and apply [optimized memd.json](memd/optimized/memd.json) in that profile home. The first file enables the provider, review and startup budgets. The second enables tiered storage, prefetch and storage budgets. Review setup changes before reapplying your settings.
+- **Learning.** The optimized profile selects `learning.provider: prime` and enables trajectory learning. Set `learning.provider: none` to disable it. The source defaults leave the Mnemos memory and learning providers opt-in. Task 2 will establish and verify the installer defaults.
+- **Stored data.** The daemon stores records below the profile's `memd/` directory, with `model.json` selecting the active store if present. Learning uses `learning/learning.db` and memory review has its own durable queue. Use an explicit forget request or the unified memory tool's `remove` action for individual records. Transcript and procedure retention are separate from structured memory.
+
+## Privacy and security
+
+Structured memories, transcripts, procedure records and pending reviews can contain personal or work information. Credentials may be saved in the profile's `.env` or OAuth store. Protect the profile directory and its backups with filesystem permissions.
+
+When using a remote provider, messages, selected memories, transcript excerpts and procedures may be sent as context. Background memory and learning calls may also send conversation evidence to the configured model endpoint. Local embedding inference and SQLite storage are separate from those calls.
+
+Local IPC and profile scoping provide a sharing boundary for agents, with a current-user named pipe on Windows. Treat processes with access to the same profile as trusted peers. The memory stack does not provide an encrypted vault or a security boundary between those peers. Review what gets stored and remove sensitive records and any corresponding transcripts, procedures or backups separately.
+
+## Known limitations
+
+- Semantic paraphrases can produce duplicate records, and text cues can misclassify standing facts.
+- Exhaustive historical aggregation remains difficult. Retrieval latency increases with store size.
+- The comprehensive benchmark found no overall RAM reduction or test-time learning gain.
+- Validation covers a limited set of platforms and toolchains. The benchmark report records a pre-existing memory test failure and provider credential warm-up requirements.
+- Source setup still needs manual optimized configuration and an explicit INT8 model step. The default memory setup can replace optimized storage settings.
+
+## Development and contributing
+
+See [Contributing](CONTRIBUTING.md) for source setup and isolated test dependencies. Use the repository runner for Python tests and Cargo for the daemon:
+
+```bash
+python -m pm.build_env --source . --out .venv --group dev --group test
+cargo build --manifest-path memd/Cargo.toml -p memd --release --locked
+bash scripts/run_tests.sh memd/tests/
+cargo test --manifest-path memd/Cargo.toml --workspace --no-default-features --locked
+```
+
+The no-default-features Rust suite avoids the ONNX runtime. See the [daemon README](memd/README.md) for model-backed tests and the [benchmark reproduction guide](docs/research/memory-architecture-benchmark.md#11-artifacts-and-reproduction) for experimental prerequisites and commands. Report issues and submit changes in the [Mnemos repository](https://github.com/shozabhaider234-wq/harmes-fork). Include the revision, platform, reproduction steps and relevant test results.
+
+## Roadmap
+
+- Reduce memory overhead in separate-profile deployments.
+- Improve historical reasoning and exhaustive aggregation.
+- Strengthen procedure evaluation and retrieval.
+- Improve semantic deduplication.
+- Ship and test cross-platform packaging.
+- Explore optional alternative learning providers.
+
+## License and acknowledgements
+
+Mnemos Agent is built on **Hermes Agent by Nous Research**, released under the MIT License. We gratefully acknowledge the Hermes contributors. Mnemos also draws on jcode's memory design and Prime Intellect's continual harness, and uses MiniLM embeddings, ONNX Runtime and SQLite. RLM research informs the context-access design. Mnemos uses selective retrieval, compact context packages and progressive memory access rather than the full recursive execution strategy.
+
+[Hermes Agent](https://github.com/NousResearch/hermes-agent) · [License](LICENSE) · [Third-party notices and research credits](THIRD_PARTY_NOTICES.md)
