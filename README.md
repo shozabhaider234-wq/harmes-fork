@@ -7,7 +7,7 @@ Mnemos Agent is a fork of [Hermes Agent by Nous Research](https://github.com/Nou
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Research baseline: team-a-v1.0](https://img.shields.io/badge/research%20tag-team--a--v1.0-blue.svg)](https://github.com/shozabhaider234-wq/mnemos-agent/tree/team-a-v1.0)
 
-**Release status.** Windows x64, Linux x64 and Linux ARM64 passed the candidate build and installation checks. Public release downloads are pending approval. [Review artifacts](https://github.com/shozabhaider234-wq/mnemos-agent/actions/runs/49358254979) · [Installation](#installation)
+**Release status.** Windows x64, Linux x64 and Linux ARM64 passed the candidate build and installation checks. Public release downloads are pending approval. [Review artifacts](https://github.com/shozabhaider234-wq/mnemos-agent/actions/runs/49360518007) · [Installation](#installation)
 
 ## What is Mnemos Agent?
 
