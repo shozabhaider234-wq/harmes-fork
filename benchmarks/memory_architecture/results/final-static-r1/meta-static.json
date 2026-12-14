@@ -1,0 +1,108 @@
+{
+  "stage": "final-static-r1",
+  "started_at": "2026-12-13T16:41:36+00:00",
+  "args": {
+    "suite": "static",
+    "stage": "final-static-r1",
+    "reps": [
+      1
+    ],
+    "arms": [
+      "A",
+      "B"
+    ],
+    "histories": [],
+    "questions": [],
+    "concurrency": 4,
+    "set": "final"
+  },
+  "fork_head": "10ca400d2bbc5796be72b603181e164e5f915bfd",
+  "baseline_head": "f42f579cf8bac4918ac9599bece71618afadd846",
+  "model": "gpt-6-luna",
+  "provider": "openai-codex",
+  "review_request": "lean",
+  "main_guard": "capacity",
+  "review_statements": "first_person",
+  "memory_capacity_multiple": "1",
+  "decoupled_storage": "1",
+  "max_turns": 40,
+  "config_A": "model:\n  provider: openai-codex\n  default: gpt-6-luna\nagent:\n  max_turns: 40\n  reasoning_effort: medium\n",
+  "config_B": "model:\n  provider: openai-codex\n  default: gpt-6-luna\nagent:\n  max_turns: 40\n  reasoning_effort: medium\nmemory:\n  provider: hermes-memd\n  save_mode: background\n  selective_review: true\n  nudge_interval: 5\n  review_reconcile: llm\n  review_stop: single\n  review_request: lean\n  compact_initial_context:\n    enabled: true\n    single_tool_when_complete: true\n    single_tool: memd_memory\nlearning:\n  provider: prime\n  prime:\n    enabled: true\n    scope: global\n    trajectory:\n      enabled: true\n",
+  "int8_sha256_expected": "afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1",
+  "preflight": {
+    "checkpoint": "10ca400d2bbc5796be72b603181e164e5f915bfd",
+    "tag": "924a7b199caf76785719193391f98dfd78f6391f",
+    "baseline": "f42f579cf8bac4918ac9599bece71618afadd846",
+    "daemon_sha256": "409b9f961fd0e238bd4e089955da976d8d6894eda4e6f12736442827b0f0a6a0",
+    "embedding_model": [
+      "sha256-afdb6f1a0e45b715"
+    ],
+    "memd_json": {
+      "task_prefetch": true,
+      "search_note_asks_only": true,
+      "decoupled_storage": true,
+      "semantic_storage_chars": 200000,
+      "user_storage_chars": 100000
+    },
+    "config": {
+      "memory": {
+        "provider": "hermes-memd",
+        "save_mode": "background",
+        "selective_review": true,
+        "nudge_interval": 5,
+        "review_reconcile": "llm",
+        "review_stop": "single",
+        "background_save_guard": "capacity",
+        "review_request": "lean",
+        "compact_initial_context": {
+          "enabled": true,
+          "single_tool_when_complete": true,
+          "single_tool": "memd_memory"
+        }
+      },
+      "learning": {
+        "provider": "prime",
+        "prime": {
+          "enabled": true,
+          "scope": "global",
+          "trajectory": {
+            "enabled": true
+          }
+        }
+      },
+      "model": {
+        "provider": "openai-codex",
+        "default": "gpt-6-luna"
+      }
+    },
+    "inherited_defaults": {
+      "standing_memory_chars": 2200,
+      "standing_user_chars": 1375,
+      "episodic_chars": 100000,
+      "snapshot_tokens": 1500
+    },
+    "overflow": {
+      "records": 121,
+      "standing": 26,
+      "retrievable": 95,
+      "standing_chars": 2079
+    },
+    "snapshot": {
+      "tokens": 967,
+      "complete": true,
+      "method": "memd_inventory+memd-only+plain",
+      "retrievable_count": 95
+    },
+    "profile_identity": "cb6d9ff977f548de8b37aa8ff4a0c2cd"
+  },
+  "final_environment": {
+    "MA_DECOUPLED": "1",
+    "MA_FIXTURE_SALT": "7000",
+    "MA_MAIN_GUARD": "capacity",
+    "MA_REVIEW_REQUEST": "lean",
+    "MA_MEM_CAP": null,
+    "MA_REVIEW_STATEMENTS": null
+  },
+  "finished_at": "2026-12-13T17:29:38+00:00",
+  "stopped_early": false
+}

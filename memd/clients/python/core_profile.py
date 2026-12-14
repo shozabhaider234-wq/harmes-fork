@@ -41,8 +41,8 @@ def build_core_profile(client, scope: dict, *, token_budget: int = 300,
                        token_counter: Callable[[str], int] | None = None) -> tuple[str, dict]:
     """Return a bounded, source-faithful profile and safe measurement metadata.
 
-    Inventory is limited by memd's existing 1 MiB wire cap. If it is too large,
-    use bounded topical retrieval; that fallback only describes categories it
+    If the inventory cannot be listed (an older daemon cannot page past the 1 MiB
+    wire cap), use bounded topical retrieval; that fallback only describes categories it
     actually observed. No model call or generated fact is involved.
     """
     from agent.model_metadata import estimate_tokens_rough

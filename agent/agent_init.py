@@ -1316,6 +1316,8 @@ def _init_memory(agent, _agent_cfg, skip_memory, platform, memory_manager=None):
     compact = compact if isinstance(compact, dict) else {}
     agent._compact_initial_context_requested = compact.get("enabled") is True
     agent._compact_initial_context_extract_on_compaction = compact.get("extract_on_compaction", True) is True
+    agent._compact_initial_context_single_tool = compact.get("single_tool_when_complete") is True
+    agent._compact_initial_context_kept_tool = str(compact.get("single_tool") or "memory")
     from agent.compact_initial_context import DEFAULT_TOKEN_BUDGET
     try:
         agent._initial_context_token_budget = max(1, int(compact.get("token_budget", DEFAULT_TOKEN_BUDGET)))
@@ -1337,6 +1339,14 @@ def _init_memory(agent, _agent_cfg, skip_memory, platform, memory_manager=None):
     agent._user_profile_enabled = False
     agent._memory_nudge_interval = 10
     agent._turns_since_memory = 0
+    agent._selective_review = False
+    agent._save_mode = "model"
+    agent._review_stop = "reply"
+    agent._review_reconcile = "heuristic"
+    agent._background_save_guard = False  # memory.background_save_guard (background save mode only)
+    agent._review_statements = "first_person"  # memory.review_statements: "broad" also reviews third-person statements
+    agent._review_request = "full"  # "lean": the reconciling review is one plain completion (agent/review_lean.py)
+    agent._review_watermark = 0  # messages already looked at by the selective review
     agent._iters_since_skill = 0
     # skip_memory skips the external *provider*; enabled_toolsets=["memory"] still gets the
     # built-in store so the memory tool never sees store=None.
@@ -1360,6 +1370,18 @@ def _init_memory(agent, _agent_cfg, skip_memory, platform, memory_manager=None):
                 _agent_cfg
             )
             agent._memory_nudge_interval = int(mem_config.get("nudge_interval", 10))
+            agent._selective_review = bool(mem_config.get("selective_review", False))
+            agent._save_mode = "background" if mem_config.get("save_mode") == "background" else "model"
+            if mem_config.get("review_stop") in ("batch", "single"):
+                agent._review_stop = mem_config["review_stop"]
+            if mem_config.get("review_reconcile") == "llm":
+                agent._review_reconcile = "llm"
+            if mem_config.get("review_statements") == "broad":
+                agent._review_statements = "broad"
+            if mem_config.get("review_request") == "lean":
+                agent._review_request = "lean"
+            guard = mem_config.get("background_save_guard", False)
+            agent._background_save_guard = (("capacity" if guard == "capacity" else True) if guard else False) if agent._save_mode == "background" else False
         except Exception as error:
             _ra().logger.warning("Native memory store initialization failed: %s", error)
 

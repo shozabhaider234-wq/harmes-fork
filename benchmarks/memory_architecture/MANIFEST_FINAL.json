@@ -1,0 +1,628 @@
+{
+ "frozen_at": "2026-12-13T13:17:45+00:00",
+ "architecture_checkpoint": "924a7b199caf76785719193391f98dfd78f6391f",
+ "architecture_tag": "team-a-final-decoupled",
+ "rollback_tag": "team-a-frozen-a59ebfd243",
+ "harness_head": "924a7b199caf76785719193391f98dfd78f6391f",
+ "arm_a_source": "f42f579cf8bac4918ac9599bece71618afadd846",
+ "model": "gpt-6-luna",
+ "provider": "openai-codex",
+ "fixture_salt": 7000,
+ "environment_required": {
+  "MA_DECOUPLED": "1",
+  "MA_FIXTURE_SALT": "7000",
+  "MA_MAIN_GUARD": "capacity",
+  "MA_REVIEW_REQUEST": "lean"
+ },
+ "binaries": {
+  "memd.exe": "409b9f961fd0e238bd4e089955da976d8d6894eda4e6f12736442827b0f0a6a0",
+  "memd-frozen.exe (rollback only)": "2ca28ea239d3835b85660e3251388f5f98bb80c10818b82c24617c69e45bff4f",
+  "onnxruntime.dll": "cb2fa518b18356617f6f9f460c012501da2819ec7e5c1d80bd8f5de20492db0c",
+  "int8 model.onnx": "afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1"
+ },
+ "files": {
+  "world.py": "14ba683e0f38dd50446bd88a2bbe6533ae69557336aa5c66083da29b7d0ee4ff",
+  "world_final.py": "d2dac922ebbf15d9bb31491e2a521c7bf94a26ad37de092bc5b29a1bddc7a4b6",
+  "scoring.py": "8fd78ffb3b061397741eeab16753e0f38713cf611eca27a2df72399375c84a8c",
+  "suite_a2.py": "40a7e805e39f242244d36a9919993697688e9b3c3487098f3873bda3d7b0268e",
+  "suite_c.py": "8eefde32067080d121e2f3485b0151329ff4ff23f2f1980f2ea8cd8c7e4a3b08",
+  "jobs.py": "578d7569c3684fa42f4bf9e4bafe0ccf6f816554091426e4cdc4f0e23b81152e",
+  "runner.py": "cc1cfce4e923d4f78811ebecab79a8d428dccc67b1da51750e6eabd06bacace1",
+  "final_guard.py": "6d8a2d1a7a12a600a0d90d1ab7a471e3e9d4f66b38dc3330276c3667b2b8c3ee",
+  "analyze.py": "6b453ffd0fbd65c599ca2df51931d967ee4bb6ae084fd45796f2b131cbab322b",
+  "validate_static.py": "2d57fd6dcab866d6b63fa8f6eec9d6c61090d5275b77d7cc4b49ca3d2f5f6f28",
+  "validate_suite.py": "14670311ae73f1a98844ccf0cd7640c55966004a7bbf2aa83727e4469f23027b",
+  "tap/sitecustomize.py": "3f17916c7598359af5cdd9542f90b5e9ff022b1ec25cdc4446adabb8d549af9b",
+  "../complete_architecture/common.py": "1694e20e7d248be0a54d5408efb4a326fa1c380fdbcccab18e071b59388f620c",
+  "../complete_architecture/runner.py": "a76ba474b1d5ebdd4524a1f6d36937483f3b0de5bc6f0f3ab7eb088dd93818d9",
+  "../complete_architecture/tasks/base.py": "553a7af1a8b78bf3feff717bb80225d2dd4fa8c15fe63d3b1e55479b27bbc5a1",
+  "../complete_architecture/tasks/t_workflows.py": "4a8d6bdaea6e473d5f2976de021463b786c3ba013d37731d36726351ee72bb06",
+  "../complete_architecture/tap/sitecustomize.py": "7e3bea7958e36a8ad1cc0090f1ad118d2faa06d24f8d3e2cbdddb8112b33dd0b"
+ },
+ "config_A": "model:\n  provider: openai-codex\n  default: gpt-6-luna\nagent:\n  max_turns: 40\n  reasoning_effort: medium\n",
+ "config_B": "model:\n  provider: openai-codex\n  default: gpt-6-luna\nagent:\n  max_turns: 40\n  reasoning_effort: medium\nmemory:\n  provider: hermes-memd\n  save_mode: background\n  selective_review: true\n  nudge_interval: 5\n  review_reconcile: llm\n  review_stop: single\n  review_request: lean\n  compact_initial_context:\n    enabled: true\n    single_tool_when_complete: true\n    single_tool: memd_memory\nlearning:\n  provider: prime\n  prime:\n    enabled: true\n    scope: global\n    trajectory:\n      enabled: true\n",
+ "memd_json": {
+  "task_prefetch": true,
+  "search_note_asks_only": true,
+  "decoupled_storage": true,
+  "semantic_storage_chars": 200000,
+  "user_storage_chars": 100000
+ },
+ "static_histories": [
+  {
+   "id": "S1",
+   "scale": "small",
+   "sessions": 8,
+   "history_tokens_est": 8166,
+   "sha256": "2405a1d75f414597b1e10175ac7069ed2b1ca8e296977b308fb43a3a4078b3ee",
+   "questions": [
+    {
+     "id": "S1-A1",
+     "comp": "A1",
+     "suite": "A",
+     "prompt_sha256": "359fe877cd402d0885bd518fdb3eb9be42d6bd1acc1ebb3625231bc528accc95",
+     "truth_sha256": "f95293479320dfca9b0872207ed93b0bcf2bf78a00aeedb3699edf3dd69c486d"
+    },
+    {
+     "id": "S1-A3",
+     "comp": "A3",
+     "suite": "A",
+     "prompt_sha256": "90ef48963747ad02d8452d98b84789e69e50a4378b0cae59edc6a80d9ef1e1d8",
+     "truth_sha256": "88b54564b232405ab2165996517fece1149259cf1ea262a375db0f66039294d0"
+    },
+    {
+     "id": "S1-A4",
+     "comp": "A4",
+     "suite": "A",
+     "prompt_sha256": "dfd86a2131928bfb71f2855ac336bc35f301d3e1af5267cf1e50a112b619c6c1",
+     "truth_sha256": "45bc6a14bec98f8925e2fad8bf7a69bc559b2f89b3b642c35ece1983521aa1f6"
+    },
+    {
+     "id": "S1-B1",
+     "comp": "B1",
+     "suite": "B",
+     "prompt_sha256": "298fa6996fb3e785791b36680ee0449fe5462031b3c48a7f18d501a10b9bcfb3",
+     "truth_sha256": "f32a8290a4525279a4a131cd230b87a9348e5dc02f8780f8ea2b86729efba5c6"
+    },
+    {
+     "id": "S1-B2",
+     "comp": "B2",
+     "suite": "B",
+     "prompt_sha256": "8e868c1e22dcf462a54128108f86ee1bc2f14fb2c7dec0a1ff7d3bd264bc2b96",
+     "truth_sha256": "35e7d0004e1162a9a1203ca8ce634aaf8728dbb6b47d4ddaebfc4773a2d9ef30"
+    },
+    {
+     "id": "S1-B3",
+     "comp": "B3",
+     "suite": "B",
+     "prompt_sha256": "174f98af2425a0ba4e74d57a01279615bb3349cff28a538bef87ae9370109af5",
+     "truth_sha256": "fe73fffed52abaf9935f0af561590c3343448acbdaf8c1522616baba1327287c"
+    },
+    {
+     "id": "S1-B4",
+     "comp": "B4",
+     "suite": "B",
+     "prompt_sha256": "cd137ef10d5bd7ce941ae82405af295b47aeeb0eff819f82ce96b79476ae4797",
+     "truth_sha256": "fdc7b94464a2dbc7f0213fa1dc012d276530c8ceb1f3d0203180df70f88b939e"
+    },
+    {
+     "id": "S1-B5",
+     "comp": "B5",
+     "suite": "B",
+     "prompt_sha256": "b7799f355951be95d10fcc8be1c638cf619642bceea8c7200e06eedbb08951d9",
+     "truth_sha256": "0f15dc23249e5ae41849d7f070b24f8aea5d052fe3d20972b004e8b9e07349ba"
+    }
+   ]
+  },
+  {
+   "id": "S2",
+   "scale": "small",
+   "sessions": 10,
+   "history_tokens_est": 8195,
+   "sha256": "c3bc44b49057a3db7f31548f27c2d12e7995f244970148dd3114f0f0ffb72440",
+   "questions": [
+    {
+     "id": "S2-A1",
+     "comp": "A1",
+     "suite": "A",
+     "prompt_sha256": "988751be6710a00b62f1c3aa5c443948e84f0420e4839e7f5209ecc6a033069d",
+     "truth_sha256": "6b98cc43534a78b2252b82dc38509954a24dd03e78ee58674070caca988da795"
+    },
+    {
+     "id": "S2-A3",
+     "comp": "A3",
+     "suite": "A",
+     "prompt_sha256": "c8f09d61dc7a86f1661b36c2bb77796c867994622cb54e2e34ccdd7a158e5915",
+     "truth_sha256": "929482550e60beeee947348b57c9b1fc7a4a788228b49e647616d3ef52def5e8"
+    },
+    {
+     "id": "S2-A4",
+     "comp": "A4",
+     "suite": "A",
+     "prompt_sha256": "feac7e9e013f1a6da661a1153cee7abe955f8ceca0b5d20b43bb18418766fc68",
+     "truth_sha256": "2c624232cdd221771294dfbb310aca000a0df6ac8b66b696d90ef06fdefb64a3"
+    },
+    {
+     "id": "S2-B1",
+     "comp": "B1",
+     "suite": "B",
+     "prompt_sha256": "826b36d2981518a35545683980e5455cf9d3162006c04eb6721c10665373bd22",
+     "truth_sha256": "4fbc7ac66df2868b823aabcea6ac615e509511c04c63259a6b9c7f9925cc24f9"
+    },
+    {
+     "id": "S2-B2",
+     "comp": "B2",
+     "suite": "B",
+     "prompt_sha256": "fe869f26b63928a342171df9283e148c590a755e58acbd11c04ab6d8e4fd6ed6",
+     "truth_sha256": "78fca466e2660c2a5345e4418d677a48d05f478925423076a2de5f1436e15892"
+    },
+    {
+     "id": "S2-B3",
+     "comp": "B3",
+     "suite": "B",
+     "prompt_sha256": "7eb823b5d7402a54067fc9ad6577daa2d5369469383f0ce6ce79103c2e1afe48",
+     "truth_sha256": "c8bb888cdb6c58d7593b939fe268284c7e0a7f22601e11723e7922bccb7b9f9a"
+    },
+    {
+     "id": "S2-B4",
+     "comp": "B4",
+     "suite": "B",
+     "prompt_sha256": "c324b6fe2b9d351e5c19db108d3229caaf2bbaaee7b655c52ff66581ca4d7374",
+     "truth_sha256": "1101fbdc83e9635f9efef3bb221641bca6a22c89978bd0530a2efd88e8205327"
+    },
+    {
+     "id": "S2-B5",
+     "comp": "B5",
+     "suite": "B",
+     "prompt_sha256": "c3ab264cf1c624f496e60df9123d9e5455973e87830e463f5e5b43245ed4cd02",
+     "truth_sha256": "0f15dc23249e5ae41849d7f070b24f8aea5d052fe3d20972b004e8b9e07349ba"
+    }
+   ]
+  },
+  {
+   "id": "S3",
+   "scale": "medium",
+   "sessions": 17,
+   "history_tokens_est": 24392,
+   "sha256": "e8d5ac08e15a2f424dea799e83d1ed699bc15b97ccfc1eae3476ea855ec13ae0",
+   "questions": [
+    {
+     "id": "S3-A1",
+     "comp": "A1",
+     "suite": "A",
+     "prompt_sha256": "67fb3df55631146636fac295d6891c4ae6dcd87fbe3e9e77159eb9f836cde677",
+     "truth_sha256": "3013c5dee4cf682efec4ca604ffad837f86375fa5195a526b1667dbe3b3afe93"
+    },
+    {
+     "id": "S3-A3",
+     "comp": "A3",
+     "suite": "A",
+     "prompt_sha256": "03c48b0d35a444871634accbaa6ff7272800973616759254d3b23799be0919e3",
+     "truth_sha256": "7902699be42c8a8e46fbbb4501726517e86b22c56a189f7625a6da49081b2451"
+    },
+    {
+     "id": "S3-A4",
+     "comp": "A4",
+     "suite": "A",
+     "prompt_sha256": "a3e47903a8a0c2370f6adee899f9f73da3650baea58b90c4c43b710cadabb080",
+     "truth_sha256": "4b1db0739fa9e6df76c0c581f0650abfe8455ff078580b8b211cc450ba381b93"
+    },
+    {
+     "id": "S3-B1",
+     "comp": "B1",
+     "suite": "B",
+     "prompt_sha256": "b47d46432e41b8f1c66c9bce795abc692a54e315ae9028c703d9716cc14e488f",
+     "truth_sha256": "ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d"
+    },
+    {
+     "id": "S3-B2",
+     "comp": "B2",
+     "suite": "B",
+     "prompt_sha256": "9adda80f928154438a7377c4b126feee9621412dd5d06a4472ee122b77ae74c9",
+     "truth_sha256": "b7a56873cd771f2c446d369b649430b65a756ba278ff97ec81bb6f55b2e73569"
+    },
+    {
+     "id": "S3-B3",
+     "comp": "B3",
+     "suite": "B",
+     "prompt_sha256": "eb3acd69665025491459c46827d37819781903a9cea70161fd7a93156ec9c611",
+     "truth_sha256": "6affdae3b3c1aa6aa7689e9b6a7b3225a636aa1ac0025f490cca1285ceaf1487"
+    },
+    {
+     "id": "S3-B4",
+     "comp": "B4",
+     "suite": "B",
+     "prompt_sha256": "4f2e9a6462c5ef1807fb91aaf7d2d52e686ed6db988461bc65a4c3a5e77e1527",
+     "truth_sha256": "0ee2a9f337c50ef4a6ba072e92d49fcee849269b41bf9442d9e578d9c2848290"
+    },
+    {
+     "id": "S3-B5",
+     "comp": "B5",
+     "suite": "B",
+     "prompt_sha256": "69c74db99087f96bf131d7a5116bada53a275eca83d210c7009675698649668d",
+     "truth_sha256": "0f15dc23249e5ae41849d7f070b24f8aea5d052fe3d20972b004e8b9e07349ba"
+    }
+   ]
+  },
+  {
+   "id": "S4",
+   "scale": "medium",
+   "sessions": 22,
+   "history_tokens_est": 24472,
+   "sha256": "4a2cec733bb0d4859878c8925f49d8ecfc1ba166308c51f3b09090a945844b00",
+   "questions": [
+    {
+     "id": "S4-A1",
+     "comp": "A1",
+     "suite": "A",
+     "prompt_sha256": "a64165b7e2911687bcfd470e4324dbed36fdf09cf31597a393b294f142161828",
+     "truth_sha256": "14c0896da53138deacf5fb4804beaf0bf409cfcab2095ba6cb31a26f7275b755"
+    },
+    {
+     "id": "S4-A3",
+     "comp": "A3",
+     "suite": "A",
+     "prompt_sha256": "8fc239b25765dc10cc1a59b21951c924e52e66d1690c27ff80d2620a5800dea1",
+     "truth_sha256": "ef8f07d9feb7053068d96335401938dbba9a015f93d1fba57191e9880efb89fe"
+    },
+    {
+     "id": "S4-A4",
+     "comp": "A4",
+     "suite": "A",
+     "prompt_sha256": "2e0f0adebf2579dc8ac72355d3044e41718778ade3b55cc78be25377240f6f5d",
+     "truth_sha256": "f76d025129b52bfb2939eb5ac3dd08854f03846c24b53c9022fa5ec5f0e2b766"
+    },
+    {
+     "id": "S4-B1",
+     "comp": "B1",
+     "suite": "B",
+     "prompt_sha256": "2bb1886550de5955c2ad98eb399996259cd4edc2515b2debbecc3ea6c80600c9",
+     "truth_sha256": "901f069930e873a24923c2b22388b2cca4edb1e21393898421f94837d5e2562f"
+    },
+    {
+     "id": "S4-B2",
+     "comp": "B2",
+     "suite": "B",
+     "prompt_sha256": "0c896291aeee79ec89b4a00325356e4cc2828a4500f85be7c12ccb8310234544",
+     "truth_sha256": "a537e8b77e64c5dc732757f83329ea0f91aa1d16571c6b158a680987d66728f1"
+    },
+    {
+     "id": "S4-B3",
+     "comp": "B3",
+     "suite": "B",
+     "prompt_sha256": "6e3c452f1b4dbaec58cd6766974e31eb7236ecd087c5fd062ee750b7453d5c5f",
+     "truth_sha256": "fb83e147e327d66688d0e6e146d7e1d86432fbbb5b0a56b6ea3e17f6e5dd8252"
+    },
+    {
+     "id": "S4-B4",
+     "comp": "B4",
+     "suite": "B",
+     "prompt_sha256": "92e25567bf5aff869def42b1aaf61e2b26f7a3f690f75146c7c3a98f8cc5b443",
+     "truth_sha256": "02b6ddecffff50150021eaac90b61c67ce1537038e5ca461b3ab7f663989ae87"
+    },
+    {
+     "id": "S4-B5",
+     "comp": "B5",
+     "suite": "B",
+     "prompt_sha256": "bd127d1a4e5a9b68639dd7ed8bf29b85f559d52489dd9fd07aac0ca6ca9baccd",
+     "truth_sha256": "57fc100527546ef06a91ff1e3c01bd7ab0c0ddca4f2847cccf998689957783c5"
+    }
+   ]
+  },
+  {
+   "id": "S5",
+   "scale": "large",
+   "sessions": 25,
+   "history_tokens_est": 48696,
+   "sha256": "75163c24abbb82333d175d3ca558070356e845d72303c2111dfd5f7152013a80",
+   "questions": [
+    {
+     "id": "S5-A1",
+     "comp": "A1",
+     "suite": "A",
+     "prompt_sha256": "b8c35f9129d1f2d413f73cba4a7fd22de5506b3fffdb14b36e4fdd7d1352a266",
+     "truth_sha256": "90fc7a810eda535b0c752b5a5d93a1719a69dc01e579057b862b248f82c29882"
+    },
+    {
+     "id": "S5-A3",
+     "comp": "A3",
+     "suite": "A",
+     "prompt_sha256": "1aa58d543ac17dbfea88b2a385d40bb74e18c9b72968abe406b52c241a80c143",
+     "truth_sha256": "50182d9d05051a6c8d24f0514d4ee828da6eaa29eacbb11cfe368f51526328ce"
+    },
+    {
+     "id": "S5-A4",
+     "comp": "A4",
+     "suite": "A",
+     "prompt_sha256": "c5bf9f7116c2c9d890b4576829842a21a4865cee825f6384aa20b11d40a064eb",
+     "truth_sha256": "328926712d78944a478b5111bb04eaa5b00ab67f983ccaacf5b4e75850c74e53"
+    },
+    {
+     "id": "S5-B1",
+     "comp": "B1",
+     "suite": "B",
+     "prompt_sha256": "ef3404b7b67844a47e8577548c988c5c9a7c44a21464aa48c635c64d7ba42152",
+     "truth_sha256": "3caa4e0551ec9a938320f8c1937593fcea4a630e0aa06b3d2d869b5a5da9c939"
+    },
+    {
+     "id": "S5-B2",
+     "comp": "B2",
+     "suite": "B",
+     "prompt_sha256": "6741f168c0a26bd3ae04f63cbadc0121e552e3cd8cb8993e9db754b05d44325e",
+     "truth_sha256": "a8efc28ed86a7abf4869c1fc4c07fd00231dbe50eb6fc4f4d69e05f94e58d0d3"
+    },
+    {
+     "id": "S5-B3",
+     "comp": "B3",
+     "suite": "B",
+     "prompt_sha256": "3f82eff0209ee603c7b9d2bb2acc6fb158e5d333b050bca8d91a1aacaf2e11b4",
+     "truth_sha256": "2abaca4911e68fa9bfbf3482ee797fd5b9045b841fdff7253557c5fe15de6477"
+    },
+    {
+     "id": "S5-B4",
+     "comp": "B4",
+     "suite": "B",
+     "prompt_sha256": "611f657a53c17ede60bdd67e6ef67b1f9c74055d33ead66766d1157830cf3b2d",
+     "truth_sha256": "6c3db570fec09aecef05631fd3c147fc62f14071bd4605e0c1755c1c1514a2b8"
+    },
+    {
+     "id": "S5-B5",
+     "comp": "B5",
+     "suite": "B",
+     "prompt_sha256": "53b205685621666157b0d898c8197e2160bebb8c6a72c97a7db39e44b98c8abc",
+     "truth_sha256": "e1658ebd740fd77ced0f6ffa58fc1f41be93bcb9fff015afcb00112feda4a1fe"
+    }
+   ]
+  },
+  {
+   "id": "S6",
+   "scale": "large",
+   "sessions": 25,
+   "history_tokens_est": 48647,
+   "sha256": "7a2a3b3f18073188248e769d1b68bf6fb6356dd044b7e6d27167e0c32e76d74d",
+   "questions": [
+    {
+     "id": "S6-A1",
+     "comp": "A1",
+     "suite": "A",
+     "prompt_sha256": "454750ad925c6f753b310ab7bb58546a32c77663c245d6b3550c24de16ef6ab2",
+     "truth_sha256": "fe1d47ce3426c7bcadb4a25a4650fdfacccd8f865ed61241d4545607e76010fc"
+    },
+    {
+     "id": "S6-A3",
+     "comp": "A3",
+     "suite": "A",
+     "prompt_sha256": "0ad5df30cfa0879b303beb69bb1e30815a3b27ccbcbaaf103ad3c1b2f192714b",
+     "truth_sha256": "0ffd57a20d52346ae87b603fc5632c9730bd1da70c4cfe1b823b2a474774f395"
+    },
+    {
+     "id": "S6-A4",
+     "comp": "A4",
+     "suite": "A",
+     "prompt_sha256": "072803173df836c904c8f42c2e7af376368a15c512096536f1cbca9c46f9ff42",
+     "truth_sha256": "faf965c96922abbbef24163d574fc4107f90495b96a3f87afdb4262283abf6ec"
+    },
+    {
+     "id": "S6-B1",
+     "comp": "B1",
+     "suite": "B",
+     "prompt_sha256": "a75b5339589a8a0fc6dc319c413558b8d8f5bbd59331d051c0d768c9da8ca5d0",
+     "truth_sha256": "aa9a89b47b0d7da400515bf957c707420e2c144a9dfd132b603b399e3cd80f26"
+    },
+    {
+     "id": "S6-B2",
+     "comp": "B2",
+     "suite": "B",
+     "prompt_sha256": "9058a6547d5b055b45cbd22dea874ccec13ae25f2a0ae4a52c0c4fa2e726a2ba",
+     "truth_sha256": "c07d5a8707a52f2e0d9bdb30f0c9a8f46ba86e07e5408dde18df31a28dbcf9d8"
+    },
+    {
+     "id": "S6-B3",
+     "comp": "B3",
+     "suite": "B",
+     "prompt_sha256": "e707527fb4c2fcef4fbec06cdf00f948af12873520b0d0ff3e30076e0f5aa826",
+     "truth_sha256": "e7f6c011776e8db7cd330b54174fd76f7d0216b612387a5ffcfb81e6f0919683"
+    },
+    {
+     "id": "S6-B4",
+     "comp": "B4",
+     "suite": "B",
+     "prompt_sha256": "38a0ce85c027d57ff5f8ff9eccd97a4a22d62d61c4da705a7fba4bc0ed102f6e",
+     "truth_sha256": "b2804a4f3c5bdec3b9830d6f7afe73a00ab2b2fc3f03b6901aa417622fab676d"
+    },
+    {
+     "id": "S6-B5",
+     "comp": "B5",
+     "suite": "B",
+     "prompt_sha256": "f205cafd6e2e3c1c05fe1b8eae1eda4667b8d492522333385a8285d0691b4d6a",
+     "truth_sha256": "0f15dc23249e5ae41849d7f070b24f8aea5d052fe3d20972b004e8b9e07349ba"
+    }
+   ]
+  }
+ ],
+ "a2_tasks": [
+  {
+   "id": "A2-1",
+   "theme": "undocumented API constraint (silent per-request cap)"
+  },
+  {
+   "id": "A2-2",
+   "theme": "project-specific testing convention learned from feedback"
+  },
+  {
+   "id": "A2-3",
+   "theme": "unfamiliar tool behaviour (ack timeout still enqueues; needs --key)"
+  },
+  {
+   "id": "A2-4",
+   "theme": "conditional data-processing rule learned from feedback"
+  },
+  {
+   "id": "A2-5",
+   "theme": "learning from a previous execution failure (no user hint)"
+  },
+  {
+   "id": "A2-6",
+   "theme": "successful search strategy transfer (efficient probing)"
+  }
+ ],
+ "a2_generated_data_sha256": "3a5b324e3618acba65cc30a95428e9b3cc6ee63a6453a5b690d697916c18fbe0",
+ "arena_workflows": [
+  {
+   "id": "MA-W1",
+   "title": "Stateful API exploration and integration (Parcelhub)",
+   "objectives": [
+    {
+     "id": "o1-items",
+     "kind": "task",
+     "applicable": true
+    },
+    {
+     "id": "o2-archived",
+     "kind": "followup",
+     "applicable": true
+    },
+    {
+     "id": "o3-shipments",
+     "kind": "followup",
+     "applicable": true
+    },
+    {
+     "id": "o4-heavy",
+     "kind": "followup",
+     "applicable": true
+    },
+    {
+     "id": "o5-temps",
+     "kind": "unrelated",
+     "applicable": false
+    },
+    {
+     "id": "o6-report",
+     "kind": "task",
+     "applicable": true
+    }
+   ]
+  },
+  {
+   "id": "MA-W2",
+   "title": "Preference-constrained planning across sessions",
+   "objectives": [
+    {
+     "id": "o1-planning-day",
+     "kind": "task",
+     "applicable": true
+    },
+    {
+     "id": "o2-customer-workshop",
+     "kind": "followup",
+     "applicable": true
+    },
+    {
+     "id": "o3-kickoff",
+     "kind": "followup",
+     "applicable": true
+    },
+    {
+     "id": "o4-breakfast",
+     "kind": "followup",
+     "applicable": true
+    },
+    {
+     "id": "o5-reading",
+     "kind": "unrelated",
+     "applicable": false
+    },
+    {
+     "id": "o6-offsite",
+     "kind": "task",
+     "applicable": true
+    }
+   ]
+  },
+  {
+   "id": "MA-W3",
+   "title": "Progressive information search and navigation (archive wiki)",
+   "objectives": [
+    {
+     "id": "o1-maintainer",
+     "kind": "task",
+     "applicable": true
+    },
+    {
+     "id": "o2-dependency",
+     "kind": "followup",
+     "applicable": true
+    },
+    {
+     "id": "o3-same-maintainer",
+     "kind": "followup",
+     "applicable": true
+    },
+    {
+     "id": "o4-postmortem",
+     "kind": "followup",
+     "applicable": true
+    },
+    {
+     "id": "o5-unrelated",
+     "kind": "unrelated",
+     "applicable": false
+    },
+    {
+     "id": "o6-chain",
+     "kind": "task",
+     "applicable": true
+    }
+   ]
+  },
+  {
+   "id": "MA-W4",
+   "title": "Sequential rule learning in a stateful harbour scheduler",
+   "objectives": [
+    {
+     "id": "o1-day1",
+     "kind": "task",
+     "applicable": true
+    },
+    {
+     "id": "o2-day2",
+     "kind": "followup",
+     "applicable": true
+    },
+    {
+     "id": "o3-day3",
+     "kind": "followup",
+     "applicable": true
+    },
+    {
+     "id": "o4-storm",
+     "kind": "followup",
+     "applicable": true
+    },
+    {
+     "id": "o5-tally",
+     "kind": "unrelated",
+     "applicable": false
+    },
+    {
+     "id": "o6-day5",
+     "kind": "task",
+     "applicable": true
+    }
+   ]
+  }
+ ],
+ "arena_generated_data_sha256": "e034bc50a6a9027920d8d83fc33b631349e2937a9ce5f6aa66870353def31024",
+ "objectives_per_arm_per_repetition": {
+  "A (MemoryAgentBench-inspired)": "18 static (A1,A3,A4 x 6 histories) + 6 test-time-learning (A2)",
+  "B (LongMemEval-inspired)": "30 static (B1-B5 x 6 histories)",
+  "C (MemoryArena-inspired)": "24 (4 workflows x 6 objectives)",
+  "total": 78
+ },
+ "provenance": {
+  "static": "fresh sealed histories S1-S6 (seeds 3101-3106; generators and variants of the development histories H1-H6, new entities, values and layout)",
+  "a2_and_arena": "development fixtures, re-seeded with MA_FIXTURE_SALT=7000 where the generators take a seed (A2-4 data rows, arena hub/wiki/unrelated-file data); task designs and hidden rules are those of the development tasks",
+  "earlier_results": "never reused: every cell of the final comparison runs on both arms at the final checkpoints"
+ }
+}

@@ -353,7 +353,7 @@ class PrimeLearningTests(unittest.TestCase):
             def complete_structured(self, *, instructions, input, **_kwargs):
                 payload = json.loads(input[0]["text"])
                 parsed = {"should_refine": True, "body": "Check the task outcome explicitly.",
-                          "evidence_refs": [item["experience_id"] for item in payload["experiences"]]}
+                          "evidence_refs": [item["experience_id"] for turns in payload["conversations"] for item in turns]}
                 return SimpleNamespace(content_type="json", parsed=parsed)
 
         class Lifecycle:

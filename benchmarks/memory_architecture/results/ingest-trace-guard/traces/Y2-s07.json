@@ -1,0 +1,17 @@
+[
+{
+"user": "Below is the latest dump of our platform notes. I need you to point out anything that looks inconsistent or duplicated.\n\n- reminder: badge renewals are due 2026-06-07\n- incident INC-3305 on 2026-01-12: nimbus-gateway was down for 171 minutes\n- reminder: the offsite booking are due 2026-01-16\n- reminder: the offsite booking are due 2026-05-18\n- vault-sync: owned by team Ember, tier 3, runs in us-west-2\n- reminder: the access review are due 2026-01-11\n- pulse-monitor attached a 774 GB volume (cach"
+},
+{
+"call": "execute_code",
+"args": "{\"code\":\"from hermes_tools import memd_memory\\nprint(memd_memory(action='recall', query='badge renewals offsite booking access review vault-sync', detail='deep'))\"}"
+},
+{
+"result": "execute_code",
+"head": "{\"status\": \"error\", \"error\": \"BLOCKED: execute_code runs arbitrary local Python (including subprocess calls that bypass shell-string approval checks). Single-query mode (-q) runs without a user present to approve it. Use normal tools instead, or set approvals.single_query_mode: approve only if this single-query run is intentionally trusted.\", \"tool_calls_made\": 0, \"duration_seconds\": 0, \"user_summary\": \"This code is not allowed in an unattended session — it did not run.\"}",
+"chars": 476
+},
+{
+"assistant": "- **Vault-sync may conflict with existing notes:** this dump says Ember-owned, tier 3, in `us-west-2`; existing notes place `vault-sync` in production in `ca-central-1` (with 4 replicas on port 7018). The ownership and tier are new details, but the regions don’t match unless these refer to different environments.\n- **Badge-renewal date conflicts:** this dump says **June 7, 2026**; an existing reminder says **March 27, 2026**.\n- **Offsite-booking reminders are repeated:** this dump lists **Januar"
+}
+]

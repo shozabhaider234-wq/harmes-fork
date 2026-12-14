@@ -27,6 +27,9 @@ class InventoryClient(FakeClient):
             raise ConnectionError("memd closed the connection or returned an oversized response")
         return self.records.get(scope["namespace"], [])
 
+    def inventory_records(self, scope, since=None):
+        yield from self.inventory(scope)
+
 
 def _record(memory_id, content, **extra):
     return {"id": memory_id, "content": content, "kind": "semantic", "tags": [], "importance": 0.7,
@@ -142,6 +145,46 @@ def test_facts_written_after_a_plain_snapshot_reach_the_next_turn_once(tmp_path,
     # So may /undo, which removes the turns that carried it.
     provider.on_session_switch("s", rewound=True)
     assert provider.prefetch("And now?", session_id="s") == first
+
+
+@pytest.mark.parametrize("context, delivers", [("primary", True), ("subagent", False)])
+def test_the_list_header_promises_later_writes_only_where_they_are_delivered(
+        tmp_path, monkeypatch, context, delivers):
+    from hermes_state import SessionDB
+    from memd.clients.python import hermes_bridge
+    from memd.clients.python.initial_context import _UPDATES_HEADER
+
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    namespace = hermes_bridge.MemdMemoryProvider._scope(tmp_path, {"namespace": "hermes"})["namespace"]
+    records = [_record("port", "Fact: port is 7318.", updated_at="2023-11-14T22:00:00Z")]
+
+    class Client(InventoryClient):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+    monkeypatch.setattr(hermes_bridge, "MemdClient", lambda **_kwargs: Client({namespace: records}))
+    provider = hermes_bridge.MemdMemoryProvider({"endpoint": "tcp:127.0.0.1:1", "namespace": "hermes"})
+    monkeypatch.setattr(provider, "_finish_setup", lambda *_: None)
+    provider.initialize("s", hermes_home=tmp_path, agent_context=context, parent_session_id="parent")
+
+    text, _ = provider.build_initial_context(token_budget=800)
+    assert (_UPDATES_HEADER.split(" (")[0] in text) is delivers
+
+    # What the header says must be true: a fact written after the snapshot reaches the next turn
+    # exactly where the header says it will.
+    db = SessionDB(db_path=tmp_path / "state.db")
+    db.create_session("s", "cli", model="test/model")
+    db.store_initial_context_snapshot("s", {
+        "lineage_id": "s", "context_text": text, "snapshot_version": 1, "snapshot_hash": "h",
+        "created_at": 1_700_000_000.0, "token_count": 1, "token_budget": 800, "selected_memory_ids": [],
+        "generation_method": "memd_inventory+plain", "configuration_version": "v1"})
+    records.append(_record("fix", "Correction: port is now 7460.", updated_at="2023-11-14T23:00:00Z"))
+    delivered = provider.prefetch("Which port?", session_id="s")
+    assert bool(delivered) is delivers
+    assert delivers is False or delivered.startswith(_UPDATES_HEADER.split(" (")[0])
 
 
 def test_a_store_filled_to_the_default_memory_limits_fits_the_default_snapshot_budget():
@@ -738,3 +781,124 @@ def test_full_prompt_assembly_places_compact_context_once_and_keeps_instructions
     assert "COMPACT INITIAL CONTEXT" in parts["stable"]
     assert prompt.count("COMPACT INITIAL CONTEXT") == 1
     assert "FULL MEMORY" not in prompt and "FULL USER" not in prompt
+
+
+@pytest.mark.parametrize("opted_in, facts, replaces, keep", [
+    (True, 2, True, "memory"), (True, 80, False, "memory"), (False, 2, False, "memory"),
+    (True, 2, True, "memd_memory"), (True, 80, False, "memd_memory")],
+    ids=["complete-list", "partial-list", "not-opted-in", "complete-list-keeps-memd", "partial-list-keeps-both"])
+def test_one_memory_tool_remains_only_for_a_complete_list_and_stays_that_way_on_resume(
+        tmp_path, monkeypatch, opted_in, facts, replaces, keep):
+    from agent.compact_initial_context import apply_saved_tool_surface
+    from agent.memory_manager import MemoryManager, inject_memory_provider_tools
+    from hermes_state import SessionDB
+    from memd.clients.python import hermes_bridge
+
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    namespace = hermes_bridge.MemdMemoryProvider._scope(tmp_path, {"namespace": "hermes"})["namespace"]
+    records = [_record(f"r{i}", f"Fact {i}: service {i} listens on port {7000 + i} in the staging area.",
+                       updated_at="2023-11-14T22:00:00Z") for i in range(facts)]
+
+    class Client(InventoryClient):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+    monkeypatch.setattr(hermes_bridge, "MemdClient", lambda **_kwargs: Client({namespace: records}))
+    provider = hermes_bridge.MemdMemoryProvider({"endpoint": "tcp:127.0.0.1:1", "namespace": "hermes"})
+    monkeypatch.setattr(provider, "_finish_setup", lambda *_: None)
+    provider.initialize("s", hermes_home=tmp_path, agent_context="primary")
+    manager = MemoryManager()
+    manager.add_provider(provider)
+    db = SessionDB(db_path=tmp_path / "state.db")
+    db.create_session("s", "cli", model="test/model")
+
+    def fresh_agent():
+        agent = _snapshot_agent(db, "s", None, tools=("memory",))
+        agent.__dict__.update(
+            _memory_manager=manager, _compact_initial_context_single_tool=opted_in, enabled_toolsets=None,
+            _compact_initial_context_kept_tool=keep,
+            disabled_toolsets=None, platform="cli",
+            tools=[{"type": "function", "function": {"name": "memory"}}])
+        inject_memory_provider_tools(agent)
+        return agent
+
+    first = fresh_agent()
+    [text] = _compact_initial_context_part(first)
+    expected = {keep} if replaces else {"memory", "memd_memory"}
+
+    def actions(agent):
+        schemas = {t["function"]["name"]: t["function"] for t in agent.tools}
+        return set(schemas.get("memd_memory", {}).get("parameters", {}).get("properties", {})
+                   .get("action", {}).get("enum", []))
+    assert first.valid_tool_names == {t["function"]["name"] for t in first.tools} == expected
+    assert ("Retrieve for" in text) is not replaces
+    # A sole memd_memory must be able to correct and delete; beside ``memory`` it keeps its usual actions.
+    assert ({"replace", "remove"} <= actions(first)) is (expected == {"memd_memory"})
+
+    resumed = fresh_agent()  # a new process offers both tools again; config may have changed since
+    resumed._compact_initial_context_single_tool = not opted_in
+    apply_saved_tool_surface(resumed)
+    inject_memory_provider_tools(resumed)
+    assert resumed.valid_tool_names == {t["function"]["name"] for t in resumed.tools} == expected
+    assert actions(resumed) == actions(first)
+    # Events are never listed, so a sole memd_memory session must be told to recall them.
+    from agent.system_prompt import _tool_guidance_block
+    from agent.prompt_builder import MEMD_ONLY_GUIDANCE
+    assert (MEMD_ONLY_GUIDANCE in (_tool_guidance_block(first) or "")) is (expected == {"memd_memory"})
+
+    # Without recall, a later fact too long for the ordinary update block must still arrive.
+    records.append(_record("late", "Correction: " + "the release window moved. " * 40,
+                           updated_at="2099-01-01T00:00:00Z"))
+    delivered = provider.prefetch("When is the release?", session_id="s")
+    assert ("the release window moved" in delivered) is (replaces and keep == "memory")
+
+
+@pytest.mark.parametrize("approval", [False, True], ids=["direct", "write-approval"])
+def test_memd_memory_replace_and_remove_edit_the_store_under_the_memory_write_gate(
+        tmp_path, monkeypatch, approval):
+    import json
+    from memd.clients.python import hermes_bridge, native_store
+
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    (tmp_path / "config.yaml").write_text(
+        f"memory:\n  provider: hermes-memd\n  write_approval: {str(approval).lower()}\n", encoding="utf-8")
+    namespace = hermes_bridge.MemdMemoryProvider._scope(tmp_path, {"namespace": "hermes"})["namespace"]
+    records = {namespace: [_record("port", "Fact: port is 7318."), _record("zone", "Fact: zone is east.")]}
+
+    class Client(InventoryClient):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+        def edit_native(self, scope, edit):
+            rows, (op,) = list(self.records[scope["namespace"]]), edit["ops"]
+            index = next(i for i, row in enumerate(rows) if op["old_text"] in row["content"])
+            previous = rows[index]["content"]
+            rows[index:index + 1] = [{**rows[index], **op["record"]}] if op["action"] == "replace" else []
+            self.records[scope["namespace"]] = rows
+            return {"status": "committed", "count": len(rows), "chars": sum(len(r["content"]) for r in rows),
+                    "previous": [previous], "ids": [None]}
+
+    for module in (hermes_bridge, native_store):
+        monkeypatch.setattr(module, "MemdClient", lambda **_kwargs: Client(records))
+    provider = hermes_bridge.MemdMemoryProvider({"endpoint": "tcp:127.0.0.1:1", "namespace": "hermes"})
+    monkeypatch.setattr(provider, "_finish_setup", lambda *_: None)
+    provider.initialize("s", hermes_home=tmp_path, agent_context="primary")
+
+    def call(**args):
+        return json.loads(provider.handle_tool_call("memd_memory", args))
+
+    replaced = call(action="replace", old_text="port is", record={"content": "Fact: port is 7460."})
+    removed = call(action="remove", old_text="zone is")
+    stored = [row["content"] for row in records[namespace]]
+    assert replaced["success"] and removed["success"]
+    if approval:
+        assert replaced["staged"] and removed["staged"]
+        assert stored == ["Fact: port is 7318.", "Fact: zone is east."]
+    else:
+        assert stored == ["Fact: port is 7460."]

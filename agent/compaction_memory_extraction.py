@@ -81,7 +81,7 @@ def extract_before_child_context(agent, messages: list[dict], parent_session_id:
         return {"status": receipt.get("status", "running"), **(receipt.get("result") or {}), "reused": True,
                 "compaction_id": compaction_id}
 
-    stored, skipped, duplicate, conflict, rejected = [], [], 0, 0, 0
+    stored, skipped, duplicate, conflict, rejected, staged = [], [], 0, 0, 0, 0
     started = time.monotonic()
     try:
         manager = getattr(agent, "_memory_manager", None)
@@ -127,10 +127,15 @@ def extract_before_child_context(agent, messages: list[dict], parent_session_id:
             }
             try:
                 memory_id = provider.ingest_memory(record, session_id=parent_session_id, target="user" if kind == "preference" else "memory")
+                if isinstance(memory_id, dict) and not memory_id.get("success"):
+                    raise RuntimeError(memory_id.get("error", "memory write refused"))
             except Exception as exc:
                 # One refused write (full or disabled store, conflict, outage) must not drop the rest.
                 logger.warning("Compaction extraction skipped a candidate compaction_id=%s error=%s", compaction_id, exc)
                 skipped.append({"category": category, "error": str(exc)[:300]})
+                continue
+            if isinstance(memory_id, dict) and memory_id.get("staged"):
+                staged += 1  # write approval: the user decides
                 continue
             stored.append(str(memory_id))
             known.add(normalized)
@@ -138,6 +143,7 @@ def extract_before_child_context(agent, messages: list[dict], parent_session_id:
                 conflict += 1
         status = "incomplete" if skipped else "complete"
         result = {"status": status, "compaction_id": compaction_id, "stored": len(stored), "memory_ids": stored,
+                  "staged": staged,
                   "skipped": skipped, "skipped_count": len(skipped),
                   "duplicates": duplicate, "conflicts_retained": conflict, "rejected": rejected,
                   "candidate_count": len(candidates), "input_characters": input_characters,

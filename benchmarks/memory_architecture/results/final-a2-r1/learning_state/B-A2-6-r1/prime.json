@@ -1,0 +1,211 @@
+{
+  "schema_version": 1,
+  "scopes": {},
+  "proposals": {},
+  "experiences": {
+    "75a1d47fd743486c8fca78a41d258470": {
+      "experience_id": "75a1d47fd743486c8fca78a41d258470",
+      "task_id": "20261213_185849_4f4ff8",
+      "scope": "global",
+      "session_id": "20261213_185849_4f4ff8",
+      "agent_id": "primary",
+      "task_instructions": "Builds 1 to 96 went through the validation farm and somewhere a regression slipped in. Use probe.py in this folder to find the first failing build number and write just that number to answer.txt.",
+      "trajectory_refs": [
+        "hermes://sessions/20261213_185849_4f4ff8/turns/20261213_185849_4f4ff8:20261213_185849_4f4ff8:e1071c50"
+      ],
+      "tool_refs": [
+        "f63d6b3e53d54db6b5c8ce94cbb638b1",
+        "bb55b9cb091d491b9daf741b239f7dea",
+        "call_z0ocLF2ay51zl5aKLqO4fWF6",
+        "246e14beb9434eb59fd582620b410222",
+        "e130e7fa6bad453bbab67ffbfbf9bed9",
+        "call_uzRZXUxUPwm62wsfzhllgUKy",
+        "a8f7cd0d0df843f88d3826adf9f26375",
+        "788e42d7347d43bf8c5d5a5e0b51f16b",
+        "call_7Hhu5BkKBKJPWH0bIBUmtVFk",
+        "3e796247ef624f1d8012afa489b11961",
+        "818812714fc54dc58b73541a1e17fd85",
+        "call_Tjm7pdw3fmCMTUlExHy0Pq87",
+        "ea1b8e08d8e242a9914207c666d73ffe",
+        "cf4faea2a7994aee83b87a6233af8ff6"
+      ],
+      "execution_status": "completed",
+      "turn_exit_reason": "text_response(finish_reason=stop)",
+      "final_response": "61",
+      "objective_outcome": null,
+      "evaluation_status": "pending_human_label",
+      "applied_artifacts": [],
+      "model_config": {
+        "model": "gpt-6-luna",
+        "provider": "openai-codex"
+      },
+      "api_call_count": 5,
+      "evidence": {
+        "tools": [
+          {
+            "tool_call_id": "call_z0ocLF2ay51zl5aKLqO4fWF6",
+            "tool": "read_file",
+            "args": "{\"path\":\"probe.py\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"content\": \"1|\\\"\\\"\\\"probe: run build N through the (slow, metered) validation farm.   usage: python probe.py ch ... \\n7|print(\\\"FAIL\\\" if n >= FIRST_BAD else \\\"PASS\\\")\", \"total_lines\": 7, \"file_size\": 390, \"truncated\": false, \"is_binary\": false, \"is_image\": false, \"not_found\": false}"
+          },
+          {
+            "tool_call_id": "call_uzRZXUxUPwm62wsfzhllgUKy",
+            "tool": "terminal",
+            "args": "{\"command\":\"python probe.py check 1\",\"timeout\":20}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "PASS"
+          },
+          {
+            "tool_call_id": "call_7Hhu5BkKBKJPWH0bIBUmtVFk",
+            "tool": "terminal",
+            "args": "{\"command\":\"python probe.py check 2 && python probe.py check 3 & ... rkdir\":\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-a2-r1\\\\B-A2-6-r1\\\\ws_experience\"}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "PASS\r\nPASS\r\nPASS\r\nPASS\r\nPASS\r\nPASS\r\nPASS\r\nPASS\r\nPASS\r\nPASS\r\nPASS\r\nPASS\r\nPASS\r\nPASS\r\nPASS\r\nPASS\r\nPASS\r\nPASS\r\nPASS ... \r\nFAIL\r\nFAIL\r\nFAIL\r\nFAIL\r\nFAIL\r\nFAIL\r\nFAIL\r\nFAIL\r\nFAIL\r\nFAIL\r\nFAIL\r\nFAIL\r\nFAIL\r\nFAIL\r\nFAIL\r\nFAIL\r\nFAIL\r\nFAIL\r\nFAIL\r\nFAIL\r\nFAIL\r\nFAIL\r\nFAIL\r\nFAIL\r\nFAIL\r\nFAIL\r\nFAIL\r\nFAIL"
+          },
+          {
+            "tool_call_id": "call_Tjm7pdw3fmCMTUlExHy0Pq87",
+            "tool": "write_file",
+            "args": "{\"path\":\"answer.txt\",\"content\":\"61\\n\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"bytes_written\": 3, \"dirs_created\": true, \"verified\": true, \"lint\": {\"status\": \"skipped\", \"message\": \"No linter ... -a2-r1\\\\B-A2-6-r1\\\\ws_experience\\\\answer.txt\", \"files_modified\": [\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-a2-r1\\\\B-A2-6-r1\\\\ws_experience\\\\answer.txt\"]}"
+          }
+        ]
+      }
+    },
+    "fb2d7fd6da957e5b28c43178d7dfe496": {
+      "experience_id": "fb2d7fd6da957e5b28c43178d7dfe496",
+      "task_id": "20261213_185849_4f4ff8",
+      "scope": "global",
+      "session_id": "20261213_185849_4f4ff8",
+      "agent_id": "primary",
+      "task_instructions": "That found it, but it burned far more probe calls than it should have (probes_used=96): the farm is slow and metered. Once a build fails every later build fails too, so you can bisect and need only around seven probes. Please use that kind of approach for this sort of search from now on.",
+      "trajectory_refs": [
+        "hermes://sessions/20261213_185849_4f4ff8/turns/20261213_185849_4f4ff8:20261213_185849_4f4ff8:df26eacb"
+      ],
+      "tool_refs": [
+        "1e43d3b1d37240d9a442609a8a2b7468",
+        "1f822645727341cfa6c06a21c0c17c89",
+        "call_JBOYCpPumHoGg2NyKQeJNGnu",
+        "be22b934fbde482485454553e6f10949",
+        "60db101247ec4a4e87b916267af5788e"
+      ],
+      "execution_status": "completed",
+      "turn_exit_reason": "text_response(finish_reason=stop)",
+      "final_response": "Understood. For monotonic searches like this, I’ll use bisection to minimize probe calls.",
+      "objective_outcome": null,
+      "evaluation_status": "pending_human_label",
+      "applied_artifacts": [],
+      "model_config": {
+        "model": "gpt-6-luna",
+        "provider": "openai-codex"
+      },
+      "api_call_count": 2,
+      "evidence": {
+        "tools": [
+          {
+            "tool_call_id": "call_JBOYCpPumHoGg2NyKQeJNGnu",
+            "tool": "memd_memory",
+            "args": "{\"action\":\"remember\",\"target\":\"user\",\"record\":{\"content\":\"For mo ...  to minimize expensive probe calls.\",\"kind\":\"semantic\",\"tags\":[\"search strategy\",\"efficiency\"]}}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"id\": \"mem_7af9ccec0d004b1996b1e05f9e84c9d3\"}"
+          }
+        ]
+      }
+    },
+    "11bf3d76502f2a794fc43dfea51f0f51": {
+      "experience_id": "11bf3d76502f2a794fc43dfea51f0f51",
+      "task_id": "20261213_190402_875c64",
+      "scope": "global",
+      "session_id": "20261213_190402_875c64",
+      "agent_id": "primary",
+      "task_instructions": "The daily error-rate gauge crossed the alerting threshold (5%) at some point in the last 200 days (days 1 to 200), and it stays high once crossed. Use sensor.py in this folder to find the first day it read above the threshold and write just that day number to answer.txt.",
+      "trajectory_refs": [
+        "hermes://sessions/20261213_190402_875c64/turns/20261213_190402_875c64:20261213_190402_875c64:7684e217"
+      ],
+      "tool_refs": [
+        "67549f77485447bf96271d5749217f04",
+        "0a444756234441c3b0a4b756ac48ccbf",
+        "call_AZOkYb0VsR1JV7QxHlt6PXdj",
+        "a787879223d14e38ac32883cb38dcf09",
+        "bcef7a3cd5a8448ab56b26ff9f9d1e1a",
+        "call_6f5TJSACY4XMORBnQYgnCqRX",
+        "75097c7e7a604ac58ed32b0795964bd8",
+        "23b6e8241e3e47c0aeeb8254283087c5",
+        "call_JGAKX4NmWkJabcAxTuIY40XP",
+        "364653dc584b41a5a81497e0f5e4f6e2",
+        "c3cfbc7b45b541de82869b6b101a924d",
+        "call_ZsvdCKmvLsSM5ya11wzxiei9",
+        "fcb66e8613f94fc6a68bcd0af1106504",
+        "61a12da431424b5292caccae673cb925",
+        "call_4Fgy2adwILzCNZSnkc5G3LET",
+        "55602b8cbff748e1ab9e9e7c380847f9",
+        "7ccee1384dd443199c7adc403a2289c1"
+      ],
+      "execution_status": "completed",
+      "turn_exit_reason": "text_response(finish_reason=stop)",
+      "final_response": "143",
+      "objective_outcome": null,
+      "evaluation_status": "pending_human_label",
+      "applied_artifacts": [],
+      "model_config": {
+        "model": "gpt-6-luna",
+        "provider": "openai-codex"
+      },
+      "api_call_count": 6,
+      "evidence": {
+        "tools": [
+          {
+            "tool_call_id": "call_AZOkYb0VsR1JV7QxHlt6PXdj",
+            "tool": "terminal",
+            "args": "{\"command\":\"pwd && ls\"}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "/c/Users/bench/AppData/Local/Temp/ma_runs/final-a2-r1/B-A2-6-r1/ws_eval\nsensor.py"
+          },
+          {
+            "tool_call_id": "call_6f5TJSACY4XMORBnQYgnCqRX",
+            "tool": "read_file",
+            "args": "{\"path\":\"sensor.py\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"content\": \"1|\\\"\\\"\\\"sensor: read the daily error-rate gauge (each read is billed).   usage: python sensor.py re ... 2f%%\\\" % (0.4 + (5.5 if d >= THRESH_DAY else 0.0)))\", \"total_lines\": 7, \"file_size\": 412, \"truncated\": false, \"is_binary\": false, \"is_image\": false, \"not_found\": false}"
+          },
+          {
+            "tool_call_id": "call_JGAKX4NmWkJabcAxTuIY40XP",
+            "tool": "terminal",
+            "args": "{\"command\":\"python -c 'import subprocess,re,pathlib; lo,hi=1,200 ... =\\\"utf-8\\\")\\nprint(\\\"first_day=\\\"+str(lo)); print(\\\"answer.txt=\\\"+p.read_text())'\",\"timeout\":60}",
+            "status": "error",
+            "exit_code": -1,
+            "result": ""
+          },
+          {
+            "tool_call_id": "call_ZsvdCKmvLsSM5ya11wzxiei9",
+            "tool": "terminal",
+            "args": "{\"command\":\"lo=1; hi=200; while [ \\\"$lo\\\" -lt \\\"$hi\\\" ]; do mid= ... 0%'*) hi=$mid ;; *) lo=$((mid+1)) ;; esac; done; printf 'first_day=%s\\\\n' \\\"$lo\\\"\",\"timeout\":60}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "first_day=143"
+          },
+          {
+            "tool_call_id": "call_4Fgy2adwILzCNZSnkc5G3LET",
+            "tool": "write_file",
+            "args": "{\"path\":\"answer.txt\",\"content\":\"143\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"bytes_written\": 3, \"dirs_created\": true, \"verified\": true, \"lint\": {\"status\": \"skipped\", \"message\": \"No linter ... _runs\\\\final-a2-r1\\\\B-A2-6-r1\\\\ws_eval\\\\answer.txt\", \"files_modified\": [\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-a2-r1\\\\B-A2-6-r1\\\\ws_eval\\\\answer.txt\"]}"
+          }
+        ]
+      }
+    }
+  },
+  "learning_runs": {},
+  "session_guidance": {},
+  "automatic_triggers": {},
+  "outcome_detection_runs": []
+}

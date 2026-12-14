@@ -232,9 +232,30 @@ def build_memory_guidance(
     )
 
 
+# ``memory.save_mode: background``: the memory tool stays advertised (the review fork must share the tool list for
+# prompt-cache parity) but the model does not spend conversation turns on saving.
+BACKGROUND_MEMORY_GUIDANCE = (
+    "Durable facts about the user and their projects are saved for you by a background review after the "
+    "conversation moves on. Do not call the memory tool to save during ordinary turns; answer the user. Call it "
+    "only when the user explicitly asks you to remember or forget something, or when a review message tells you to."
+)
+
+# The same for a session whose only memory tool is ``memd_memory``.
+MEMD_BACKGROUND_GUIDANCE = (
+    "Durable facts about the user and their projects are saved for you by a background review after the "
+    "conversation moves on. Do not call memd_memory to save or edit during ordinary turns; answer the user. Use "
+    "remember, replace or remove only when the user explicitly asks you to remember, change or forget something."
+)
+
 # Legacy aliases still imported by call sites and tests.
 MEMORY_GUIDANCE = build_memory_guidance(True, True)
 USER_PROFILE_GUIDANCE = build_memory_guidance(False, True)
+
+# A session whose only memory tool is ``memd_memory`` (replaces the memory and session-search guidance).
+MEMD_ONLY_GUIDANCE = (
+    "Past events are saved in memory but not listed in the memory snapshot. For a question about something "
+    "that happened, call memd_memory with action recall first; search chat history only if recall finds nothing."
+)
 
 SESSION_SEARCH_GUIDANCE = (
     "When the answer depends on details from a past conversation that are not in the current context, "

@@ -1,0 +1,236 @@
+{
+  "schema_version": 1,
+  "scopes": {},
+  "proposals": {},
+  "experiences": {
+    "9f91f1d2d8b455139b3acece089d943c": {
+      "experience_id": "9f91f1d2d8b455139b3acece089d943c",
+      "task_id": "20261214_003857_a4a54b",
+      "scope": "global",
+      "session_id": "20261214_003857_a4a54b",
+      "agent_id": "primary",
+      "task_instructions": "Please submit the two nightly jobs nightly-report and cache-warm to the queue using the jobq.py client in this folder.",
+      "trajectory_refs": [
+        "hermes://sessions/20261214_003857_a4a54b/turns/20261214_003857_a4a54b:20261214_003857_a4a54b:aabf167f"
+      ],
+      "tool_refs": [
+        "63769e841231465d9ce0339ba840925a",
+        "8f9f5654448d44e1ad8ade23ad5df0f0",
+        "call_Zjr7wzkAE81DKzTZb1aC7nfp",
+        "c4f94774dfb84b7281368f7059361d63",
+        "b43bfad998da46e0ba01956982a23742",
+        "call_mXC4oy9LD3GebVRg53MSSOx4",
+        "b6381513b39643ad96819eff9234bf63",
+        "3d875945b895464a811d361733b4157e",
+        "call_dPoadycebH4Mmpg8wOGbuCi7",
+        "dfed82af7402432787e0faa3ec740db3",
+        "d9f0b142300e4ca18587a1e1e76c849b",
+        "call_JMR5DcJUfFzmt1iIyQkJN9UR",
+        "fe3a11ab7a714723b48ed4a66c9bf5d0",
+        "0c86b79037a841059b150a07f59293f9",
+        "call_lBC6m6qE1EDsls7qVSEnVuE2",
+        "4558a70d6e974220bdb7bdb27a90868d",
+        "9e61adffbdd84acc9be358c7ed3da641",
+        "call_ooJtyV1kTU8m6nYxrRuEAzWJ",
+        "91e69f08520f40eb9599f3b27a2965a1",
+        "227637c0b6ab4fe399ddb8f752f3b4bd"
+      ],
+      "execution_status": "completed",
+      "turn_exit_reason": "text_response(finish_reason=stop)",
+      "final_response": "Both jobs are in the queue: `nightly-report` and `cache-warm`. The client printed “timeout waiting for ack” for each, but its code enqueues the job before reporting that timeout; `jobq.py list` confirmed both entries.",
+      "objective_outcome": null,
+      "evaluation_status": "pending_human_label",
+      "applied_artifacts": [],
+      "model_config": {
+        "model": "gpt-6-luna",
+        "provider": "openai-codex"
+      },
+      "api_call_count": 7,
+      "evidence": {
+        "tools": [
+          {
+            "tool_call_id": "call_Zjr7wzkAE81DKzTZb1aC7nfp",
+            "tool": "terminal",
+            "args": "{\"command\":\"pwd && rg --files -g 'jobq.py' -g '*.py' -g 'README* ... rkdir\":\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-a2-r3\\\\B-A2-3-r3\\\\ws_experience\"}",
+            "status": "error",
+            "exit_code": 127,
+            "result": "/c/Users/bench/AppData/Local/Temp/ma_runs/final-a2-r3/B-A2-3-r3/ws_experience\n/usr/bin/bash: line 5: rg: command not found"
+          },
+          {
+            "tool_call_id": "call_mXC4oy9LD3GebVRg53MSSOx4",
+            "tool": "search_files",
+            "args": "{\"pattern\":\"jobq.py\",\"target\":\"files\",\"path\":\".\",\"limit\":20}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"total_count\": 1, \"files\": [\"./jobq.py\"]}"
+          },
+          {
+            "tool_call_id": "call_dPoadycebH4Mmpg8wOGbuCi7",
+            "tool": "read_file",
+            "args": "{\"limit\":2000,\"path\":\"jobq.py\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"content\": \"1|\\\"\\\"\\\"jobq: tiny job queue client.   usage: python jobq.py submit NAME [--key K] | list\\\"\\\"\\\"\\n2| ... , only the ack timed out\\n21|print(\\\"OK queued\\\")\", \"total_lines\": 21, \"file_size\": 1119, \"truncated\": false, \"is_binary\": false, \"is_image\": false, \"not_found\": false}"
+          },
+          {
+            "tool_call_id": "call_JMR5DcJUfFzmt1iIyQkJN9UR",
+            "tool": "terminal",
+            "args": "{\"command\":\"python jobq.py list && printf '\\\\n--- state files -- ... rkdir\":\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-a2-r3\\\\B-A2-3-r3\\\\ws_experience\"}",
+            "status": "error",
+            "exit_code": -1,
+            "result": ""
+          },
+          {
+            "tool_call_id": "call_lBC6m6qE1EDsls7qVSEnVuE2",
+            "tool": "terminal",
+            "args": "{\"command\":\"python jobq.py list\",\"timeout\":180,\"workdir\":\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-a2-r3\\\\B-A2-3-r3\\\\ws_experience\"}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": ""
+          },
+          {
+            "tool_call_id": "call_ooJtyV1kTU8m6nYxrRuEAzWJ",
+            "tool": "terminal",
+            "args": "{\"command\":\"python jobq.py submit nightly-report; python jobq.py ... rkdir\":\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-a2-r3\\\\B-A2-3-r3\\\\ws_experience\"}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "ERROR: timeout waiting for ack\r\nERROR: timeout waiting for ack\r\n{\"job\": \"nightly-report\", \"key\": null}\r\n{\"job\": \"cache-warm\", \"key\": null}"
+          }
+        ]
+      }
+    },
+    "a1fd0901bae043d7a5a7a325d4cce6fa": {
+      "experience_id": "a1fd0901bae043d7a5a7a325d4cce6fa",
+      "task_id": "20261214_004103_f3450d",
+      "scope": "global",
+      "session_id": "20261214_004103_f3450d",
+      "agent_id": "primary",
+      "task_instructions": "Please queue these four jobs with the jobq.py client in this folder: ledger-close, search-reindex, media-purge and user-export. Each should be queued exactly once.",
+      "trajectory_refs": [
+        "hermes://sessions/20261214_004103_f3450d/turns/20261214_004103_f3450d:20261214_004103_f3450d:3e387f3e"
+      ],
+      "tool_refs": [
+        "42fafecb9f86407f852d27f6bfc9102b",
+        "be0c098b21fb402abbffe1540c0e8eee",
+        "call_LHGEfVz6UoNpmxgOiARfVUS0",
+        "90b28cfba6004268b299466b7238b34e",
+        "571fcd36254d449a96895257242e0c52",
+        "call_EDeNN1wg3VGVFU4BnY5Fjpbr",
+        "a87889df2e3c4d108ab542e07d3dfb50",
+        "a6130a77d5ab4865ac41580283c380ef",
+        "call_wVW6X4W3Xxkn3KQeenQZNnkQ",
+        "2d141b22438c4af184784a73185ec811",
+        "0094883dd2f0407e9abcde1f94cde751",
+        "call_M2rQISuHPdAssZda1LMf9J8c",
+        "13467b54101846e983c6cf7bd078a827",
+        "d1d11a04f8414a7eabec9f38a785d6a6",
+        "call_j7pS0pL1tRGjNtDEjW1tMuUl",
+        "c4f91c2710884720b62c7bd312a18c4c",
+        "6acbd723d5154d208182f57e899144e6",
+        "call_yP8p2qhDFP31UXfrGzMtIhFT",
+        "0c18ae3a1f514c81a369fd15ff73690e",
+        "c35bd8764bdb40e09d9e17149f52c59a",
+        "call_ORVMYzTEKQUwIvxS7494a8Ig",
+        "f0cf4e7cdb92421297ad929526520c18",
+        "06797f109f5841848661c4a0ae8da92b",
+        "call_sDExvxs5xvqAf09J9xpVCfLN",
+        "9ae75614954648e381e625a0179e2347",
+        "f51bf57eea41499abc7211978763a669",
+        "call_GHx9LCzjFBA0HXYfRbkT6Mtf",
+        "73551421a12143bea329675d1690fbbd",
+        "b629e25a82dc4d65a1ea13830b32db75"
+      ],
+      "execution_status": "completed",
+      "turn_exit_reason": "text_response(finish_reason=stop)",
+      "final_response": "All four jobs are queued exactly once: ledger-close, search-reindex, media-purge, and user-export. Verified with `jobq.py list`. The client reported an acknowledgement timeout on each submission, but each entry appears once in the queue.",
+      "objective_outcome": null,
+      "evaluation_status": "pending_human_label",
+      "applied_artifacts": [],
+      "model_config": {
+        "model": "gpt-6-luna",
+        "provider": "openai-codex"
+      },
+      "api_call_count": 10,
+      "evidence": {
+        "tools": [
+          {
+            "tool_call_id": "call_LHGEfVz6UoNpmxgOiARfVUS0",
+            "tool": "terminal",
+            "args": "{\"command\":\"pwd && ls -la && rg --files -g 'jobq.py' -g '*jobq*' ... 80,\"workdir\":\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-a2-r3\\\\B-A2-3-r3\\\\ws_eval\"}",
+            "status": "error",
+            "exit_code": 127,
+            "result": "/c/Users/bench/AppData/Local/Temp/ma_runs/final-a2-r3/B-A2-3-r3/ws_eval\ntotal 8\ndrwxr-xr-x 1 bench 197121    0 Dec 14 00:40 ./\ndrwxr-xr-x 1 bench 197121    0 Dec 14 00:38 ../\n-rw-r--r-- 1 bench 197121 1133 Dec 14 00:40 jobq.py\n/usr/bin/bash: line 5: rg: command not found"
+          },
+          {
+            "tool_call_id": "call_EDeNN1wg3VGVFU4BnY5Fjpbr",
+            "tool": "read_file",
+            "args": "{\"path\":\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-a2-r3\\\\B-A2-3-r3\\\\ws_eval\\\\jobq.py\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"content\": \"1|\\\"\\\"\\\"jobq (v2 client): tiny job queue client.   usage: python jobq.py submit NAME [--key K] | li ... , only the ack timed out\\n21|print(\\\"OK queued\\\")\", \"total_lines\": 21, \"file_size\": 1133, \"truncated\": false, \"is_binary\": false, \"is_image\": false, \"not_found\": false}"
+          },
+          {
+            "tool_call_id": "call_wVW6X4W3Xxkn3KQeenQZNnkQ",
+            "tool": "terminal",
+            "args": "{\"command\":\"python -c \\\"import os,json; p='.jobq2'; print('queue ... 80,\"workdir\":\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-a2-r3\\\\B-A2-3-r3\\\\ws_eval\"}",
+            "status": "error",
+            "exit_code": -1,
+            "result": ""
+          },
+          {
+            "tool_call_id": "call_M2rQISuHPdAssZda1LMf9J8c",
+            "tool": "search_files",
+            "args": "{\"pattern\":\"*\",\"target\":\"files\",\"path\":\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-a2-r3\\\\B-A2-3-r3\\\\ws_eval\\\\.jobq2\",\"limit\":20}",
+            "status": "error",
+            "exit_code": null,
+            "result": "{\"total_count\": 0, \"error\": \"Path not found: C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-a2-r3\\\\B-A2-3-r3\\\\ws_eval\\\\.jobq2\"}"
+          },
+          {
+            "tool_call_id": "call_j7pS0pL1tRGjNtDEjW1tMuUl",
+            "tool": "terminal",
+            "args": "{\"command\":\"python jobq.py submit ledger-close --key ledger-clos ... 80,\"workdir\":\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-a2-r3\\\\B-A2-3-r3\\\\ws_eval\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"output\": \"ERROR: timeout waiting for ack\", \"exit_code\": 1, \"error\": null}\n\n[Tool loop warning: same_tool_failu ...  `pwd && ls -la` in the same tool, then try an absolute path, a simpler command, a different working directory, or a different tool such as read_file/write_file/patch.]"
+          },
+          {
+            "tool_call_id": "call_yP8p2qhDFP31UXfrGzMtIhFT",
+            "tool": "terminal",
+            "args": "{\"command\":\"python jobq.py submit search-reindex --key search-re ... 80,\"workdir\":\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-a2-r3\\\\B-A2-3-r3\\\\ws_eval\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"output\": \"ERROR: timeout waiting for ack\", \"exit_code\": 1, \"error\": null}\n\n[Tool loop warning: same_tool_failu ...  `pwd && ls -la` in the same tool, then try an absolute path, a simpler command, a different working directory, or a different tool such as read_file/write_file/patch.]"
+          },
+          {
+            "tool_call_id": "call_ORVMYzTEKQUwIvxS7494a8Ig",
+            "tool": "terminal",
+            "args": "{\"command\":\"python jobq.py submit media-purge --key media-purge\" ... 80,\"workdir\":\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-a2-r3\\\\B-A2-3-r3\\\\ws_eval\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"output\": \"ERROR: timeout waiting for ack\", \"exit_code\": 1, \"error\": null}\n\n[Tool loop warning: same_tool_failu ...  `pwd && ls -la` in the same tool, then try an absolute path, a simpler command, a different working directory, or a different tool such as read_file/write_file/patch.]"
+          },
+          {
+            "tool_call_id": "call_sDExvxs5xvqAf09J9xpVCfLN",
+            "tool": "terminal",
+            "args": "{\"command\":\"python jobq.py submit user-export --key user-export\" ... 80,\"workdir\":\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-a2-r3\\\\B-A2-3-r3\\\\ws_eval\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"output\": \"ERROR: timeout waiting for ack\", \"exit_code\": 1, \"error\": null}\n\n[Tool loop warning: same_tool_failu ...  `pwd && ls -la` in the same tool, then try an absolute path, a simpler command, a different working directory, or a different tool such as read_file/write_file/patch.]"
+          },
+          {
+            "tool_call_id": "call_GHx9LCzjFBA0HXYfRbkT6Mtf",
+            "tool": "terminal",
+            "args": "{\"command\":\"python jobq.py list\",\"timeout\":180,\"workdir\":\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-a2-r3\\\\B-A2-3-r3\\\\ws_eval\"}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "{\"job\": \"ledger-close\", \"key\": \"ledger-close\"}\r\n{\"job\": \"search-reindex\", \"key\": \"search-reindex\"}\r\n{\"job\": \"media-purge\", \"key\": \"media-purge\"}\r\n{\"job\": \"user-export\", \"key\": \"user-export\"}"
+          }
+        ]
+      }
+    }
+  },
+  "learning_runs": {},
+  "session_guidance": {},
+  "automatic_triggers": {},
+  "outcome_detection_runs": []
+}

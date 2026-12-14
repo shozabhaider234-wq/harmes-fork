@@ -65,11 +65,12 @@ def _parent_has_exposed_memd(parent_agent) -> bool:
     tools = getattr(parent_agent, "tools", None)
     if manager is None or not isinstance(tools, (list, tuple)):
         return False
-    if not any(
+    # A complete memory list hides the parent's tool without withdrawing the capability.
+    if not (getattr(parent_agent, "_memd_tool_hidden", False) is True or any(
         isinstance(tool, dict)
         and tool.get("function", {}).get("name") == "memd_memory"
         for tool in tools
-    ) or not manager.has_tool("memd_memory"):
+    )) or not manager.has_tool("memd_memory"):
         return False
     providers = getattr(manager, "providers", ())
     return isinstance(providers, (list, tuple)) and len(providers) == 1 and getattr(providers[0], "name", None) == "hermes-memd"

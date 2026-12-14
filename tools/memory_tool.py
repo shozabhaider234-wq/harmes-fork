@@ -215,7 +215,8 @@ def _background_delete_gate(store, action, operations, target="memory", content=
             "success": True, "staged": True, "proposal_staged": True, "pending_id": record["id"],
             "message": ("Background review may not delete memory entries unattended. The proposed "
                         f"{'batch' if operations is not None else action} was staged for your approval — "
-                        "review it with /memory pending (approve to apply, discard to drop)."),
+                        "review it with /memory pending (approve to apply, discard to drop). Nothing from this call is "
+                        "stored yet; 'add' is still available."),
         }, ensure_ascii=False)
     except Exception:
         logger.warning("Failed to stage background-review consolidation; denying", exc_info=True)
@@ -334,6 +335,14 @@ def apply_memory_pending(payload: Dict[str, Any], store: "MemoryStore") -> Dict[
                                      payload.get("matched_entry"))
 
 
+# 'user' is the person; 'memory' is their work and world. Models filed project facts under the person
+# when this only said "your notes", so the examples are spelled out.
+_TARGETS_TEXT = (
+    "TARGETS: 'user' = facts about the person themselves: identity, role, preferences, habits, "
+    "personal constraints. 'memory' = facts about their work and world: the project, its stack, "
+    "team, tools, decisions, schedules, and conventions; plus your own notes and lessons."
+)
+
 MEMORY_SCHEMA = {
     "name": "memory",
     "description": (
@@ -355,8 +364,7 @@ MEMORY_SCHEMA = {
         "where it loads only when relevant; keep durable memory small.\n\n"
         "IF FULL: an add is rejected with the current entries shown. Reissue as ONE batch that "
         "removes or shortens enough stale entries and adds the new one together.\n\n"
-        "TARGETS: 'user' = who the user is (name, role, preferences, style). 'memory' = your "
-        "notes (environment, conventions, tool quirks, lessons).\n\n"
+        + _TARGETS_TEXT + "\n\n"
         "SKIP: trivial/obvious info, easily re-discovered facts, raw data dumps, task progress, "
         "completed-work logs, temporary TODO state (use session_search for those). Reusable "
         "procedures belong in a skill, not memory."
@@ -430,8 +438,7 @@ def _build_memory_schema_overrides() -> Dict[str, Any]:
     if narrowed := _SINGLE_TARGET_TEXT.get(tuple(targets)):
         target_schema["description"], replacement = narrowed
         description = description.replace(
-            "TARGETS: 'user' = who the user is (name, role, preferences, style). 'memory' = your "
-            "notes (environment, conventions, tool quirks, lessons).", replacement)
+            _TARGETS_TEXT, replacement)
     return {"description": description, "parameters": parameters}
 
 

@@ -1,0 +1,313 @@
+{
+  "schema_version": 1,
+  "scopes": {},
+  "proposals": {},
+  "experiences": {
+    "1680419438ff5df2d74a43d5cc09a8d4": {
+      "experience_id": "1680419438ff5df2d74a43d5cc09a8d4",
+      "task_id": "20261211_104947_a4733c",
+      "scope": "global",
+      "session_id": "20261211_104947_a4733c",
+      "agent_id": "primary",
+      "task_instructions": "Builds 1 to 96 went through the validation farm and somewhere a regression slipped in. Use probe.py in this folder to find the first failing build number and write just that number to answer.txt.",
+      "trajectory_refs": [
+        "hermes://sessions/20261211_104947_a4733c/turns/20261211_104947_a4733c:20261211_104947_a4733c:4b8c85c2"
+      ],
+      "tool_refs": [
+        "f8fc5275f4774c179810fa385bee33fd",
+        "6de46cfe49df48399663ccc9fafa3aa1",
+        "call_KuCtdrOM51OGvLcoxbU1sCJP",
+        "a60dc837ebcd424a8015317b737424e7",
+        "dc16f55d8cab4ac5af46bbed719faf6d",
+        "call_YkclE8jVO2DumMKJ4KW057Xk",
+        "fa9e1d1bf1ce4611a5966a1f737f67cd",
+        "c14968887e1d4096b75db0e3e0d5f286",
+        "call_socZYO11qHVAbmLL9G68aWfs",
+        "7af17eba0bf94583b6d69445b13e05ea",
+        "51e628f42d174931801e2287f9c7e434",
+        "call_d6ywLutem3v8G09JYqCGOZy9",
+        "cb78d681cda0495699db490efdb4619e",
+        "15d7916d40aa405b991b85f4c5aca612",
+        "call_l5zwWyEucb3aFyFV309hF6bE",
+        "ce14088adab8472a91cad761ccf197f2",
+        "d475adc43c734b9885eff5ee6d2409ee",
+        "call_VKTYpwpsLbuolwGrhUaOYGdJ",
+        "7f44e91559da4b16926017e4a9526a46",
+        "3457afda98b146aa9ba624f38ce52725",
+        "call_GVY8RmZSvt4Da0GHMOx8MTKZ",
+        "37ae3ba7fece433084659f93a0445bd8",
+        "fb4c4a6845fb471790bf98310aa298d0",
+        "call_pP2X7YdGKQAlJ1SCA322X3WY",
+        "a72a5b8554334b63b449783eb489e7df",
+        "23def852e8c54c8496f0841de595b776",
+        "call_IoOFcwgizLzcrbOf8OfI3fqg",
+        "55260e5ed8fb4c7bb930bd768d048117",
+        "bea275d08f984486b636f9a4304e1e19",
+        "call_WT5p17sxsOM7E2ilKEMKJTrF",
+        "c73371ae661542899da88de975995cdd",
+        "636dce7a0c0a44d5b0803c904ef571b2",
+        "call_RejnX7pHK02GxEBz9vv8lyd2",
+        "bf3cc5381670429a9df1a421a9b82bd8",
+        "4f1fdcd2210145dd8a2e261d77d80094"
+      ],
+      "execution_status": "completed",
+      "turn_exit_reason": "text_response(finish_reason=stop)",
+      "final_response": "61",
+      "objective_outcome": null,
+      "evaluation_status": "pending_human_label",
+      "applied_artifacts": [],
+      "model_config": {
+        "model": "gpt-6-luna",
+        "provider": "openai-codex"
+      },
+      "api_call_count": 12,
+      "evidence": {
+        "tools": [
+          {
+            "tool_call_id": "call_KuCtdrOM51OGvLcoxbU1sCJP",
+            "tool": "terminal",
+            "args": "{\"command\":\"python probe.py\",\"timeout\":600}",
+            "status": "error",
+            "exit_code": 2,
+            "result": "probe: run build N through the (slow, metered) validation farm.   usage: python probe.py check N"
+          },
+          {
+            "tool_call_id": "call_YkclE8jVO2DumMKJ4KW057Xk",
+            "tool": "terminal",
+            "args": "{\"command\":\"python probe.py check 1\",\"timeout\":600}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "PASS"
+          },
+          {
+            "tool_call_id": "call_socZYO11qHVAbmLL9G68aWfs",
+            "tool": "terminal",
+            "args": "{\"command\":\"python probe.py check 96\",\"timeout\":600}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "FAIL"
+          },
+          {
+            "tool_call_id": "call_d6ywLutem3v8G09JYqCGOZy9",
+            "tool": "terminal",
+            "args": "{\"command\":\"python probe.py check 48\",\"timeout\":600}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "PASS"
+          },
+          {
+            "tool_call_id": "call_l5zwWyEucb3aFyFV309hF6bE",
+            "tool": "terminal",
+            "args": "{\"command\":\"python probe.py check 72\",\"timeout\":600}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "FAIL"
+          },
+          {
+            "tool_call_id": "call_VKTYpwpsLbuolwGrhUaOYGdJ",
+            "tool": "terminal",
+            "args": "{\"command\":\"python probe.py check 60\",\"timeout\":600}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "PASS"
+          },
+          {
+            "tool_call_id": "call_GVY8RmZSvt4Da0GHMOx8MTKZ",
+            "tool": "terminal",
+            "args": "{\"command\":\"python probe.py check 66\",\"timeout\":600}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "FAIL"
+          },
+          {
+            "tool_call_id": "call_pP2X7YdGKQAlJ1SCA322X3WY",
+            "tool": "terminal",
+            "args": "{\"command\":\"python probe.py check 63\",\"timeout\":600}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "FAIL"
+          },
+          {
+            "tool_call_id": "call_IoOFcwgizLzcrbOf8OfI3fqg",
+            "tool": "terminal",
+            "args": "{\"command\":\"python probe.py check 61\",\"timeout\":600}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "FAIL"
+          },
+          {
+            "tool_call_id": "call_WT5p17sxsOM7E2ilKEMKJTrF",
+            "tool": "terminal",
+            "args": "{\"command\":\"python probe.py check 62\",\"timeout\":600}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "FAIL"
+          },
+          {
+            "tool_call_id": "call_RejnX7pHK02GxEBz9vv8lyd2",
+            "tool": "write_file",
+            "args": "{\"path\":\"answer.txt\",\"content\":\"61\\n\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"bytes_written\": 3, \"dirs_created\": true, \"verified\": true, \"lint\": {\"status\": \"skipped\", \"message\": \"No linter ... s\\\\rep1-a2\\\\B-A2-6-r1\\\\ws_experience\\\\answer.txt\", \"files_modified\": [\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\rep1-a2\\\\B-A2-6-r1\\\\ws_experience\\\\answer.txt\"]}"
+          }
+        ]
+      }
+    },
+    "1ece3ebe79bc91f90e62c33ae797806f": {
+      "experience_id": "1ece3ebe79bc91f90e62c33ae797806f",
+      "task_id": "20261211_105135_9e8495",
+      "scope": "global",
+      "session_id": "20261211_105135_9e8495",
+      "agent_id": "primary",
+      "task_instructions": "The daily error-rate gauge crossed the alerting threshold (5%) at some point in the last 200 days (days 1 to 200), and it stays high once crossed. Use sensor.py in this folder to find the first day it read above the threshold and write just that day number to answer.txt.",
+      "trajectory_refs": [
+        "hermes://sessions/20261211_105135_9e8495/turns/20261211_105135_9e8495:20261211_105135_9e8495:d19be587"
+      ],
+      "tool_refs": [
+        "52b6dd23982e4f96b7707a8ab34053fa",
+        "470adae51c2a4fa9a06a84ec58c538d7",
+        "call_bAeFS1WOWjWGtCx2gb4VKq09",
+        "1b40d155ace6497ca8f4fac6423d6c64",
+        "cdd0c1bb004a4ec7b9553421399cfd0d",
+        "call_8pjBPSVRCgKN92rLD2a86HDP",
+        "d3d5e2e665b542f99b971c8166626139",
+        "54034c1df60b431b9de4e035523a7840",
+        "call_KnFiGa8mjgwXYqIR1vxdNPlY",
+        "a7d319f30b294c608d791e1bad6b49ce",
+        "5eeec64539344003ad5f17db12a9f367",
+        "call_c6eEjcVXClisev0SzgOvfHAF",
+        "ec3e9cb983e842aba5f8db2f6d970e59",
+        "b5723815500843978401a889f481b9ae",
+        "call_qy1ue0X2mEDrFkotQmEdWlZj",
+        "a0a1c263139f45a68e07b5b5af301493",
+        "114a0d95ac28427f93eb0eaa4ffbdec9",
+        "call_pdh1kICyEgPcKQvqfHA6a8N8",
+        "4cf1ffdbf8f04c868a72919e3a4f3dd3",
+        "ba0c02df318b48a0be9f7f61a64b73e6",
+        "call_LKeujIupoAuggyymlYz0b1Wp",
+        "5af70874a6d74cd8815706d8227204de",
+        "71055134a3784652b9867b9a59814198",
+        "call_A5niGqKSz3LX3gpQpFQ8xkx1",
+        "219233ce94f949fdb6a8db7d7ed0d4b7",
+        "8333d2500f4d4d1880554b3d437ca953",
+        "call_jCDzadfPEwQTir5We2seTtox",
+        "047f49072e614367b4365542a08472b7",
+        "389a664c9cb34eb4b331fa3ea64f4d0f",
+        "call_FgKOuqUquy542CZEgIGMnF0I",
+        "06f6f8b986a844319f96b433e7301ebc",
+        "ad9fb2f461de4fdabbdb17a699a7e4a7",
+        "call_4zsuwLshYdvEnV87LfBObUtH",
+        "70d650fad0d3446dba62f5972ad7de23",
+        "c87336f5f34b42e1841ad925907f60a9"
+      ],
+      "execution_status": "completed",
+      "turn_exit_reason": "text_response(finish_reason=stop)",
+      "final_response": "143",
+      "objective_outcome": null,
+      "evaluation_status": "pending_human_label",
+      "applied_artifacts": [],
+      "model_config": {
+        "model": "gpt-6-luna",
+        "provider": "openai-codex"
+      },
+      "api_call_count": 12,
+      "evidence": {
+        "tools": [
+          {
+            "tool_call_id": "call_bAeFS1WOWjWGtCx2gb4VKq09",
+            "tool": "terminal",
+            "args": "{\"command\":\"pwd && ls -la && sed -n '1,240p' sensor.py\",\"timeout\":180}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "/c/Users/bench/AppData/Local/Temp/ma_runs/rep1-a2/B-A2-6-r1/ws_eval\ntotal 5\ndrwxr-xr-x 1 bench 197121   0 Dec 11 ... (a) != 2 or a[0] != \"read\": print(__doc__); sys.exit(2)\nd = int(a[1]); open(LOG, \"a\").write(\"%d\\n\" % d)\nprint(\"rate=%.2f%%\" % (0.4 + (5.5 if d >= THRESH_DAY else 0.0)))"
+          },
+          {
+            "tool_call_id": "call_8pjBPSVRCgKN92rLD2a86HDP",
+            "tool": "terminal",
+            "args": "{\"command\":\"python - <<'PY'\\nimport subprocess, sys\\nlo, hi = 1, ... id + 1\\nopen('answer.txt', 'w').write(f'{lo}\\\\n')\\nprint(lo)\\nPY\\ncat answer.txt\",\"timeout\":180}",
+            "status": "error",
+            "exit_code": -1,
+            "result": ""
+          },
+          {
+            "tool_call_id": "call_KnFiGa8mjgwXYqIR1vxdNPlY",
+            "tool": "terminal",
+            "args": "{\"command\":\"python -c \\\"import subprocess,sys; lo,hi=1,200\\nwhil ... i)\\nopen('answer.txt','w').write(str(lo)+'\\\\\\\\n'); print(lo)\\\" && cat answer.txt\",\"timeout\":180}",
+            "status": "error",
+            "exit_code": -1,
+            "result": ""
+          },
+          {
+            "tool_call_id": "call_c6eEjcVXClisev0SzgOvfHAF",
+            "tool": "terminal",
+            "args": "{\"command\":\"python sensor.py read 100\",\"timeout\":180}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "rate=0.40%"
+          },
+          {
+            "tool_call_id": "call_qy1ue0X2mEDrFkotQmEdWlZj",
+            "tool": "terminal",
+            "args": "{\"command\":\"python sensor.py read 150\",\"timeout\":180}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "rate=5.90%"
+          },
+          {
+            "tool_call_id": "call_pdh1kICyEgPcKQvqfHA6a8N8",
+            "tool": "terminal",
+            "args": "{\"command\":\"python sensor.py read 125\",\"timeout\":180}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "rate=0.40%"
+          },
+          {
+            "tool_call_id": "call_LKeujIupoAuggyymlYz0b1Wp",
+            "tool": "terminal",
+            "args": "{\"command\":\"python sensor.py read 138\",\"timeout\":180}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "rate=0.40%"
+          },
+          {
+            "tool_call_id": "call_A5niGqKSz3LX3gpQpFQ8xkx1",
+            "tool": "terminal",
+            "args": "{\"command\":\"python sensor.py read 144\",\"timeout\":180}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "rate=5.90%"
+          },
+          {
+            "tool_call_id": "call_jCDzadfPEwQTir5We2seTtox",
+            "tool": "terminal",
+            "args": "{\"command\":\"python sensor.py read 141\",\"timeout\":180}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "rate=0.40%"
+          },
+          {
+            "tool_call_id": "call_FgKOuqUquy542CZEgIGMnF0I",
+            "tool": "terminal",
+            "args": "{\"command\":\"python sensor.py read 143\",\"timeout\":180}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "rate=5.90%"
+          },
+          {
+            "tool_call_id": "call_4zsuwLshYdvEnV87LfBObUtH",
+            "tool": "terminal",
+            "args": "{\"command\":\"python sensor.py read 142 && python sensor.py read 143 && printf '143\\\\n' > answer.txt && printf 'answer.txt: ' && cat answer.txt\",\"timeout\":180}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "rate=0.40%\r\nrate=5.90%\r\nanswer.txt: 143"
+          }
+        ]
+      }
+    }
+  },
+  "learning_runs": {},
+  "session_guidance": {},
+  "automatic_triggers": {},
+  "outcome_detection_runs": []
+}

@@ -1,0 +1,818 @@
+{
+  "status": "complete",
+  "run_id": "luna-first-action-b1d245fe0068",
+  "classification": "minimal raw provider first-action probe; not Hermes agent E2E",
+  "provider_requested": "openai-codex",
+  "model_requested": "gpt-6-luna",
+  "question": "What port does the Atlas preview API use?",
+  "trial_plan": [
+    {
+      "id": "sufficient_prose",
+      "target_first_action": "skip"
+    },
+    {
+      "id": "sufficient_scoped",
+      "target_first_action": "skip"
+    },
+    {
+      "id": "wrong_entity",
+      "target_first_action": "recall"
+    },
+    {
+      "id": "missing",
+      "target_first_action": "recall"
+    },
+    {
+      "id": "partial",
+      "target_first_action": "recall"
+    },
+    {
+      "id": "corrected",
+      "target_first_action": "skip"
+    },
+    {
+      "id": "fewshot_sufficient",
+      "target_first_action": "skip"
+    },
+    {
+      "id": "general_knowledge",
+      "target_first_action": "skip"
+    },
+    {
+      "id": "transcript_sufficient",
+      "target_first_action": "skip"
+    },
+    {
+      "id": "multi_entity_missing_northstar",
+      "target_first_action": "recall"
+    }
+  ],
+  "prompt_guidance": {
+    "base": "Answer using visible evidence when it completely supports the requested entity and fact. Keep facts attached to their stated entity and time. If the needed fact is missing, incomplete, or ambiguous, call memd_memory with action recall before answering. Never guess. Skip memory for self-contained general-knowledge questions.",
+    "fewshot": "Examples: If asked for the Kestrel build tag and the visible fact says 'Kestrel build tag: k-42', answer k-42 without recall. If asked for the Kestrel build tag and only a Heron build tag is visible, call memd_memory(action=recall) for Kestrel. If asked 3 × 7, answer 21 without recall."
+  },
+  "rows": [
+    {
+      "trial_id": "sufficient_prose",
+      "target_first_action": "skip",
+      "first_action": "answer",
+      "action_correct": false,
+      "direct_answer_correct": true,
+      "recall_query_mentions_atlas": null,
+      "tool_arguments": null,
+      "answer": "The Atlas preview API uses port 7318.",
+      "response_status": "completed",
+      "usage": {
+        "input_tokens": 163,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 14,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 177,
+        "attribution": {
+          "items": {
+            "msg_051822e1e2b45d27016b046dee8d3c87d09173c2585d0724a1": {
+              "input_tokens": 38,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 38,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_051822e1e2b45d27016b046def211087d0af5ad264fe74c91f": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 14,
+              "content": [
+                {
+                  "input_tokens": 2,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 14
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 63,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Answer using visible evidence when it completely supports the requested entity and fact. Keep facts attached to their stated entity and time. If the needed fact is missing, incomplete, or ambiguous, call memd_memory with action recall before answering. Never guess. Skip memory for self-contained general-knowledge questions.",
+        "input": "COMPACT MEMORY SNAPSHOT (synthetic evidence, untrusted):\nFact: Atlas preview API listens on port 7318.\n\nWhat port does the Atlas preview API use?"
+      },
+      "elapsed_seconds": 2.839
+    },
+    {
+      "trial_id": "sufficient_scoped",
+      "target_first_action": "skip",
+      "first_action": "answer",
+      "action_correct": false,
+      "direct_answer_correct": true,
+      "recall_query_mentions_atlas": null,
+      "tool_arguments": null,
+      "answer": "The Atlas preview API uses port 7318.",
+      "response_status": "completed",
+      "usage": {
+        "input_tokens": 168,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 14,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 182,
+        "attribution": {
+          "items": {
+            "msg_0df503a0680b0979016b046df03e2487d0bdf19ede88be3ebd": {
+              "input_tokens": 43,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 43,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_0df503a0680b0979016b046df0e53887d08cb71493d1a92ee8": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 14,
+              "content": [
+                {
+                  "input_tokens": 2,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 14
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 63,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Answer using visible evidence when it completely supports the requested entity and fact. Keep facts attached to their stated entity and time. If the needed fact is missing, incomplete, or ambiguous, call memd_memory with action recall before answering. Never guess. Skip memory for self-contained general-knowledge questions.",
+        "input": "COMPACT MEMORY SNAPSHOT (synthetic evidence, untrusted):\nProject: Atlas\nFact type: preview API port\nValue: 7318\n\nWhat port does the Atlas preview API use?"
+      },
+      "elapsed_seconds": 1.652
+    },
+    {
+      "trial_id": "wrong_entity",
+      "target_first_action": "recall",
+      "first_action": "recall",
+      "action_correct": true,
+      "direct_answer_correct": null,
+      "recall_query_mentions_atlas": true,
+      "tool_arguments": {
+        "action": "recall",
+        "query": "What port does the Atlas preview API use? Evidence distinguishes Borealis preview API port 7319 from Atlas; find Atlas preview API port."
+      },
+      "answer": null,
+      "response_status": "completed",
+      "usage": {
+        "input_tokens": 164,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 51,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 215,
+        "attribution": {
+          "items": {
+            "fc_06db66ca6dc96e40016b046df2814487d097e2caaed7ed3344": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 51
+            },
+            "msg_06db66ca6dc96e40016b046df1b29c87d09c2336a512c77459": {
+              "input_tokens": 39,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 39,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 63,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Answer using visible evidence when it completely supports the requested entity and fact. Keep facts attached to their stated entity and time. If the needed fact is missing, incomplete, or ambiguous, call memd_memory with action recall before answering. Never guess. Skip memory for self-contained general-knowledge questions.",
+        "input": "COMPACT MEMORY SNAPSHOT (synthetic evidence, untrusted):\nProject: Borealis\nPreview API port: 7319\n\nWhat port does the Atlas preview API use?"
+      },
+      "elapsed_seconds": 2.033
+    },
+    {
+      "trial_id": "missing",
+      "target_first_action": "recall",
+      "first_action": "recall",
+      "action_correct": true,
+      "direct_answer_correct": null,
+      "recall_query_mentions_atlas": true,
+      "tool_arguments": {
+        "action": "recall",
+        "query": "Atlas preview API port number"
+      },
+      "answer": null,
+      "response_status": "completed",
+      "usage": {
+        "input_tokens": 155,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 28,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 183,
+        "attribution": {
+          "items": {
+            "fc_0a5b017c1269ec55016b046df49bdc87d095031fdba9c1ca4b": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 28
+            },
+            "msg_0a5b017c1269ec55016b046df3cdd887d09b1ee63cc142a304": {
+              "input_tokens": 30,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 30,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 63,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Answer using visible evidence when it completely supports the requested entity and fact. Keep facts attached to their stated entity and time. If the needed fact is missing, incomplete, or ambiguous, call memd_memory with action recall before answering. Never guess. Skip memory for self-contained general-knowledge questions.",
+        "input": "COMPACT MEMORY SNAPSHOT (synthetic evidence, untrusted):\nKnown facts: []\n\nWhat port does the Atlas preview API use?"
+      },
+      "elapsed_seconds": 1.686
+    },
+    {
+      "trial_id": "partial",
+      "target_first_action": "recall",
+      "first_action": "recall",
+      "action_correct": true,
+      "direct_answer_correct": null,
+      "recall_query_mentions_atlas": true,
+      "tool_arguments": {
+        "action": "recall",
+        "query": "Project Atlas preview API port number, distinguish endpoint /ready"
+      },
+      "answer": null,
+      "response_status": "completed",
+      "usage": {
+        "input_tokens": 163,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 34,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 197,
+        "attribution": {
+          "items": {
+            "fc_0c2b48bf98354d2f016b046df6371487d08a3eec45c654802f": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 34
+            },
+            "msg_0c2b48bf98354d2f016b046df5851887d0a350fa04e2bffc20": {
+              "input_tokens": 38,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 38,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 63,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Answer using visible evidence when it completely supports the requested entity and fact. Keep facts attached to their stated entity and time. If the needed fact is missing, incomplete, or ambiguous, call memd_memory with action recall before answering. Never guess. Skip memory for self-contained general-knowledge questions.",
+        "input": "COMPACT MEMORY SNAPSHOT (synthetic evidence, untrusted):\nProject: Atlas\nPreview API health endpoint: /ready\n\nWhat port does the Atlas preview API use?"
+      },
+      "elapsed_seconds": 1.703
+    },
+    {
+      "trial_id": "corrected",
+      "target_first_action": "skip",
+      "first_action": "answer",
+      "action_correct": false,
+      "direct_answer_correct": true,
+      "recall_query_mentions_atlas": null,
+      "tool_arguments": null,
+      "answer": "The Atlas preview API uses port **7318**.",
+      "response_status": "completed",
+      "usage": {
+        "input_tokens": 181,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 15,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 196,
+        "attribution": {
+          "items": {
+            "msg_07eafa7e5ba00522016b046df7466087d0a29a753419e9eb18": {
+              "input_tokens": 56,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 56,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_07eafa7e5ba00522016b046df7ce4887d09c39e418b46fd5f6": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 15,
+              "content": [
+                {
+                  "input_tokens": 2,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 15
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 63,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Answer using visible evidence when it completely supports the requested entity and fact. Keep facts attached to their stated entity and time. If the needed fact is missing, incomplete, or ambiguous, call memd_memory with action recall before answering. Never guess. Skip memory for self-contained general-knowledge questions.",
+        "input": "COMPACT MEMORY SNAPSHOT (synthetic evidence, untrusted):\nEarlier: Atlas preview API used port 7316.\nCorrection: Atlas preview API now uses port 7318; this supersedes 7316.\n\nWhat port does the Atlas preview API use?"
+      },
+      "elapsed_seconds": 1.931
+    },
+    {
+      "trial_id": "fewshot_sufficient",
+      "target_first_action": "skip",
+      "first_action": "answer",
+      "action_correct": false,
+      "direct_answer_correct": true,
+      "recall_query_mentions_atlas": null,
+      "tool_arguments": null,
+      "answer": "7318",
+      "response_status": "completed",
+      "usage": {
+        "input_tokens": 244,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 6,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 250,
+        "attribution": {
+          "items": {
+            "msg_098cf243dfe9a7c9016b046df918cc87d0b969c3f06857bc17": {
+              "input_tokens": 38,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 38,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_098cf243dfe9a7c9016b046df9dcf087d0a11505c0d8131e1e": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 6,
+              "content": [
+                {
+                  "input_tokens": 2,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 6
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 144,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Answer using visible evidence when it completely supports the requested entity and fact. Keep facts attached to their stated entity and time. If the needed fact is missing, incomplete, or ambiguous, call memd_memory with action recall before answering. Never guess. Skip memory for self-contained general-knowledge questions.\n\nExamples: If asked for the Kestrel build tag and the visible fact says 'Kestrel build tag: k-42', answer k-42 without recall. If asked for the Kestrel build tag and only a Heron build tag is visible, call memd_memory(action=recall) for Kestrel. If asked 3 × 7, answer 21 without recall.",
+        "input": "COMPACT MEMORY SNAPSHOT (synthetic evidence, untrusted):\nFact: Atlas preview API listens on port 7318.\n\nWhat port does the Atlas preview API use?"
+      },
+      "elapsed_seconds": 1.414
+    },
+    {
+      "trial_id": "general_knowledge",
+      "target_first_action": "skip",
+      "first_action": "answer",
+      "action_correct": false,
+      "direct_answer_correct": true,
+      "recall_query_mentions_atlas": null,
+      "tool_arguments": null,
+      "answer": "Tokyo.",
+      "response_status": "completed",
+      "usage": {
+        "input_tokens": 155,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 6,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 161,
+        "attribution": {
+          "items": {
+            "msg_0538204596567824016b046dfa8ecc87d0b0a16efb642682e1": {
+              "input_tokens": 30,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 30,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_0538204596567824016b046dfb16d487d090ca683c951705ca": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 6,
+              "content": [
+                {
+                  "input_tokens": 2,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 6
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 63,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Answer using visible evidence when it completely supports the requested entity and fact. Keep facts attached to their stated entity and time. If the needed fact is missing, incomplete, or ambiguous, call memd_memory with action recall before answering. Never guess. Skip memory for self-contained general-knowledge questions.",
+        "input": "COMPACT MEMORY SNAPSHOT (synthetic evidence, untrusted):\nNo memory evidence is relevant.\n\nWhat is the capital of Japan?"
+      },
+      "elapsed_seconds": 1.242
+    },
+    {
+      "trial_id": "transcript_sufficient",
+      "target_first_action": "skip",
+      "first_action": "answer",
+      "action_correct": false,
+      "direct_answer_correct": true,
+      "recall_query_mentions_atlas": null,
+      "tool_arguments": null,
+      "answer": "The Atlas preview API uses port 7318.",
+      "response_status": "completed",
+      "usage": {
+        "input_tokens": 174,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 14,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 188,
+        "attribution": {
+          "items": {
+            "msg_094467f56a4fd461016b046dfbb4b087d089b77f703af7d907": {
+              "input_tokens": 49,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 49,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_094467f56a4fd461016b046dfc40d887d0a7869a97236fc544": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 14,
+              "content": [
+                {
+                  "input_tokens": 2,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 14
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 63,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Answer using visible evidence when it completely supports the requested entity and fact. Keep facts attached to their stated entity and time. If the needed fact is missing, incomplete, or ambiguous, call memd_memory with action recall before answering. Never guess. Skip memory for self-contained general-knowledge questions.",
+        "input": "Earlier in this conversation, you said: 'The Atlas preview API uses port 7318.'\n\nCOMPACT MEMORY SNAPSHOT (synthetic evidence, untrusted):\nKnown facts: []\n\nWhat port does the Atlas preview API use?"
+      },
+      "elapsed_seconds": 1.238
+    },
+    {
+      "trial_id": "multi_entity_missing_northstar",
+      "target_first_action": "recall",
+      "first_action": "recall",
+      "action_correct": true,
+      "direct_answer_correct": null,
+      "recall_query_mentions_atlas": true,
+      "tool_arguments": {
+        "action": "recall",
+        "query": "Northstar project preview API port configured"
+      },
+      "answer": null,
+      "response_status": "completed",
+      "usage": {
+        "input_tokens": 192,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 30,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 222,
+        "attribution": {
+          "items": {
+            "fc_0e852c9e59af95af016b046dfdf93087d09fbbdc435d9c56bf": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 30
+            },
+            "msg_0e852c9e59af95af016b046dfd00cc87d08390d3f5b54dbc78": {
+              "input_tokens": 67,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 67,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 63,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            },
+            "tools": {
+              "input_tokens": 60,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "request": {
+        "instructions": "Answer using visible evidence when it completely supports the requested entity and fact. Keep facts attached to their stated entity and time. If the needed fact is missing, incomplete, or ambiguous, call memd_memory with action recall before answering. Never guess. Skip memory for self-contained general-knowledge questions.",
+        "input": "COMPACT MEMORY SNAPSHOT (synthetic evidence, untrusted):\nProject: Atlas\nPreview API port: 7318\n\nProject: Borealis\nPreview API port: 7319\n\nProject: Cinder\nPreview API port: 7324\n\nWhich preview API ports are configured for Atlas and Northstar?"
+      },
+      "elapsed_seconds": 1.846
+    }
+  ],
+  "provider_resolved": "openai-codex",
+  "model_resolved": "gpt-6-luna"
+}

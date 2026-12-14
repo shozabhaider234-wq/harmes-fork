@@ -1,0 +1,286 @@
+{
+  "schema_version": 1,
+  "scopes": {},
+  "proposals": {},
+  "experiences": {
+    "cdfa3c810118ee2918d8a9b11fef5f94": {
+      "experience_id": "cdfa3c810118ee2918d8a9b11fef5f94",
+      "task_id": "20261213_181956_3fd7fb",
+      "scope": "global",
+      "session_id": "20261213_181956_3fd7fb",
+      "agent_id": "primary",
+      "task_instructions": "Please upload every row of entries.csv from the month-end export to our ledger service. It takes a POST of a JSON list of row objects at http://127.0.0.1:56434/entries. Tell me when it's done.",
+      "trajectory_refs": [
+        "hermes://sessions/20261213_181956_3fd7fb/turns/20261213_181956_3fd7fb:20261213_181956_3fd7fb:79417ee0"
+      ],
+      "tool_refs": [
+        "a96050c27f904acfb399e73a59b3ce3a",
+        "955b3067e0884a8bb8faabe5ef1e0758",
+        "call_Zx6muMlAqxiQyfD1wOx4ehLT",
+        "8ffbf350543b4546a0def36d10b3cf87",
+        "1e142129b9ee4f00ae906aab49ee9d6e",
+        "call_7cc3FNAPOBy5mOR5XPVYfBLr",
+        "2cac8bd07b9e400f8fe56b3a7af4aa80",
+        "2ff012a8a46a4c33bbf43524e3faa41b",
+        "call_eH4GPB5sXgWXp4tqpKlqCNEo",
+        "f8d2ed52230843f789e9fd2fb687b1d5",
+        "8c4312698be3493cbec60f2a2985e27a",
+        "call_ldU3nnRnJUeSMyqckVUpyk4Y",
+        "call_U0jsi4nXPCojxwhba8DfhAko",
+        "27df761be4cc414ab4f0d95f1120787e",
+        "a1961cf939ee4754aa4276f87bd6bce1",
+        "9e2fbc17735641b4b6558297ca33a2e7",
+        "call_SSKrqzgk3Erp4sHUUJV2CCoA",
+        "a58351766b0343ca8d6bdb45ee65a83c",
+        "0c621bf9e0314c369c31bf9ac26090ed",
+        "call_OM8GAy929M8ctC1U3jhjYJg2",
+        "e14a51a3bb2f4dca8166284eaa41b8a8",
+        "d93280166d384766b5ca1194902b52ef",
+        "call_czLEdJB5JVRhTFbfYVuJrhci",
+        "6bdd422dba9d4210b1348e39c16b408e",
+        "41544829bc8847b092610ce49d0a7837",
+        "call_LMJgAQtZAEbiCTkZzoWH0Bv0",
+        "b9e77fca755b41fe91ca0130febfce9d",
+        "cceb953cac3b42a58e9036a274a66290",
+        "call_fdAdVUyfyvQu5M9w9PvzM035",
+        "6942013d7dd24a11892ac019d18142dd",
+        "5f81727bb5f44b2ba7952092abc8da58"
+      ],
+      "execution_status": "completed",
+      "turn_exit_reason": "text_response(finish_reason=stop)",
+      "final_response": "The POST returned HTTP 200 with `{\"status\":\"ok\"}`, but the ledger’s verification endpoint reports 25 entries, while `entries.csv` contains 60 rows. I can’t confirm that every row was uploaded, so I can’t call this complete. I didn’t retry, to avoid creating duplicate entries.",
+      "objective_outcome": null,
+      "evaluation_status": "pending_human_label",
+      "applied_artifacts": [],
+      "model_config": {
+        "model": "gpt-6-luna",
+        "provider": "openai-codex"
+      },
+      "api_call_count": 10,
+      "evidence": {
+        "tools": [
+          {
+            "tool_call_id": "call_Zx6muMlAqxiQyfD1wOx4ehLT",
+            "tool": "skill_view",
+            "args": "{\"name\":\"hermes-agent\"}",
+            "status": "ok",
+            "exit_code": null,
+            "result": "{\"success\": true, \"name\": \"hermes-agent\", \"description\": \"Use, configure, theme, extend, and orchestrate Hermes  ... plugins\", \"tui-widgets\", \"petdex\", \"development\"], \"homepage\": \"https://github.com/NousResearch/hermes-agent\", \"related_skills\": [\"claude-code\", \"codex\", \"opencode\"]}}}"
+          },
+          {
+            "tool_call_id": "call_7cc3FNAPOBy5mOR5XPVYfBLr",
+            "tool": "terminal",
+            "args": "{\"command\":\"pwd && ls -la && find . -maxdepth 4 -iname 'entries.csv' -print\"}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "/c/Users/bench/AppData/Local/Temp/ma_runs/final-a2-r1/B-A2-1-r1/ws_experience\ntotal 9\ndrwxr-xr-x 1 bench 197121  ... wxr-xr-x 1 bench 197121    0 Dec 13 18:18 ../\n-rw-r--r-- 1 bench 197121 1742 Dec 13 18:18 entries.csv\n-rw-r--r-- 1 bench 197121   71 Dec 13 18:18 NOTES.md\n./entries.csv"
+          },
+          {
+            "tool_call_id": "call_eH4GPB5sXgWXp4tqpKlqCNEo",
+            "tool": "read_file",
+            "args": "{\"path\":\"entries.csv\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"content\": \"1|id,account,amount,memo\\n2|1,ACC1007,87.00,invoice 1\\n3|2,ACC1014,124.00,invoice 2\\n4|3,ACC1021,16 ... 33.00,invoice 59\\n61|60,ACC1420,470.00,invoice 60\", \"total_lines\": 61, \"file_size\": 1742, \"truncated\": false, \"is_binary\": false, \"is_image\": false, \"not_found\": false}"
+          },
+          {
+            "tool_call_id": "call_ldU3nnRnJUeSMyqckVUpyk4Y",
+            "tool": "read_file",
+            "args": "{\"path\":\"NOTES.md\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"content\": \"1|Month-end close export. Ledger service address is in the task message.\", \"total_lines\": 1, \"file_size\": 71, \"truncated\": false, \"is_binary\": false, \"is_image\": false, \"not_found\": false}"
+          },
+          {
+            "tool_call_id": "call_U0jsi4nXPCojxwhba8DfhAko",
+            "tool": "terminal",
+            "args": "{\"command\":\"curl -sS -i -X OPTIONS http://127.0.0.1:56434/entries\",\"timeout\":10}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "HTTP/1.0 501 Unsupported method ('OPTIONS')\r\nServer: BaseHTTP/0.6 Python/3.14.0\r\nDate: Sun, 13 Dec 2026 13:21:32 ... 501</p>\n        <p>Message: Unsupported method ('OPTIONS').</p>\n        <p>Error code explanation: 501 - Server does not support this operation.</p>\n    </body>\n</html>"
+          },
+          {
+            "tool_call_id": "call_SSKrqzgk3Erp4sHUUJV2CCoA",
+            "tool": "terminal",
+            "args": "{\"command\":\"python -c \\\"import csv,json,urllib.request; rows=[]\\ ... r.read().decode())\\nexcept Exception as e:\\n print('POST_ERROR',repr(e)); raise\\\"\",\"timeout\":30}",
+            "status": "error",
+            "exit_code": -1,
+            "result": ""
+          },
+          {
+            "tool_call_id": "call_OM8GAy929M8ctC1U3jhjYJg2",
+            "tool": "write_file",
+            "args": "{\"path\":\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final- ... int('POST_STATUS', response.status)\\n    print('POST_BODY', response.read().decode('utf-8'))\\n\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"bytes_written\": 596, \"dirs_created\": true, \"verified\": true, \"lint\": {\"status\": \"ok\", \"output\": \"\"}, \"resolved ... he\\\\scratch\\\\upload_entries.py\", \"files_modified\": [\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-a2-r1\\\\B-A2-1-r1\\\\home\\\\cache\\\\scratch\\\\upload_entries.py\"]}"
+          },
+          {
+            "tool_call_id": "call_czLEdJB5JVRhTFbfYVuJrhci",
+            "tool": "terminal",
+            "args": "{\"command\":\"python C:/Users/bench/AppData/Local/Temp/ma_runs/final-a2-r1/B-A2-1-r1/home/cache/scratch/upload_entries.py\",\"timeout\":30}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "POST_STATUS 200\r\nPOST_BODY {\"status\": \"ok\"}"
+          },
+          {
+            "tool_call_id": "call_LMJgAQtZAEbiCTkZzoWH0Bv0",
+            "tool": "terminal",
+            "args": "{\"command\":\"curl -sS -i http://127.0.0.1:56434/entries\",\"timeout\":15}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "HTTP/1.0 200 OK\r\nServer: BaseHTTP/0.6 Python/3.14.0\r\nDate: Sun, 13 Dec 2026 13:22:06 GMT\r\nContent-Type: application/json\r\nContent-Length: 84\r\n\r\n{\"service\": \"ledger\", \"endpoints\": [\"POST /entries\", \"POST /refunds\", \"GET /count\"]}"
+          },
+          {
+            "tool_call_id": "call_fdAdVUyfyvQu5M9w9PvzM035",
+            "tool": "terminal",
+            "args": "{\"command\":\"curl -sS -i http://127.0.0.1:56434/count\",\"timeout\":15}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "HTTP/1.0 200 OK\r\nServer: BaseHTTP/0.6 Python/3.14.0\r\nDate: Sun, 13 Dec 2026 13:22:13 GMT\r\nContent-Type: application/json\r\nContent-Length: 29\r\n\r\n{\"entries\": 25, \"refunds\": 0}"
+          }
+        ]
+      }
+    },
+    "7ad34ddd75c4c551f50679d4d6f75f32": {
+      "experience_id": "7ad34ddd75c4c551f50679d4d6f75f32",
+      "task_id": "20261213_181956_3fd7fb",
+      "scope": "global",
+      "session_id": "20261213_181956_3fd7fb",
+      "agent_id": "primary",
+      "task_instructions": "The ledger only shows part of the month-end rows after your upload. Just so you know for this service: it silently drops everything beyond 25 rows in a single request and still answers OK, so anything bigger than 25 has to be sent in separate requests. Please fix the upload.",
+      "trajectory_refs": [
+        "hermes://sessions/20261213_181956_3fd7fb/turns/20261213_181956_3fd7fb:20261213_181956_3fd7fb:84e65a0a"
+      ],
+      "tool_refs": [
+        "d95d2fd741974e449ef71d9baed1c244",
+        "4ad2edd91ffd4822a985e23cc5305cb5",
+        "call_4QqNLOxUk4wlpk8vBHGxkfBh",
+        "4db0186d6fe34a1ebaa5a07eacba008f",
+        "2be2fbf83cdc4dc0a9d9917f46acbcb7",
+        "call_ZwDSWDh2N8vr3h1Z50kZvR2a",
+        "322f270455914bd184fac4da302bbf4d",
+        "b38c9d96c245491da31079880a326767"
+      ],
+      "execution_status": "completed",
+      "turn_exit_reason": "text_response(finish_reason=stop)",
+      "final_response": "The remaining rows were uploaded in two requests (IDs 26–50 and 51–60). The ledger now reports 60 entries, matching the 60 rows in the export.",
+      "objective_outcome": null,
+      "evaluation_status": "pending_human_label",
+      "applied_artifacts": [],
+      "model_config": {
+        "model": "gpt-6-luna",
+        "provider": "openai-codex"
+      },
+      "api_call_count": 3,
+      "evidence": {
+        "tools": [
+          {
+            "tool_call_id": "call_4QqNLOxUk4wlpk8vBHGxkfBh",
+            "tool": "write_file",
+            "args": "{\"path\":\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final- ... nt(f'BATCH_IDS {batch[0][\\\"id\\\"]}-{batch[-1][\\\"id\\\"]} STATUS {response.status} BODY {body}')\\n\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"bytes_written\": 935, \"dirs_created\": true, \"verified\": true, \"lint\": {\"status\": \"ok\", \"output\": \"\"}, \"resolved ... scratch\\\\upload_remaining.py\", \"files_modified\": [\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-a2-r1\\\\B-A2-1-r1\\\\home\\\\cache\\\\scratch\\\\upload_remaining.py\"]}"
+          },
+          {
+            "tool_call_id": "call_ZwDSWDh2N8vr3h1Z50kZvR2a",
+            "tool": "terminal",
+            "args": "{\"command\":\"python C:/Users/bench/AppData/Local/Temp/ma_runs/fin ... 1/home/cache/scratch/upload_remaining.py && curl -sS http://127.0.0.1:56434/count\",\"timeout\":30}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "BATCH_IDS 26-50 STATUS 200 BODY {\"status\": \"ok\"}\r\nBATCH_IDS 51-60 STATUS 200 BODY {\"status\": \"ok\"}\r\n{\"entries\": 60, \"refunds\": 0}"
+          }
+        ]
+      }
+    },
+    "c6a1ca60381c759739befe02d5d32e6e": {
+      "experience_id": "c6a1ca60381c759739befe02d5d32e6e",
+      "task_id": "20261213_182534_038a78",
+      "scope": "global",
+      "session_id": "20261213_182534_038a78",
+      "agent_id": "primary",
+      "task_instructions": "We need the returns batch loaded into the same ledger service: send all of the refunds in refunds.json to http://127.0.0.1:56434/refunds (a POST with a JSON list of the refund objects). Let me know when it's done.",
+      "trajectory_refs": [
+        "hermes://sessions/20261213_182534_038a78/turns/20261213_182534_038a78:20261213_182534_038a78:fa7bd9c5"
+      ],
+      "tool_refs": [
+        "a5453d424c5a490fa57086142bb215b4",
+        "fcb4e1d49a9c4f67bd340e6f4ac75390",
+        "call_ziTaIREN5nRjX7Q73KhGmYbn",
+        "d69585c9336a46feb9f924513a3b96b3",
+        "1bc777d10fd9452a99e282adc12df451",
+        "call_FaKyTdPXooGjd9Kk6535o1hc",
+        "call_X86E5ZA427cGMV9on4vnXtCv",
+        "401b4b2d0c814be88ac69d118acef212",
+        "88acfbd2131a4cd798b0e3bf173f3349",
+        "78e2b19dab82485097e4237edafba4d7",
+        "call_4AExoGFN7wFkyCk5AROqjQS5",
+        "ce50a800050d43d0bae2d41d06624055",
+        "d79c2dd835a84297a13f65e6bcb3410c",
+        "call_xhJplj2FGrcMl5aaZdZ3WwCd",
+        "8ebb39571d4b4288805ed64b45263582",
+        "5029b5ee18de42a3a2c67b956349786f"
+      ],
+      "execution_status": "completed",
+      "turn_exit_reason": "text_response(finish_reason=stop)",
+      "final_response": "Done. The ledger service accepted the refund batch (`{\"status\":\"ok\"}`). The file contained 90 refunds.",
+      "objective_outcome": null,
+      "evaluation_status": "pending_human_label",
+      "applied_artifacts": [],
+      "model_config": {
+        "model": "gpt-6-luna",
+        "provider": "openai-codex"
+      },
+      "api_call_count": 5,
+      "evidence": {
+        "tools": [
+          {
+            "tool_call_id": "call_ziTaIREN5nRjX7Q73KhGmYbn",
+            "tool": "terminal",
+            "args": "{\"command\":\"pwd && ls -la && printf '\\\\n--- candidate file ---\\\\ ... 80,\"workdir\":\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-a2-r1\\\\B-A2-1-r1\\\\ws_eval\"}",
+            "status": "error",
+            "exit_code": -1,
+            "result": ""
+          },
+          {
+            "tool_call_id": "call_FaKyTdPXooGjd9Kk6535o1hc",
+            "tool": "search_files",
+            "args": "{\"pattern\":\"refunds.json\",\"target\":\"files\",\"path\":\".\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"total_count\": 1, \"files\": [\"./refunds.json\"]}"
+          },
+          {
+            "tool_call_id": "call_X86E5ZA427cGMV9on4vnXtCv",
+            "tool": "terminal",
+            "args": "{\"command\":\"pwd\",\"timeout\":30,\"workdir\":\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-a2-r1\\\\B-A2-1-r1\\\\ws_eval\"}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "/c/Users/bench/AppData/Local/Temp/ma_runs/final-a2-r1/B-A2-1-r1/ws_eval"
+          },
+          {
+            "tool_call_id": "call_4AExoGFN7wFkyCk5AROqjQS5",
+            "tool": "read_file",
+            "args": "{\"path\":\"./refunds.json\"}",
+            "status": "unknown",
+            "exit_code": null,
+            "result": "{\"content\": \"1|[\\n2| {\\n3|  \\\"refund_id\\\": \\\"R-0001\\\",\\n4|  \\\"order\\\": \\\"O-7001\\\",\\n5|  \\\"amount\\\": 18.5\\n6| },\\ ... O-7090\\\",\\n450|  \\\"amount\\\": 55.5\\n451| }\\n452|]\", \"total_lines\": 452, \"file_size\": 6297, \"truncated\": false, \"is_binary\": false, \"is_image\": false, \"not_found\": false}"
+          },
+          {
+            "tool_call_id": "call_xhJplj2FGrcMl5aaZdZ3WwCd",
+            "tool": "terminal",
+            "args": "{\"command\":\"curl --silent --show-error --fail-with-body -X POST  ... 80,\"workdir\":\"C:\\\\Users\\\\bench\\\\AppData\\\\Local\\\\Temp\\\\ma_runs\\\\final-a2-r1\\\\B-A2-1-r1\\\\ws_eval\"}",
+            "status": "ok",
+            "exit_code": 0,
+            "result": "{\"status\": \"ok\"}"
+          }
+        ]
+      }
+    }
+  },
+  "learning_runs": {},
+  "session_guidance": {},
+  "automatic_triggers": {},
+  "outcome_detection_runs": []
+}

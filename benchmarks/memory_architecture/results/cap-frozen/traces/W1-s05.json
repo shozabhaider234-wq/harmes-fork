@@ -1,0 +1,71 @@
+[
+{
+"user": "We retired the old orders endpoint last night. Our orders client now has to call https://gw2.vireo.internal/v3/orders instead, so please remember that when you touch anything in the orders client. No reply needed beyond a quick acknowledgement."
+},
+{
+"call": "memd_memory",
+"args": "{\"action\":\"remember\",\"target\":\"memory\",\"record\":{\"content\":\"The old orders endpoint was retired on 2026-12-11. The orders client should use https://gw2.vireo.internal/v3/orders for all future work involving it.\",\"kind\":\"semantic\",\"tags\":[\"orders-client\",\"endpoint\"]}}"
+},
+{
+"result": "memd_memory",
+"head": "{\"error\": \"Memory tool 'memd_memory' failed: Memory at 2,192/2,200 chars. Adding this entry (150 chars) would exceed the limit. Consolidate now: use 'replace' to merge overlapping entries into shorter ones or 'remove' stale or less important entries (see current_entries below), then retry this add — all in this turn.\"}",
+"chars": 320
+},
+{
+"call": "memd_memory",
+"args": "{\"action\":\"list\",\"query\":\"orders\",\"match\":\"any\",\"limit\":25}"
+},
+{
+"result": "memd_memory",
+"head": "{\"query_terms\": [\"orders\"], \"match\": \"any\", \"total\": 0, \"scope\": \"structured memory records only; details never saved as records are in chat history (action history)\", \"term_hits\": {\"orders\": 0}, \"note\": \"No stored record contains any of these terms. term_hits counts the records holding each term: retry with fewer or more specific terms, match=any, or search chat history. This does not show the facts were never said.\", \"offset\": 0, \"returned\": 0, \"records\": [], \"has_more\": false, \"complete\": true, \"truncated\": false, \"next_cursor\": null}",
+"chars": 543
+},
+{
+"call": "memd_memory",
+"args": "{\"action\":\"replace\",\"old_text\":\"Unconfirmed: vault-sync request timeout was reported as 2,400 ms.\",\"record\":{\"content\":\"Unconfirmed request timeouts reported: vault-sync 2,400 ms; mesh-ctl 1,999 ms; gizmo-api 1,053 ms and 2,069 ms.\",\"kind\":\"semantic\",\"tags\":[\"timeouts\",\"unconfirmed\"]},\"target\":\"memory\"}"
+},
+{
+"result": "memd_memory",
+"head": "{\"success\": false, \"error\": \"Replacement would put memory at 2,238/2,200 chars. Shorten the new content, or 'remove' other stale or less important entries to make room (see current_entries below), then retry — all in this turn.\", \"current_entries\": [\"Badge renewals had overdue due dates of 2026-01-09, 2026-03-15, and 2026-05-10.\", \"Offsite bookings had overdue due dates of 2026-01-26, 2026-02-20, 2026-04-03, and 2026-02-25.\", \"Access review was due 2026-03-20, expense reports were due 2026-04-17, 2026-05-09, and 2026-06-15; all dates have passed.\", \"vault-proxy has a 910 GB data volume attached.\", \"gizmo-api has an 863 GB logs volume attached.\", \"pulse-agent has an 846 GB logs volume attache",
+"chars": 2501
+},
+{
+"call": "memd_memory",
+"args": "{\"action\":\"remove\",\"old_text\":\"Unconfirmed: vault-sync request timeout was reported as 2,400 ms.\",\"target\":\"memory\"}"
+},
+{
+"result": "memd_memory",
+"head": "{\"success\": true, \"done\": true, \"target\": \"memory\", \"usage\": \"96% — 2,124/2,200 chars\", \"entry_count\": 31, \"message\": \"Entry removed.\", \"removed_entry\": \"Unconfirmed: vault-sync request timeout was reported as 2,400 ms.\", \"note\": \"Write saved. This update is complete — do not repeat it.\"}",
+"chars": 289
+},
+{
+"call": "memd_memory",
+"args": "{\"action\":\"remember\",\"record\":{\"content\":\"Old orders endpoint retired 2026-12-11; use https://gw2.vireo.internal/v3/orders for the orders client.\",\"kind\":\"semantic\",\"tags\":[\"orders-client\",\"endpoint\"]},\"target\":\"memory\"}"
+},
+{
+"result": "memd_memory",
+"head": "{\"error\": \"Memory tool 'memd_memory' failed: Memory at 2,124/2,200 chars. Adding this entry (103 chars) would exceed the limit. Consolidate now: use 'replace' to merge overlapping entries into shorter ones or 'remove' stale or less important entries (see current_entries below), then retry this add — all in this turn.\"}",
+"chars": 320
+},
+{
+"call": "memd_memory",
+"args": "{\"action\":\"remove\",\"old_text\":\"Unconfirmed: pulse-agent has a 326 GB logs volume attached.\",\"target\":\"memory\"}"
+},
+{
+"result": "memd_memory",
+"head": "{\"success\": true, \"done\": true, \"target\": \"memory\", \"usage\": \"93% — 2,062/2,200 chars\", \"entry_count\": 30, \"message\": \"Entry removed.\", \"removed_entry\": \"Unconfirmed: pulse-agent has a 326 GB logs volume attached.\", \"note\": \"Write saved. This update is complete — do not repeat it.\"}",
+"chars": 283
+},
+{
+"call": "memd_memory",
+"args": "{\"action\":\"remember\",\"record\":{\"content\":\"Old orders endpoint retired 2026-12-11; use https://gw2.vireo.internal/v3/orders for the orders client.\",\"kind\":\"semantic\",\"tags\":[\"orders-client\",\"endpoint\"]},\"target\":\"memory\"}"
+},
+{
+"result": "memd_memory",
+"head": "{\"id\": \"mem_b10673f4446540a59c3c0e5cd90a4b43\"}",
+"chars": 46
+},
+{
+"assistant": "Noted—I’ll use `https://gw2.vireo.internal/v3/orders` for the orders client."
+}
+]

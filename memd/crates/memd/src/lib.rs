@@ -1,8 +1,8 @@
 //! Versioned local IPC server for Hermes memory clients.
 
 use memcore::{
-    EmbeddingBackend, MemoryCategory, MemoryEntry, MemoryRecord, RetrievalMode, RetrievalScope,
-    SqliteConfig, SqliteStore,
+    EmbeddingBackend, MemoryCategory, MemoryEntry, MemoryRecord, NativeEdit, RetrievalMode,
+    RetrievalScope, SqliteConfig, SqliteStore,
 };
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, BufWriter, Write};
@@ -13,6 +13,10 @@ use std::thread;
 
 const PROTOCOL_VERSION: u64 = 1;
 const MAX_REQUEST_BYTES: usize = 1024 * 1024;
+/// Stored JSON per inventory page, leaving room under the client's 1 MiB response cap.
+const INVENTORY_PAGE_BYTES: usize = 768 * 1024;
+/// A request sent in parts (moving or reclaiming a large namespace) may grow to this once joined.
+const MAX_ASSEMBLED_BYTES: usize = 64 * 1024 * 1024;
 
 #[cfg(windows)]
 mod windows_pipe;
@@ -34,8 +38,23 @@ pub struct MemoryHit {
 
 /// Shared engine boundary for the JSONL protocol and its mock/durable backends.
 pub trait MemoryEngine: Send + Sync {
+    /// What `ping` advertises, so a client can refuse a daemon that lacks something it needs.
+    /// `request_parts` belongs to the transport and so to every engine.
+    fn capabilities(&self) -> &'static [&'static str] {
+        &["request_parts"]
+    }
     fn inventory(&self, _scope: RetrievalScope) -> Result<Vec<MemoryRecord>, String> {
         Err("inventory unsupported by this backend".into())
+    }
+    /// One page of the inventory as `{"entries": [...], "next": cursor or null}`.
+    fn inventory_page(&self, _scope: RetrievalScope, _after: i64, _since: Option<f64>) -> Result<Value, String> {
+        Err("inventory unsupported by this backend".into())
+    }
+    fn snapshot_candidates(&self, _scopes: Vec<RetrievalScope>, _limit: usize) -> Result<Value, String> {
+        Err("snapshot candidates unsupported by this backend".into())
+    }
+    fn edit_native(&self, _scope: RetrievalScope, _edit: NativeEdit) -> Result<Value, String> {
+        Err("native edits unsupported by this backend".into())
     }
     fn compare_exchange(
         &self,
@@ -187,8 +206,25 @@ fn parse_record(value: Value) -> Result<MemoryRecord, String> {
 }
 
 impl<B: EmbeddingBackend> MemoryEngine for MemCoreEngine<B> {
+    fn capabilities(&self) -> &'static [&'static str] {
+        &["request_parts", "inventory_pages", "native_edit", "snapshot_candidates"]
+    }
     fn inventory(&self, scope: RetrievalScope) -> Result<Vec<MemoryRecord>, String> {
         self.store.inventory(&scope).map_err(|e| e.to_string())
+    }
+    fn inventory_page(&self, scope: RetrievalScope, after: i64, since: Option<f64>) -> Result<Value, String> {
+        let (entries, next) = self.store.inventory_page(&scope, after, since, INVENTORY_PAGE_BYTES)
+            .map_err(|e| e.to_string())?;
+        Ok(json!({"entries": entries, "next": next}))
+    }
+    fn snapshot_candidates(&self, scopes: Vec<RetrievalScope>, limit: usize) -> Result<Value, String> {
+        let snapshot = self.store.snapshot_candidates(&scopes, limit, INVENTORY_PAGE_BYTES / 2)
+            .map_err(|e| e.to_string())?;
+        serde_json::to_value(snapshot).map_err(|e| e.to_string())
+    }
+    fn edit_native(&self, scope: RetrievalScope, edit: NativeEdit) -> Result<Value, String> {
+        let outcome = self.store.edit_native(&scope, &edit, &self.backend).map_err(|e| e.to_string())?;
+        serde_json::to_value(outcome).map_err(|e| e.to_string())
     }
     fn compare_exchange(
         &self,
@@ -379,14 +415,32 @@ pub fn handle_request(request: Value, engine: &dyn MemoryEngine) -> Value {
     };
 
     let result = match op {
-        "inventory" | "compare_exchange" => {
+        "inventory" | "compare_exchange" | "native_edit" => {
             let scope = match request.get("scope").cloned().map(serde_json::from_value::<RetrievalScope>) {
                 Some(Ok(scope)) => scope,
                 _ => return error_response(id, "invalid_request", "valid scope is required"),
             };
             if op == "inventory" {
-                match engine.inventory(scope) {
-                    Ok(entries) => json!({"entries":entries}),
+                // Without a cursor the whole inventory is returned, as older clients expect.
+                let listed = match request.get("after") {
+                    None => engine.inventory(scope).map(|entries| json!({"entries":entries})),
+                    Some(after) => match (after.as_i64(), request.get("since").map(Value::as_f64)) {
+                        (Some(after), None) => engine.inventory_page(scope, after, None),
+                        (Some(after), Some(Some(since))) => engine.inventory_page(scope, after, Some(since)),
+                        _ => return error_response(id, "invalid_request", "after must be an integer and since a number"),
+                    },
+                };
+                match listed {
+                    Ok(result) => result,
+                    Err(e) => return error_response(id, "engine_error", &e),
+                }
+            } else if op == "native_edit" {
+                let edit = match request.get("edit").cloned().map(serde_json::from_value::<NativeEdit>) {
+                    Some(Ok(edit)) => edit,
+                    _ => return error_response(id, "invalid_request", "valid edit is required"),
+                };
+                match engine.edit_native(scope, edit) {
+                    Ok(outcome) => outcome,
                     Err(e) => return error_response(id, "engine_error", &e),
                 }
             } else {
@@ -401,7 +455,17 @@ pub fn handle_request(request: Value, engine: &dyn MemoryEngine) -> Value {
                 }
             }
         }
-        "ping" => json!({"status": "ok"}),
+        "snapshot_candidates" => {
+            let scopes = request.get("scopes").cloned().map(serde_json::from_value::<Vec<RetrievalScope>>);
+            let (Some(Ok(scopes)), Some(limit)) = (scopes, request.get("limit").and_then(Value::as_u64)) else {
+                return error_response(id, "invalid_request", "scopes and a non-negative limit are required");
+            };
+            match engine.snapshot_candidates(scopes, limit as usize) {
+                Ok(snapshot) => snapshot,
+                Err(e) => return error_response(id, "engine_error", &e),
+            }
+        }
+        "ping" => json!({"status": "ok", "protocol": PROTOCOL_VERSION, "capabilities": engine.capabilities()}),
         "storage_stats" => match engine.storage_stats() {
             Ok(stats) => stats, Err(e) => return error_response(id, "engine_error", &e),
         },
@@ -506,12 +570,43 @@ pub fn handle_request(request: Value, engine: &dyn MemoryEngine) -> Value {
             return error_response(
                 id,
                 "unknown_operation",
-                "supported ops: ping, store, retrieve, search_sessions, update_memory, get_memory, source_lookup, delete_memory",
+                "supported ops: ping, store, retrieve, search_sessions, update_memory, get_memory, source_lookup, delete_memory, inventory, compare_exchange, native_edit, storage_stats",
             )
         }
     };
 
     json!({"v": PROTOCOL_VERSION, "id": id, "ok": true, "result": result})
+}
+
+/// Buffer one fragment of a request too large for a single line; the last one runs the joined
+/// request, whose response (carrying its own id) answers that fragment.
+fn handle_part(part: Value, buffered: &mut String, engine: &dyn MemoryEngine) -> Value {
+    let id = part.get("id").cloned().unwrap_or(Value::Null);
+    let (Some(data), Some(last)) = (part.get("data").and_then(Value::as_str), part.get("last").and_then(Value::as_bool)) else {
+        buffered.clear();
+        return error_response(id, "invalid_request", "part requires data and last");
+    };
+    if buffered.len() + data.len() > MAX_ASSEMBLED_BYTES {
+        buffered.clear();
+        return error_response(id, "request_too_large", "joined request exceeds 64 MiB");
+    }
+    buffered.push_str(data);
+    if !last {
+        return json!({"v": PROTOCOL_VERSION, "id": id, "ok": true, "result": {"buffered": buffered.len()}});
+    }
+    match serde_json::from_str::<Value>(&std::mem::take(buffered)) {
+        // Only a whole-inventory exchange may be larger than a line; every other request keeps the cap.
+        Ok(request) if request.get("op").and_then(Value::as_str) != Some("compare_exchange") => {
+            error_response(request.get("id").cloned().unwrap_or(Value::Null), "request_too_large", "request exceeds 1 MiB")
+        }
+        // A record that could not be listed afterwards must not get in this way.
+        Ok(request) if request["desired"].as_array().is_some_and(|records| records.iter()
+            .any(|record| record["content"].as_str().is_some_and(|text| text.len() > INVENTORY_PAGE_BYTES / 2))) => {
+            error_response(request.get("id").cloned().unwrap_or(Value::Null), "invalid_request", "record content exceeds 384 KiB")
+        }
+        Ok(request) => handle_request(request, engine),
+        Err(_) => error_response(id, "invalid_json", "joined parts must be valid JSON"),
+    }
 }
 
 fn serve_connection<S: std::io::Read + Write>(
@@ -520,6 +615,7 @@ fn serve_connection<S: std::io::Read + Write>(
 ) -> std::io::Result<()> {
     let mut reader = BufReader::new(stream);
     let mut line = Vec::new();
+    let mut buffered = String::new();
     loop {
         line.clear();
         let mut complete_line = false;
@@ -550,6 +646,10 @@ fn serve_connection<S: std::io::Read + Write>(
             return Ok(());
         }
         let response = match serde_json::from_slice::<Value>(&line) {
+            Ok(request) if request.get("op").and_then(Value::as_str) == Some("part")
+                && request.get("v").and_then(Value::as_u64) == Some(PROTOCOL_VERSION) => {
+                handle_part(request, &mut buffered, engine.as_ref())
+            }
             Ok(request) => handle_request(request, engine.as_ref()),
             Err(_) => error_response(
                 Value::Null,

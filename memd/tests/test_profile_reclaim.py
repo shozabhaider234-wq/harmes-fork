@@ -183,3 +183,27 @@ def _seed_with(compare_exchange, daemon, scope, record):
     with daemon.client() as client:
         held = client.inventory(scope)
         assert compare_exchange(client, scope, held, held + [record])
+
+
+def test_a_namespace_larger_than_one_request_moves_and_reclaims(shared):
+    """Move and reclaim send the whole inventory twice, which must not be bound by the 1 MiB line cap."""
+    from memd.clients.python.cli import register_cli
+
+    (source, owner), p, q, scopes = shared
+    base = scopes[0]
+    with source.client() as client:
+        for index in range(1500):
+            client.store(_record(base, f"r{index:04d}", f"fact {index:04d} " + "x" * 700))
+        # The first record points at the last one, which lives many pages away.
+        first = client.get_memory("r0000")
+        client.update_memory({**{k: v for k, v in first.items() if v is not None}, "superseded_by": "r1499"})
+    [before] = _snapshot(source, [base])
+
+    _take_over(owner, q, base)
+    assert _snapshot(owner, [base]) == [before]
+
+    assert _run(register_cli, "--apply") == 0
+    assert _snapshot(source, [base]) == [[]]
+    assert _snapshot(owner, [base]) == [before]
+    [saved] = _saved(p)
+    assert len(saved.read_text(encoding="utf-8").splitlines()) == 1500

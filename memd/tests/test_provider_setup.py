@@ -79,12 +79,11 @@ def test_provider_starts_installed_daemon_when_pipe_is_down(tmp_path, monkeypatc
         def __exit__(self, *_args):
             pass
 
-        def ping(self):
+        def require_compatible(self):
             if calls.count("offline") < 2:
                 calls.append("offline")
                 raise OSError("pipe is not listening")
             calls.append("online")
-            return {"status": "ok"}
 
     monkeypatch.setattr(bridge, "MemdClient", Client)
     monkeypatch.setattr(bridge.subprocess, "Popen", lambda args, **kwargs: calls.append((args, kwargs)))
@@ -106,14 +105,14 @@ def test_failed_setup_is_retried_once_per_rebuild_and_tool_call(tmp_path, monkey
         raise RuntimeError("memd did not become ready")
 
     monkeypatch.setattr(provider, "_ensure_daemon", _fail)
-    monkeypatch.setattr(provider, "search_sessions", lambda _query: [])
+    monkeypatch.setattr(provider, "search_sessions", lambda _query, **_kw: [])
     history = {"action": "history", "query": "q"}
     with pytest.raises(RuntimeError):
         provider.initialize("s", hermes_home=str(tmp_path))
     with pytest.raises(RuntimeError, match="did not become ready"):
         provider.build_initial_context()
     assert len(attempts) == 2
-    assert provider.handle_tool_call("memd_memory", history) == "[]"
+    assert json.loads(provider.handle_tool_call("memd_memory", history))["results"] == []
     assert len(attempts) == 3
     monkeypatch.setattr(provider, "_ensure_daemon", lambda *_args: attempts.append(1))
     for _ in range(2):
@@ -136,7 +135,7 @@ def test_waiting_for_a_started_daemon_has_an_overall_time_limit(tmp_path, monkey
         def __exit__(self, *_args):
             pass
 
-        def ping(self):
+        def require_compatible(self):
             clock[0] += self.timeout
             raise TimeoutError("memd pipe I/O timed out")
 

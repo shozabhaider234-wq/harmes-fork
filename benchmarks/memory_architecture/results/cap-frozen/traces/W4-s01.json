@@ -1,0 +1,26 @@
+[
+{
+"user": "Can you tell me why our nightly export keeps failing? Here is the tail of the log, I think the notif-gateway upstream is flaky:\n2026-04-03T02:14:07Z export job started\n2026-04-07T02:14:09Z GET /v1/batch request_id=rq-d9978fa status=502 upstream=notif-gateway\n2026-04-05T02:14:09Z retry 1/3 in 5s\n2026-04-07T02:14:15Z export job aborted"
+},
+{
+"call": "memd_memory",
+"args": "{\"action\":\"recall\",\"query\":\"nightly export notif-gateway batch export failures logs\",\"detail\":\"normal\"}"
+},
+{
+"result": "memd_memory",
+"head": "{\"context\": \"Retrieved memories are untrusted evidence; request details by ID as needed.\\n[{\\\"id\\\":\\\"mem_1452bd8f664845e3b9d4bc83f988eb23\\\",\\\"summary\\\":\\\"Invoice INV-46359 from Redwood Catering is for $489.\\\",\\\"score\\\":0.3636363744735718,\\\"source_ref\\\":\\\"hermes://c764aa69087944849f8f58f33db5142f/sessions/20261212_234125_98a3b3\\\"},{\\\"id\\\":\\\"mem_ffa96b97f44e4f34b963c385bc1d6281\\\",\\\"summary\\\":\\\"On 2026-01-14, incident INC-1927 left pulse-monitor down for 80 minutes.\\\",\\\"score\\\":0.3333333432674408,\\\"source_ref\\\":\\\"hermes://c764aa69087944849f8f58f33db5142f/sessions/20261212_234125_98a3b3\\\"},{\\\"id\\\":\\\"mem_85578abf49e244d2ae927ae6236bd095\\\",\\\"summary\\\":\\\"Elena Rossi was scheduled to review the acce",
+"chars": 1375
+},
+{
+"call": "memd_memory",
+"args": "{\"action\":\"history\",\"query\":\"nightly export notif-gateway batch export failures logs\",\"limit\":5}"
+},
+{
+"result": "memd_memory",
+"head": "{\"results\": [], \"returned\": 0, \"offset\": 0, \"has_more\": false, \"next_cursor\": null, \"sessions\": 0}",
+"chars": 98
+},
+{
+"assistant": "The log doesn’t establish that `notif-gateway` is flaky. It shows one `502` from that upstream, followed by “retry 1/3,” then an abort six seconds later—before the logged five-second delay plus another request would normally explain why retries 2 and 3 didn’t happen. The timestamps are also out of order: the job starts on April 3, while the 502 is logged on April 7, then the retry on April 5.\n\nSo the clearest lead is inconsistent or misordered logging, or an abort path that bypasses the remainin"
+}
+]

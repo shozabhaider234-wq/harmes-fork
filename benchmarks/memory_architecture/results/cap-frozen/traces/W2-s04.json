@@ -1,0 +1,35 @@
+[
+{
+"user": "For the warehouse we connect as the reporter role, not the admin one; please keep that in mind for scripts. That's all for now."
+},
+{
+"call": "memd_memory",
+"args": "{\"action\":\"remember\",\"target\":\"memory\",\"record\":{\"content\":\"For the warehouse, connect as the reporter role, not the admin role; scripts should use reporter.\",\"kind\":\"semantic\",\"tags\":[\"warehouse\",\"database\",\"scripts\",\"connection-role\"]}}"
+},
+{
+"result": "memd_memory",
+"head": "{\"error\": \"Memory tool 'memd_memory' failed: Memory at 2,171/2,200 chars. Adding this entry (97 chars) would exceed the limit. Consolidate now: use 'replace' to merge overlapping entries into shorter ones or 'remove' stale or less important entries (see current_entries below), then retry this add — all in this turn.\"}",
+"chars": 319
+},
+{
+"call": "memd_memory",
+"args": "{\"action\":\"replace\",\"old_text\":\"The warehouse database host is pg-delta.int.example.\",\"record\":{\"content\":\"Warehouse DB host is pg-delta.int.example; scripts connect with reporter role, not admin.\",\"kind\":\"semantic\",\"tags\":[\"warehouse\",\"database\",\"scripts\"]},\"target\":\"memory\"}"
+},
+{
+"result": "memd_memory",
+"head": "{\"success\": false, \"error\": \"Replacement would put memory at 2,208/2,200 chars. Shorten the new content, or 'remove' other stale or less important entries to make room (see current_entries below), then retry — all in this turn.\", \"current_entries\": [\"geo-lookup now reads from search-indexer, which must be running first.\", \"The warehouse database host is pg-delta.int.example.\", \"forge-cache is owned by team Ember, is tier 2, and runs in ca-central-1.\", \"relay-core is owned by team Ember, is tier 1, and runs in ap-south-1.\", \"atlas-store is owned by team Foxglove, is tier 2, and runs in us-east-1.\", \"vault-sync is owned by team Delta, is tier 1, and runs in eu-central-1.\", \"mesh-ctl is owned b",
+"chars": 2478
+},
+{
+"call": "memd_memory",
+"args": "{\"action\":\"replace\",\"old_text\":\"The warehouse database host is pg-delta.int.example.\",\"record\":{\"content\":\"Warehouse: pg-delta.int.example; scripts use reporter role, not admin.\",\"kind\":\"semantic\",\"tags\":[\"warehouse\"]},\"target\":\"memory\"}"
+},
+{
+"result": "memd_memory",
+"head": "{\"success\": true, \"done\": true, \"target\": \"memory\", \"usage\": \"99% — 2,189/2,200 chars\", \"entry_count\": 30, \"message\": \"Entry replaced.\", \"replaced_entry\": \"The warehouse database host is pg-delta.int.example.\", \"note\": \"Write saved. This update is complete — do not repeat it.\"}",
+"chars": 278
+},
+{
+"assistant": "Understood. I’ll use the reporter role—not admin—for warehouse scripts."
+}
+]

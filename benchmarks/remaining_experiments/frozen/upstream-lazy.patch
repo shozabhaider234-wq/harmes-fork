@@ -1,0 +1,75 @@
+diff --git a/tools/tool_search_catalog.py b/tools/tool_search_catalog.py
+index f08bda8dc5..4da976c7fc 100644
+--- a/tools/tool_search_catalog.py
++++ b/tools/tool_search_catalog.py
+@@ -11,8 +11,6 @@ from collections import Counter
+ from dataclasses import dataclass, field
+ from typing import Any, Dict, List, Optional, Tuple
+ 
+-import snowballstemmer
+-
+ # Reserved bridge names: a user/plugin/MCP tool may not take them (registry override
+ # protection rejects such registrations).
+ TOOL_SEARCH_NAME = "tool_search"
+@@ -32,7 +30,16 @@ class CatalogEntry:
+     schema: Dict[str, Any]  # the full {"type":"function", "function": {...}} entry
+     source: str  # "mcp" | "plugin" | "other"
+     source_name: str  # toolset name, e.g. "mcp-github" or "kanban"
+-    _tokens: List[str] = field(default_factory=list)  # pre-tokenized for BM25
++    _search_text: str = ""
++    _tokens: Optional[List[str]] = None
++
++    @property
++    def tokens(self) -> List[str]:
++        """Stemmed for BM25 on the first search: most sessions never search, and the stemmer
++        package is several MB of every process that loads it."""
++        if self._tokens is None:
++            self._tokens = _tokenize(self._search_text)
++        return self._tokens
+ 
+ 
+ _TOKEN_RE = re.compile(r"[A-Za-z0-9]+")
+@@ -45,6 +52,7 @@ def _stem(token: str) -> str:
+     mutable parsing state and bridge dispatch runs on parallel tool-call threads, so the
+     stemmer is one-per-thread, created lazily."""
+     if getattr(_thread_local, "stemmer", None) is None:
++        import snowballstemmer
+         _thread_local.stemmer = snowballstemmer.stemmer("english")
+     return _thread_local.stemmer.stemWord(token)
+ 
+@@ -112,7 +120,7 @@ def build_catalog(tool_defs: List[Dict[str, Any]]) -> List[CatalogEntry]:
+         source_label = _listing_group_label(source_name) if source_name else ""
+         catalog.append(CatalogEntry(
+             name=name, description=fn.get("description", "") or "", schema=td, source=source,
+-            source_name=source_name, _tokens=_tokenize(_entry_search_text(td, source_label))))
++            source_name=source_name, _search_text=_entry_search_text(td, source_label)))
+     return catalog
+ 
+ 
+@@ -137,9 +145,9 @@ _CorpusStats = Tuple[List[int], float, Dict[str, int], int]  # doc_lengths, avg_
+ 
+ def _corpus_stats(catalog: List[CatalogEntry]) -> _CorpusStats:
+     """Compute the BM25 statistics shared by every query over a catalog."""
+-    doc_lengths = [len(entry._tokens) for entry in catalog]
++    doc_lengths = [len(entry.tokens) for entry in catalog]
+     avg_dl = sum(doc_lengths) / max(len(doc_lengths), 1)
+-    doc_freq = Counter(tok for entry in catalog for tok in set(entry._tokens))
++    doc_freq = Counter(tok for entry in catalog for tok in set(entry.tokens))
+     return doc_lengths, avg_dl, dict(doc_freq), len(catalog)
+ 
+ 
+@@ -198,12 +206,12 @@ def search_catalog(catalog: List[CatalogEntry], query: str, limit: int = 5, *,
+         """Carries the intent word AND enough of the answerable terms (exact name is exempt)."""
+         if entry.name.lower() == exact_name:
+             return True
+-        tokens = set(entry._tokens)
++        tokens = set(entry.tokens)
+         return gate in tokens and sum(1 for t in answerable if t in tokens) >= required_terms
+ 
+     scored = [
+         (float("inf") if entry.name.lower() == exact_name
+-         else _bm25_score(query_tokens, entry._tokens, *corpus_stats), entry)
++         else _bm25_score(query_tokens, entry.tokens, *corpus_stats), entry)
+         for entry in catalog if _admitted(entry)]
+     scored.sort(key=lambda x: x[0], reverse=True)
+     return [e for _, e in scored[:limit]]

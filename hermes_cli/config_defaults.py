@@ -1325,6 +1325,33 @@ DEFAULT_CONFIG = {
         "user_char_limit": 1375,     # ~500 tokens at 2.75 chars/token
         # Periodic built-in memory review; 0 when an external provider auto-extracts.
         "nudge_interval": 10,
+        # true = the periodic review runs only when the messages since the last one hold a statement
+        # about the user or project that the model did not save itself (fewer, cheaper reviews).
+        "selective_review": False,
+        # "model": the model saves during the conversation and a review catches what it missed.
+        # "background": the model is told not to save; only the background review writes memory.
+        "save_mode": "model",
+        # When a selective memory-only review stops calling the model. "reply": when the model says it is done.
+        # "batch": also after an applied batch of two or more writes. "single": after its first reply, which is
+        # asked to hold every write.
+        "review_stop": "reply",
+        # How a selective review relates new information to stored memory (memd only). "heuristic": the store's
+        # word and distance checks. "llm": the review is shown related stored memories and answers once with the
+        # operations (insert, update, enrich, skip, conflict); updates keep the earlier text in the record.
+        "review_reconcile": "heuristic",
+        # What the "llm" review sends. "full": a fork of the agent that shares its prompt-cache prefix (system prompt, every tool schema
+        # and the replayed conversation). "lean": one plain completion with only the review instructions, the new messages, the
+        # candidate memories and the reply format; same operations, far fewer tokens, no shared prefix.
+        "review_request": "full",
+        # Which user messages make a selective review worth running. "first_person": statements with an I/we/our cue (earlier behaviour).
+        # "broad": any declarative message, so third-person state changes ("X has taken over", "from now on ...", "Update: ... is now") reach
+        # the review; only questions and requests are left out, and a memory READ no longer counts as the model having saved.
+        "review_statements": "first_person",
+        # With save_mode "background": a model-initiated remember/replace/remove that the user did not ask for is answered with a short note
+        # instead of being written (the review records it), which ends the write and capacity consolidate-and-retry rounds. Explicit
+        # requests ("remember", "forget", "keep in mind"...) are written as before. "capacity": such a write is still attempted, but when it does not
+        # fit the consolidate-and-retry loop is replaced by a note (the review consolidates).
+        "background_save_guard": False,
         # External memory provider plugin (empty = built-in only); only ONE at a time: "openviking",
         # "mem0", "holographic", "retaindb", "byterover", or a catalog-installed one ("hindsight").
         "provider": "",
@@ -1339,6 +1366,21 @@ DEFAULT_CONFIG = {
               "experience_threshold": 5,
             "scope": "global",
               "validation_tasks": [],
+            # Trajectory-based learning: references into session history, a background single-call evaluator,
+            # individually versioned procedures, selective per-message injection. Off by default.
+            "trajectory": {
+                "enabled": False,
+                "triggers": {"periodic_turns": 10, "session_end": True,   # periodic_turns: experimental start, 0 = off
+                             "events": ["verified_failure", "repeated_failures", "user_request", "agent_request",
+                                        "after_failed_turn"],
+                             "repeated_failure_tools": 3},
+                "max_review_input_tokens": 6000,
+                "session_token_budget": 60000,
+                "validation": {"min_confidence": 0.6, "correction_confidence": 0.75, "max_refinements": 1,
+                               "level3": "paired"},  # level3: "paired" uses validation_tasks; "off" keeps inferred strategies as candidates
+                "context": {"top_k": 3, "token_budget": 350},
+                "legacy_guidance": False,  # true keeps injecting the whole prime.json body into the system prompt
+            },
         },
     },
     # Subagent delegation — override the provider:model used by delegate_task so children run on a

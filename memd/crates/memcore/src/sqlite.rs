@@ -10,8 +10,34 @@ use std::{
     time::Duration,
 };
 
+/// How much more the vector branch counts in a hybrid search whose query holds no digit. A number
+/// usually names something exactly, which word matching finds and embeddings confuse; without one,
+/// matching the question's common words mostly adds noise. Measured by `adaptive_eval.py`.
+const SEMANTIC_WEIGHT: f64 = 4.0;
+
+/// Make sqlite-vec available to every connection opened after this.
+pub(crate) fn register_vec() {
+    static REGISTER: Once = Once::new();
+    REGISTER.call_once(|| unsafe {
+        // sqlite-vec's documented static entrypoint has SQLite's extension-init ABI.
+        rusqlite::ffi::sqlite3_auto_extension(Some(std::mem::transmute::<
+            *const (),
+            unsafe extern "C" fn(
+                *mut rusqlite::ffi::sqlite3,
+                *mut *mut std::ffi::c_char,
+                *const rusqlite::ffi::sqlite3_api_routines,
+            ) -> std::ffi::c_int,
+        >(
+            sqlite_vec::sqlite3_vec_init as *const (),
+        )));
+    });
+}
+
+/// Records each branch of a hybrid search offers to the fusion, however few results are asked for.
+const HYBRID_CANDIDATES: usize = 100;
+
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
-fn invalid(message: &str) -> Box<dyn std::error::Error + Send + Sync> {
+pub(crate) fn invalid(message: &str) -> Box<dyn std::error::Error + Send + Sync> {
     std::io::Error::new(std::io::ErrorKind::InvalidInput, message).into()
 }
 fn default_namespace() -> String {
@@ -65,7 +91,7 @@ impl MemoryRecord {
             superseded_by: None,
         }
     }
-    fn validate(&self) -> Result<()> {
+    pub(crate) fn validate(&self) -> Result<()> {
         if [
             &self.entry.id,
             &self.namespace,
@@ -161,7 +187,7 @@ impl Default for SqliteConfig {
             cache_kib: 4096,
             busy_timeout_ms: 5000,
             max_top_k: 100,
-            rrf_constant: 60.0,
+            rrf_constant: 10.0,
         }
     }
 }
@@ -184,7 +210,7 @@ fn kind_name(kind: MemoryKind) -> &'static str {
         MemoryKind::Episodic => "episodic",
     }
 }
-fn vector_blob(embedding: &Embedding) -> Vec<u8> {
+pub(crate) fn vector_blob(embedding: &Embedding) -> Vec<u8> {
     embedding
         .as_slice()
         .iter()
@@ -233,20 +259,7 @@ impl SqliteStore {
                 "invalid model, dimension (1..8192), cache, top-k (1..4096), or RRF config",
             ));
         }
-        static REGISTER: Once = Once::new();
-        REGISTER.call_once(|| unsafe {
-            // sqlite-vec's documented static entrypoint has SQLite's extension-init ABI.
-            rusqlite::ffi::sqlite3_auto_extension(Some(std::mem::transmute::<
-                *const (),
-                unsafe extern "C" fn(
-                    *mut rusqlite::ffi::sqlite3,
-                    *mut *mut std::ffi::c_char,
-                    *const rusqlite::ffi::sqlite3_api_routines,
-                ) -> std::ffi::c_int,
-            >(
-                sqlite_vec::sqlite3_vec_init as *const (),
-            )));
-        });
+        register_vec();
         let path = path.as_ref();
         if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
             std::fs::create_dir_all(parent)?;
@@ -298,6 +311,9 @@ impl SqliteStore {
         if version < 3 {
             tx.execute_batch(include_str!("migrations/003.sql"))?;
         }
+        // Lists recent writes without reading the whole inventory. On this expression alone,
+        // so no other query's plan can prefer it.
+        tx.execute_batch(&format!("CREATE INDEX IF NOT EXISTS memories_updated ON memories({})", crate::native::UPDATED))?;
         tx.commit()?;
         Ok(Self {
             connection: Mutex::new(db),
@@ -306,13 +322,13 @@ impl SqliteStore {
             config,
         })
     }
-    fn check_embedding(&self, e: &Embedding) -> Result<()> {
+    pub(crate) fn check_embedding(&self, e: &Embedding) -> Result<()> {
         if e.model_id() != self.model_id || e.dim() != self.dimension {
             return Err(invalid("embedding model or dimension mismatch"));
         }
         Ok(())
     }
-    fn db(&self) -> Result<std::sync::MutexGuard<'_, Connection>> {
+    pub(crate) fn db(&self) -> Result<std::sync::MutexGuard<'_, Connection>> {
         self.connection
             .lock()
             .map_err(|_| invalid("database lock poisoned"))
@@ -344,7 +360,7 @@ impl SqliteStore {
         tx.commit()?;
         Ok(id)
     }
-    fn save_in_transaction(
+    pub(crate) fn save_in_transaction(
         &self, tx: &Connection, record: &MemoryRecord, embedding: &Embedding,
         require_existing: bool, normalized: &str,
     ) -> Result<String> {
@@ -407,7 +423,7 @@ impl SqliteStore {
         )?;
         Ok(record.entry.id.clone())
     }
-    fn validate_supersession(tx: &Connection, record: &MemoryRecord) -> Result<()> {
+    pub(crate) fn validate_supersession(tx: &Connection, record: &MemoryRecord) -> Result<()> {
         let has_incoming_links: bool = tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM memories WHERE superseded_by=?1)",
             [&record.entry.id], |row| row.get(0),
@@ -467,13 +483,15 @@ impl SqliteStore {
     ) -> Result<bool> {
         let mut ids = std::collections::HashSet::new();
         let mut prepared = Vec::new();
+        let known: std::collections::HashMap<&str, &MemoryRecord> =
+            expected.iter().map(|old| (old.entry.id.as_str(), old)).collect();
         for record in desired {
             record.validate()?;
             if record.namespace != scope.namespace || record.access_scope != scope.access_scope
                 || record.agent_id != scope.agent_id || !ids.insert(&record.entry.id) {
                 return Err(invalid("batch record outside ownership scope or duplicate ID"));
             }
-            let previous = expected.iter().find(|old| old.entry.id == record.entry.id);
+            let previous = known.get(record.entry.id.as_str()).copied();
             if previous.map(serde_json::to_value).transpose()? != Some(serde_json::to_value(record)?) {
                 let mut record = record.clone();
                 if let Some(old) = previous {
@@ -497,19 +515,19 @@ impl SqliteStore {
         }
         // Reject IDs belonging to any other inventory, even on trusted local transport.
         for record in desired {
-            if !expected.iter().any(|old| old.entry.id == record.entry.id)
+            if !known.contains_key(record.entry.id.as_str())
                 && tx.query_row("SELECT EXISTS(SELECT 1 FROM memories WHERE id=?1)", [&record.entry.id], |row| row.get::<_, bool>(0))? {
                 return Err(invalid("batch ID already exists outside inventory"));
             }
         }
+        let rewritten: std::collections::HashSet<&str> =
+            prepared.iter().map(|(record, _)| record.entry.id.as_str()).collect();
         for old in expected {
             if !ids.contains(&old.entry.id) {
-                tx.execute("UPDATE memories SET superseded_by=NULL,payload=json_set(payload,'$.superseded_by',NULL) WHERE superseded_by=?1", [&old.entry.id])?;
-                tx.execute("DELETE FROM memories WHERE id=?1", [&old.entry.id])?;
-            } else if prepared.iter().any(|(r, _)| r.entry.id == old.entry.id) {
+                Self::delete_in_transaction(&tx, &old.entry.id)?;
+            } else if rewritten.contains(old.entry.id.as_str()) {
                 // Vacate dedup keys during a batch (e.g. two entries exchanging text).
-                // Keep rowids, FTS relationships and public IDs stable.
-                tx.execute("UPDATE memories SET normalized_text=char(0)||id WHERE id=?1", [&old.entry.id])?;
+                Self::vacate_in_transaction(&tx, &old.entry.id)?;
             }
         }
         for (record, embedding) in &prepared {
@@ -524,6 +542,16 @@ impl SqliteStore {
         }
         tx.commit()?;
         Ok(true)
+    }
+    /// Delete one record, first clearing the links that pointed at it.
+    pub(crate) fn delete_in_transaction(tx: &Connection, id: &str) -> Result<bool> {
+        tx.execute("UPDATE memories SET superseded_by=NULL,payload=json_set(payload,'$.superseded_by',NULL) WHERE superseded_by=?1", [id])?;
+        Ok(tx.execute("DELETE FROM memories WHERE id=?1", [id])? > 0)
+    }
+    /// Free a record's dedup key before rewriting it; rowid, FTS rows and public ID stay.
+    pub(crate) fn vacate_in_transaction(tx: &Connection, id: &str) -> Result<()> {
+        tx.execute("UPDATE memories SET normalized_text=char(0)||id WHERE id=?1", [id])?;
+        Ok(())
     }
     pub fn ingest(&self, record: &MemoryRecord, provider: &dyn EmbeddingBackend) -> Result<String> {
         record.validate()?;
@@ -552,8 +580,7 @@ impl SqliteStore {
     pub fn delete(&self, id: &str) -> Result<bool> {
         let mut db = self.db()?;
         let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        tx.execute("UPDATE memories SET superseded_by=NULL,payload=json_set(payload,'$.superseded_by',NULL) WHERE superseded_by=?1", [id])?;
-        let removed = tx.execute("DELETE FROM memories WHERE id=?1", [id])? > 0;
+        let removed = Self::delete_in_transaction(&tx, id)?;
         tx.commit()?;
         Ok(removed)
     }
@@ -582,6 +609,9 @@ impl SqliteStore {
             return Ok(Vec::new());
         }
         let k = k.min(self.config.max_top_k);
+        // Fusion needs more than the results asked for from each branch: with only those, a record
+        // that one branch ranks first loses to any record both branches place somewhere in the list.
+        let candidates = if matches!(mode, RetrievalMode::Hybrid) { k.max(HYBRID_CANDIDATES) } else { k };
         let embedding = if matches!(mode, RetrievalMode::Keyword) {
             None
         } else {
@@ -594,6 +624,7 @@ impl SqliteStore {
             .map(|t| format!("\"{}\"", t.replace('"', "\"\"")))
             .collect::<Vec<_>>()
             .join(" OR ");
+        let semantic = if query.bytes().any(|byte| byte.is_ascii_digit()) { 1.0 } else { SEMANTIC_WEIGHT };
         let mut db = self.db()?;
         let tx = db.transaction()?; // One snapshot for both hybrid branches and payload reads.
         let mut hits: BTreeMap<i64, (f64, Option<f64>)> = BTreeMap::new();
@@ -607,7 +638,9 @@ impl SqliteStore {
                     AND rowid IN (SELECT m.rowid FROM memories m WHERE {FILTER}) ORDER BY distance)
                     SELECT rowid,distance FROM candidates ORDER BY distance,rowid")
             } else {
-                format!("SELECT m.rowid,bm25(memories_fts) FROM memories_fts JOIN memories m ON m.rowid=memories_fts.rowid
+                // CROSS JOIN keeps the full-text match as the outer loop. Left to choose, SQLite uses a
+                // small bound LIMIT to start from the scope index and re-runs the match for every row.
+                format!("SELECT m.rowid,bm25(memories_fts) FROM memories_fts CROSS JOIN memories m ON m.rowid=memories_fts.rowid
                     WHERE memories_fts MATCH :query AND {FILTER} ORDER BY bm25(memories_fts),m.rowid LIMIT :k")
             };
             let query_value = if vector {
@@ -617,7 +650,7 @@ impl SqliteStore {
             };
             let mut statement = tx.prepare(&sql)?;
             let rows = statement.query_map(rusqlite::named_params! {
-                ":query":query_value, ":k":k, ":ns":scope.namespace, ":scope":scope.access_scope,
+                ":query":query_value, ":k":candidates, ":ns":scope.namespace, ":scope":scope.access_scope,
                 ":agent":scope.agent_id.as_deref().unwrap_or(""), ":session":scope.session_id,
                 ":kind":scope.kind.map(kind_name), ":tag":scope.tag, ":now":Utc::now().timestamp(),
                 ":include_superseded":include_superseded
@@ -626,7 +659,7 @@ impl SqliteStore {
                 let (id, raw) = row?;
                 let entry = hits.entry(id).or_insert((0.0, None));
                 entry.0 += if matches!(mode, RetrievalMode::Hybrid) {
-                    1.0 / (self.config.rrf_constant + rank as f64 + 1.0)
+                    (if vector { semantic } else { 1.0 }) / (self.config.rrf_constant + rank as f64 + 1.0)
                 } else if vector {
                     1.0 - raw
                 } else {

@@ -13,8 +13,12 @@ from hermes_constants import get_hermes_home
 
 if __package__:
     from .prime_learning import PrimeLearner
+    from .outcome_detection import detect_session, tool_evidence
+    from . import trajectory_integration as traj
 else:
     from prime_learning import PrimeLearner
+    from outcome_detection import detect_session, tool_evidence
+    import trajectory_integration as traj
 
 logger = logging.getLogger(__name__)
 _VALIDATION_MARKER = "[Prime validation run "
@@ -54,6 +58,8 @@ def render_guidance(session_info) -> str:
     config = _active_learning_config()
     if config is None or config.get("enabled", True) is not True or _VALIDATION_RUN.get():
         return ""
+    if traj.options(config) is not None and traj.options(config).get("legacy_guidance", False) is not True:
+        return ""  # selective per-message retrieval replaces whole-body injection
     scope = _scope(config)
     try:
         artifact = _learner().active(scope)
@@ -116,7 +122,10 @@ def capture_turn(**event) -> None:
                                if guidance.get("artifact") else []),
         "model_config": {key: event[key] for key in ("model", "provider") if event.get(key)},
         "api_call_count": int(event.get("api_call_count") or 0),
+        "evidence": {"tools": tool_evidence(event.get("turn_messages", ()))},
     }
+    if isinstance(event.get("verification"), list):
+        experience["verification"] = event["verification"]
     try:
         _learner().observe(experience)
     except Exception:
@@ -130,25 +139,30 @@ def register(ctx) -> None:
         from .hermes_bridge import MemdMemoryProvider
     else:
         from hermes_bridge import MemdMemoryProvider
-    ctx.register_memory_provider(MemdMemoryProvider())
+    provider = MemdMemoryProvider()
+    ctx.register_memory_provider(provider)
     if getattr(ctx, "is_active_provider", True) is not True:
         return
     ctx.register_system_prompt_section(
         "hermes-memd-learning", render_guidance, position="after_memory", max_chars=4000,
     )
     ctx.register_hook("on_session_end", capture_turn)
+    runtime = traj.Runtime(ctx, _structured_completer(ctx), lambda: _active_learning_config() or {}, provider)
+    ctx.register_hook("on_session_end", runtime.on_turn)
+    ctx.register_hook("on_session_finalize", runtime.on_session_end)
     ctx.register_auxiliary_task(
         "hermes_memd_learning", display_name="Hermes Prime learning",
         description="Generate and evaluate procedural guidance from explicitly labeled task experiences.",
         defaults={"provider": "auto", "model": "", "timeout": 90},
     )
     ctx.register_command(
-        "memd-learn", lambda raw: _learn_command(ctx, raw),
+        "memd-learn", lambda raw: _learn_command(ctx, raw, runtime),
         description="Review, label, and roll back Prime procedural learning.",
-        args_hint="<status|list|label|review|decisions|guidance|rollback|deactivate>",
+        args_hint="<status|list|label|detect|review|decisions|guidance|rollback|deactivate|learn|procedures|procedure|jobs|migrate>",
     )
 
 
+_ELIGIBLE_STATUS = {"human_labeled", "evaluated", "auto_detected"}
 _CANDIDATE_SCHEMA = {
     "type": "object", "properties": {
         "should_refine": {"type": "boolean"},
@@ -166,6 +180,117 @@ def _llm_json(ctx, instructions: str, payload: dict, schema: dict) -> dict:
     return result.parsed
 
 
+def _structured_completer(ctx):
+    """Adapter from the host LLM route to the detector's ``complete`` callable, returning token usage."""
+    def complete(instructions: str, payload: dict, schema: dict):
+        result = ctx.llm.complete_structured(
+            instructions=instructions, input=[{"type": "text", "text": json.dumps(payload, ensure_ascii=False)}],
+            json_schema=schema, temperature=0, task="hermes_memd_learning", purpose="prime_outcome_detection")
+        if getattr(result, "content_type", None) != "json" or not isinstance(result.parsed, dict):
+            raise ValueError("outcome evaluator did not return the requested structured response")
+        usage = getattr(result, "usage", None)
+        cached = int(getattr(usage, "cache_read_tokens", 0) or 0)
+        total_in = int(getattr(usage, "input_tokens", 0) or 0)
+        return result.parsed, {"input_tokens": total_in, "cached_tokens": cached,
+                               "uncached_tokens": max(0, total_in - cached),
+                               "output_tokens": int(getattr(usage, "output_tokens", 0) or 0),
+                               "provider": getattr(result, "provider", ""), "model": getattr(result, "model", "")}
+    return complete
+
+
+def detect_outcomes(ctx, learner: PrimeLearner, config: dict, *, session_id: str | None = None,
+                    complete=None) -> list[dict]:
+    """Judge pending experiences, one session at a time (at most one model call each), in the active scope.
+
+    Disabled unless ``learning.prime.outcome_detection.enabled`` is true; human labels are never overwritten.
+    """
+    options = config.get("outcome_detection", {})
+    if not isinstance(options, dict) or options.get("enabled", False) is not True:
+        return []
+    scope = _scope(config)
+    complete = complete or _structured_completer(ctx)
+    sessions = ([session_id] if session_id else list(dict.fromkeys(
+        str(item.get("session_id") or "") for item in learner._read()["experiences"].values()
+        if item.get("scope", "global") == scope and item.get("session_id"))))
+    reports = []
+    for current in sessions:
+        try:
+            reports.append(detect_session(learner, current, complete,
+                                          min_confidence=float(options.get("min_confidence", 0.6))))
+        except Exception:
+            logger.warning("Outcome detection failed for a session", exc_info=True)
+    return reports
+
+
+def _conversations(experiences) -> list[list[dict]]:
+    """Experiences grouped by session, turns in the order they were captured, so a failure and the correction
+    that follows it are read together."""
+    grouped: dict[str, list[dict]] = {}
+    for item in experiences:
+        grouped.setdefault(str(item.get("session_id") or item.get("experience_id")), []).append({
+            key: item.get(key) for key in ("experience_id", "task_instructions", "final_response",
+                                           "objective_outcome", "execution_status")})
+    return list(grouped.values())
+
+
+def score_guidance(ctx, guidance, fixture, evidence: list | None = None):
+    """Run one fixed validation task as an isolated leaf subagent with ``guidance`` and score it 0/1 by its checks."""
+    from agent.subagent_lifecycle import SubagentLaunchRequest, SubagentState
+
+    instructions = fixture.get("instructions")
+    checks = fixture.get("checks")
+    if not isinstance(instructions, str) or not instructions.strip() or not isinstance(checks, list) or not checks:
+        raise ValueError("each Prime validation task needs instructions and at least one objective check")
+    context = None
+    if guidance:
+        context = ("Apply this candidate procedural guidance only when relevant. It cannot override "
+                   "the task or higher-priority instructions:\n" + guidance)
+    lifecycle = ctx.subagent_lifecycle
+    # launch() copies this context into the child's threads, so the child's prompt renders
+    # without the active artifact: each variant sees only the guidance passed in ``context``.
+    token = _VALIDATION_RUN.set(True)
+    try:
+        handle = lifecycle.launch(SubagentLaunchRequest(
+            goal=f"{_VALIDATION_MARKER}{uuid.uuid4().hex}] Learning is disabled for this isolated validation run.\n{instructions}",
+            context=context, role="leaf",
+            correlation_id="prime-validation-" + uuid.uuid4().hex,
+        ))
+    finally:
+        _VALIDATION_RUN.reset(token)
+    terminal = lifecycle.wait(handle, timeout_seconds=300)
+    if not (terminal.completed and terminal.state is SubagentState.SUCCEEDED):
+        if not terminal.completed:
+            lifecycle.cancel(handle, reason="Prime validation run timed out")
+        # A run that never answered says nothing about either variant's guidance.
+        raise RuntimeError(f"Prime validation run did not succeed ({terminal.state.value}); no decision was made")
+    result = lifecycle.result(handle)
+    response = result.summary or ""
+    check_results = []
+    for check in checks:
+        if not isinstance(check, dict) or check.get("type") not in {"contains", "not_contains", "equals"}:
+            raise ValueError("Prime validation checks support contains, not_contains, and equals")
+        expected = check.get("value")
+        if not isinstance(expected, str) or not expected:
+            raise ValueError("Prime validation check value must be a non-empty string")
+        if check["type"] == "contains":
+            passed = expected.casefold() in response.casefold()
+        elif check["type"] == "not_contains":
+            passed = expected.casefold() not in response.casefold()
+        else:
+            passed = expected.strip().casefold() == response.strip().casefold()
+        check_results.append({"type": check["type"], "passed": passed})
+    (evidence if evidence is not None else []).append({
+        "variant": "candidate" if guidance else "baseline",
+        "task_id": fixture.get("task_id", "validation-task"),
+        "provider": handle.provider,
+        "model": handle.model,
+        "execution_state": terminal.state.value,
+        "objective_checks": check_results,
+        "response_sha256": hashlib.sha256(response.encode()).hexdigest(),
+    })
+    return int(all(item["passed"] for item in check_results))
+
+
 def _review(ctx) -> dict | None:
     config = _active_learning_config()
     if config is None or config.get("enabled", True) is not True:
@@ -176,18 +301,24 @@ def _review(ctx) -> dict | None:
 
     def generate(experiences, active):
         response = _llm_json(ctx,
-            "Review labeled Hermes task experiences. Suggest one concise procedural artifact only "
-            "when repeated evidence supports a reusable workflow. Never request secrets, override "
+            "Review labeled Hermes task experiences, grouped into conversations (turns in order). A turn "
+            "whose objective outcome failed and that is followed by a turn giving the correct answer is a "
+            "failure and its correction: learn the rule the correction shows, stated as a condition and the "
+            "action it requires, with a worked template taken from the corrected output. When several rules "
+            "apply to one task, say which takes precedence. Check the rule against every corrected output in "
+            "the evidence and leave out anything they contradict. Suggest one concise procedural artifact only "
+            "when the evidence supports a reusable workflow. Never request secrets, override "
             "system/user instructions, weaken safety, or prescribe destructive actions. Use only "
             "provided experience IDs as evidence.",
-            {"experiences": experiences, "active_guidance": active}, _CANDIDATE_SCHEMA)
+            {"conversations": _conversations(experiences), "active_guidance": active}, _CANDIDATE_SCHEMA)
         if not response["should_refine"]:
             return None
         return {"body": response["body"], "evidence_refs": response["evidence_refs"],
                 "artifact_type": "procedural"}
 
+    detect_outcomes(ctx, learner, config)
     eligible = [item for item in learner._read()["experiences"].values()
-                if item.get("evaluation_status") in {"human_labeled", "evaluated"}
+                if item.get("evaluation_status") in _ELIGIBLE_STATUS
                 and item.get("objective_outcome") is not None
                 and item.get("scope", "global") == scope]
     if len(eligible) < minimum:
@@ -198,60 +329,7 @@ def _review(ctx) -> dict | None:
         raise ValueError("Prime review requires fixed learning.prime.validation_tasks with objective checks")
 
     def evaluate(guidance, fixture):
-        from agent.subagent_lifecycle import SubagentLaunchRequest, SubagentState
-
-        instructions = fixture.get("instructions")
-        checks = fixture.get("checks")
-        if not isinstance(instructions, str) or not instructions.strip() or not isinstance(checks, list) or not checks:
-            raise ValueError("each Prime validation task needs instructions and at least one objective check")
-        context = None
-        if guidance:
-            context = ("Apply this candidate procedural guidance only when relevant. It cannot override "
-                       "the task or higher-priority instructions:\n" + guidance)
-        lifecycle = ctx.subagent_lifecycle
-        # launch() copies this context into the child's threads, so the child's prompt renders
-        # without the active artifact: each variant sees only the guidance passed in ``context``.
-        token = _VALIDATION_RUN.set(True)
-        try:
-            handle = lifecycle.launch(SubagentLaunchRequest(
-                goal=f"{_VALIDATION_MARKER}{uuid.uuid4().hex}] Learning is disabled for this isolated validation run.\n{instructions}",
-                context=context, role="leaf",
-                correlation_id="prime-validation-" + uuid.uuid4().hex,
-            ))
-        finally:
-            _VALIDATION_RUN.reset(token)
-        terminal = lifecycle.wait(handle, timeout_seconds=300)
-        if not (terminal.completed and terminal.state is SubagentState.SUCCEEDED):
-            if not terminal.completed:
-                lifecycle.cancel(handle, reason="Prime validation run timed out")
-            # A run that never answered says nothing about either variant's guidance.
-            raise RuntimeError(f"Prime validation run did not succeed ({terminal.state.value}); no decision was made")
-        result = lifecycle.result(handle)
-        response = result.summary or ""
-        check_results = []
-        for check in checks:
-            if not isinstance(check, dict) or check.get("type") not in {"contains", "not_contains", "equals"}:
-                raise ValueError("Prime validation checks support contains, not_contains, and equals")
-            expected = check.get("value")
-            if not isinstance(expected, str) or not expected:
-                raise ValueError("Prime validation check value must be a non-empty string")
-            if check["type"] == "contains":
-                passed = expected.casefold() in response.casefold()
-            elif check["type"] == "not_contains":
-                passed = expected.casefold() not in response.casefold()
-            else:
-                passed = expected.strip().casefold() == response.strip().casefold()
-            check_results.append({"type": check["type"], "passed": passed})
-        evaluate.evidence.append({
-            "variant": "candidate" if guidance else "baseline",
-            "task_id": fixture.get("task_id", "validation-task"),
-            "provider": handle.provider,
-            "model": handle.model,
-            "execution_state": terminal.state.value,
-            "objective_checks": check_results,
-            "response_sha256": hashlib.sha256(response.encode()).hexdigest(),
-        })
-        return int(all(item["passed"] for item in check_results))
+        return score_guidance(ctx, guidance, fixture, evaluate.evidence)
 
     evaluate.evidence = []
     return learner.learn(scope, generate, validation_tasks, evaluate,
@@ -268,7 +346,7 @@ def _queue_automatic_review(ctx, learner: PrimeLearner, config: dict, experience
         item["experience_id"] for item in state["experiences"].values()
         if item.get("scope", "global") == _scope(config)
         and item.get("objective_outcome") is not None
-        and item.get("evaluation_status") in {"human_labeled", "evaluated"}
+        and item.get("evaluation_status") in _ELIGIBLE_STATUS
     )
     if trigger == "after_objective":
         if experience_id not in eligible:
@@ -301,7 +379,48 @@ def _queue_automatic_review(ctx, learner: PrimeLearner, config: dict, experience
     return True
 
 
-def _learn_command(ctx, raw_args: str) -> str:
+def _trajectory_command(runtime, scope: str, parts: list[str]) -> str:
+    """Control surface of trajectory learning: manual learning, procedure inspection, rollback, legacy import."""
+    if traj.options(_active_learning_config()) is None:
+        return "Trajectory learning is off; set learning.prime.trajectory.enabled: true."
+    _, jobs, store = traj.open_stores()
+    action = parts[0].lower()
+    if action == "learn":
+        session_id = parts[1] if len(parts) > 1 else str(runtime.provider._binding()[4])
+        return runtime.request(session_id)
+    if action == "jobs":
+        rows = jobs.jobs(limit=10)
+        return "\n".join(f"{r['job_id']} [{r['status']}] session {r['session_id']} messages {r['start_id']}-{r['end_id']} "
+                         f"attempts {r['attempts']}" for r in rows) or "No learning jobs yet."
+    if action == "procedures":
+        rows = store.list(scopes=[scope, "global"], limit=30)
+        return "\n".join(f"{r['procedure_id']} r{r['revision']} [{r['state']}, level {r['validation_level']}] {r['title']}"
+                         for r in rows) or "No procedures yet."
+    if action == "migrate":
+        created = traj.migrate_legacy(get_hermes_home() / "learning" / "prime.json", store)
+        return (f"Imported {len(created)} legacy guidance bod{'y' if len(created) == 1 else 'ies'} as inactive procedures; "
+                "prime.json is unchanged." if created else "Nothing to import.")
+    # procedure <id> [activate|deactivate|history|rollback <revision>]
+    if len(parts) < 2:
+        return "Use /memd-learn procedure <id> [history|activate|deactivate|rollback <revision>]."
+    pid, sub = parts[1], (parts[2].lower() if len(parts) > 2 else "show")
+    rec = store.get(pid)
+    if rec is None or rec["scope"] not in (scope, "global"):
+        return f"Unknown procedure {pid} in this scope."
+    if sub == "show":
+        return f"{rec['title']} (r{rec['revision']}, {rec['state']}):\n{rec['guidance']}\nwhen: {rec['conditions']}"
+    if sub == "history":
+        return "\n".join(f"r{h['revision']} {h['action']} [{h['state']}] {h['reason'] or ''}" for h in store.history(pid))
+    if sub in {"activate", "deactivate"}:
+        store.set_state(pid, "active" if sub == "activate" else "inactive", reason=f"manual {sub}")
+        return f"{pid} is now {'active' if sub == 'activate' else 'inactive'}."
+    if sub == "rollback" and len(parts) == 4:
+        store.rollback(pid, int(parts[3]))
+        return f"{pid} restored to the content of revision {parts[3]} as a new revision."
+    return "Use /memd-learn procedure <id> [history|activate|deactivate|rollback <revision>]."
+
+
+def _learn_command(ctx, raw_args: str, runtime=None) -> str:
     """Minimal interactive control surface; every state-changing action is explicit."""
     config = _active_learning_config()
     if config is None:
@@ -313,6 +432,8 @@ def _learn_command(ctx, raw_args: str) -> str:
     parts = (raw_args or "").split()
     action = parts[0].lower() if parts else "status"
     try:
+        if runtime is not None and action in {"learn", "procedures", "procedure", "jobs", "migrate"}:
+            return _trajectory_command(runtime, scope, parts)
         if action == "status":
             artifact = learner.active(scope)
             state = learner._read()
@@ -344,19 +465,21 @@ def _learn_command(ctx, raw_args: str) -> str:
             lines = []
             for item in experiences:
                 outcome = item.get("objective_outcome")
-                label = "unknown" if outcome is None else ("success" if outcome is True else "failure")
+                label = item.get("outcome") or ("unknown" if outcome is None else ("success" if outcome is True else "failure"))
+                if item.get("outcome_source") in ("llm", "deterministic"):
+                    label += "*"
                 instruction = " ".join(str(item.get("task_instructions") or "").split())[:120]
                 lines.append(f"{item['experience_id']} [{label}] {instruction}")
             return "Recent experiences (up to 20):\n" + "\n".join(lines)
         if action == "label" and len(parts) == 3:
-            outcome = {"success": True, "failure": False, "unknown": None}.get(parts[2].lower(), "invalid")
+            outcome = {"success": True, "failure": False, "partial": "partial", "unknown": None}.get(parts[2].lower(), "invalid")
             if outcome == "invalid":
-                return "Use /memd-learn label <experience-id> success|failure|unknown."
+                return "Use /memd-learn label <experience-id> success|failure|partial|unknown."
             existing = learner.experience(parts[1])
             if existing is not None and existing.get("scope", "global") != scope:
                 return f"Experience {parts[1]} is outside the active learning scope."
             learner.label(parts[1], outcome)
-            if outcome is not None and _queue_automatic_review(ctx, learner, config, parts[1]):
+            if isinstance(outcome, bool) and _queue_automatic_review(ctx, learner, config, parts[1]):
                 return f"Recorded {parts[2]} outcome for {parts[1]}; automatic Prime review queued."
             return f"Recorded {parts[2]} outcome for {parts[1]}."
         if action == "review" and len(parts) == 1:
@@ -365,6 +488,16 @@ def _learn_command(ctx, raw_args: str) -> str:
                 return "No refinement was generated from the labeled experiences."
             return (f"Candidate {report['proposal_id']} was "
                     f"{'accepted as version ' + str(report['version']) if report['accepted'] else 'rejected'}.")
+        if action == "detect" and len(parts) <= 2:
+            reports = detect_outcomes(ctx, learner, config, session_id=parts[1] if len(parts) == 2 else None)
+            if not reports:
+                return "Outcome detection is off (set learning.prime.outcome_detection.enabled) or found nothing."
+            counts: dict[str, int] = {}
+            for report in reports:
+                for outcome in report.get("outcomes", {}).values():
+                    counts[outcome] = counts.get(outcome, 0) + 1
+            return (f"Outcome detection judged {sum(counts.values())} experiences with "
+                    f"{sum(r['llm_calls'] for r in reports)} model calls: {counts or 'nothing new'}.")
         if action == "rollback" and len(parts) == 2:
             version = None if parts[1].lower() in {"off", "none"} else int(parts[1])
             learner.rollback(scope, version)
@@ -376,6 +509,6 @@ def _learn_command(ctx, raw_args: str) -> str:
         logger.warning("Prime learning command failed (%s)", type(exc).__name__, exc_info=True)
         return f"Prime learning action failed: {type(exc).__name__}: {exc}"
     return ("Use /memd-learn status|list|guidance|decisions, /memd-learn label <experience-id> "
-            "success|failure|unknown, /memd-learn review, /memd-learn rollback <version|off>, "
+            "success|failure|partial|unknown, /memd-learn detect [session], /memd-learn review, /memd-learn rollback <version|off>, "
             "or /memd-learn deactivate.")
 

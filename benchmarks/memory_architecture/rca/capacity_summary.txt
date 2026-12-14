@@ -1,0 +1,22 @@
+| metric | frozen (2,200 / 1,375) | + review_statements: broad | capacity x2 | capacity x10 |
+|---|---|---|---|---|
+| correct | 11/20 | 12/20 | 13/20 | 12/20 |
+| ingestion tokens | 2,578,884 | 2,852,956 | 2,409,167 | 2,371,513 |
+|   main agent (rounds) | 2,273,327 (117) | 2,586,115 (132) | 2,156,746 (110) | 2,117,291 (109) |
+|   memory review (calls) | 230,697 (49) | 185,771 (52) | 196,656 (50) | 195,214 (46) |
+|   learning + outcome | 50,026 | 56,592 | 30,630 | 35,633 |
+| evaluation tokens | 2,414,959 | 2,553,325 | 2,305,847 | 2,213,409 |
+| total tokens | 4,993,843 | 5,406,281 | 4,715,014 | 4,584,922 |
+| tokens per success | 453,985 | 450,523 | 362,693 | 382,076 |
+| uncached input (ingestion) | 1,086,552 | 1,104,230 | 1,160,605 | 982,625 |
+| store coverage (gold tokens) | 11/53 | 7/53 | 10/53 | 15/53 |
+| gold reached model | 0.76 | 0.85 | 0.90 | 0.76 |
+| incorrect abstentions | 2 | 2 | 1 | 1 |
+| updates (B4) | 2/4 | 3/4 | 4/4 | 2/4 |
+| history searches + memory calls (eval) | 65 | 65 | 61 | 57 |
+| memd_memory calls (ingestion) | 22 | 32 | 21 | 14 |
+| native `memory` tool calls (ingestion) | 0 | 0 | 1 | 0 |
+| snapshots: single-tool (memd-only) / other | 4 / 0 | 4 / 0 | 4 / 2 | 4 / 3 |
+| memd DB bytes (4 profiles) | 249,272,253 | 243,193,606 | 238,256,358 | 239,782,113 |
+| agent RAM peak, median MB | 356 | 356 | 356 | 353 |
+| daemon RAM peak, median MB | 71 | 72 | 72 | 73 |

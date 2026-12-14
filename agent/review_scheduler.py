@@ -123,15 +123,23 @@ class ReviewScheduler:
 
     def enqueue(self, agent, messages_snapshot, review_memory=False, review_skills=False, task_cfg=None, **_):
         config = task_cfg or {}
+        if review_memory and review_skills:
+            from agent import review_reconcile
+            if review_reconcile.enabled(agent):  # its one reply is a list of operations, not tool calls
+                self.enqueue(agent, messages_snapshot, review_skills=True, task_cfg=task_cfg)
+                review_skills = False
         profile = self._profile(agent)
         job_id = profile.jobs.enqueue(
             str(agent.session_id), runtime_scope(agent, config), messages_snapshot,
             review_memory, review_skills, {"provider": _provider_identity(agent), "model": agent.model,
                 "review_provider": config.get("provider", "auto"), "review_model": config.get("model", ""),
-                "runtime_owner": self.owner},
+                "runtime_owner": self.owner, "covered_upto": config.get("covered_upto", 0)},
             config, scheduling_mode(config))
         self._ensure_thread()
         return job_id
+
+    def processed(self, agent):
+        return self._profile(agent).jobs.processed(agent.session_id)
 
     def turn_started(self, agent):
         if getattr(agent, "_turn_origin", None):
@@ -260,7 +268,7 @@ class ReviewScheduler:
                 raise ValueError("Automatic reviews disabled in profile configuration")
             route = json.loads(job["route"])
             config = {**config, "provider": route.get("review_provider", "auto"),
-                      "model": route.get("review_model", "")}
+                      "model": route.get("review_model", ""), "covered_upto": route.get("covered_upto", 0)}
             parent = self._parent(profile, job)
             if job["mode"] == "idle":
                 from agent.review_idle_queue import review_targets_managed_local, _managed_server_idle
