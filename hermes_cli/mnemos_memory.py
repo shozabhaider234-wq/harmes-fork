@@ -1,8 +1,8 @@
 """Provision and check the installed Mnemos provider for the selected profile."""
 from __future__ import annotations
 
-import json
 import copy
+import json
 import os
 from pathlib import Path
 
@@ -17,14 +17,10 @@ def _fill_missing(mapping, defaults):
             _fill_missing(mapping[key], value)
 
 
-def prepare(*, start=True):
-    from hermes_cli.config import atomic_config_write, read_user_config_raw
+def prepare():
     from hermes_constants import get_hermes_home
-    from memd.clients.python.hermes_bridge import MemdMemoryProvider
-    from memd.clients.python.profile_storage import runtime_paths
-    from scripts.mnemos_assets import MODEL_REVISION, copy_if_changed, verify_runtime
-    from utils import atomic_json_write
-    import hermes_yaml as yaml
+    from pm.filesystem import lock_fd
+    from scripts.mnemos_assets import verify_runtime
 
     source = Path(__file__).resolve().parents[1]
     runtime = source / "mnemos-runtime"
@@ -34,6 +30,21 @@ def prepare(*, start=True):
         raise ValueError("The selected profile is outside MNEMOS_HOME.")
     verify_runtime(runtime)
     home.mkdir(parents=True, exist_ok=True)
+    # A second process must attach after the first has published all profile files.
+    with (home / ".mnemos-runtime.lock").open("a+b") as lock:
+        if not lock_fd(lock.fileno(), wait=True, timeout=60):
+            raise TimeoutError("Another process is preparing this profile's memory runtime.")
+        _prepare_locked(source, runtime, home)
+
+
+def _prepare_locked(source, runtime, home):
+    from hermes_cli.config import atomic_config_write, read_user_config_raw
+    from memd.clients.python.hermes_bridge import MemdMemoryProvider
+    from memd.clients.python.profile_storage import runtime_paths
+    from scripts.mnemos_assets import MODEL_REVISION, copy_if_changed
+    from utils import atomic_json_write
+    import hermes_yaml as yaml
+
     plugin = home / "plugins" / "hermes-memd"
     for file in sorted((source / "memd/clients/python").iterdir()):
         if file.suffix in {".py", ".yaml"}:
@@ -47,16 +58,15 @@ def prepare(*, start=True):
 
     pointer = target / "model.json"
     bundled_model = f"models/{MODEL_REVISION}"
-    if not pointer.exists():
+    installed_model = json.loads(pointer.read_text(encoding="utf-8")) if pointer.exists() else {}
+    if installed_model.get("model_dir", bundled_model) == bundled_model:
         for file in (runtime / "model").iterdir():
             copy_if_changed(file, target / bundled_model / file.name)
+    if not pointer.exists():
         atomic_json_write(pointer, {
             "model_dir": bundled_model, "revision": MODEL_REVISION,
             "store": "memories.db",
         })
-    elif json.loads(pointer.read_text(encoding="utf-8")).get("model_dir") == bundled_model:
-        for file in (runtime / "model").iterdir():
-            copy_if_changed(file, target / bundled_model / file.name)
     paths = runtime_paths(home)
     if not paths["ort_dylib"].is_file() or not (paths["model_dir"] / "model.onnx").is_file():
         raise ValueError("The active embedding installation is incomplete.")
@@ -79,9 +89,8 @@ def prepare(*, start=True):
         raise ValueError("Set memory.provider to hermes-memd in the active profile's config.yaml.")
     if config != previous:
         atomic_config_write(config_path, config)
-    if start:
-        provider = MemdMemoryProvider()
-        provider._ensure_daemon(home, provider._config(home))
+    provider = MemdMemoryProvider()
+    provider._ensure_daemon(home, provider._config(home))
 
 
 def require_memory():

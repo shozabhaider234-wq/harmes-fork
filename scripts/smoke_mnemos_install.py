@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
 import shutil
@@ -49,10 +50,13 @@ def main():
         assert cli and Path(cli).parent == prefix / "bin"
         assert "Mnemos Agent" in run(cli, "--version").stdout
         assert "usage: mnemos" in run(cli, "--help").stdout
-        assert "healthy" in run(cli, "memory", "setup").stdout
+        with ThreadPoolExecutor(max_workers=4) as workers:
+            initialized = list(workers.map(lambda _: run(cli, "memory", "setup"), range(4)))
+        assert all("healthy" in result.stdout for result in initialized)
         settings_file = home / "memd.json"
         config_file = home / "config.yaml"
         pointer = home / "memd/model.json"
+        model_pointer = pointer.read_bytes()
         settings = json.loads(settings_file.read_text(encoding="utf-8"))
         assert settings["decoupled_storage"] and settings["search_note_asks_only"]
         assert settings["semantic_storage_chars"] == 200_000
@@ -65,6 +69,7 @@ def main():
         assert "healthy" in run(cli, "memory", "setup").stdout
         assert json.loads(settings_file.read_text(encoding="utf-8")) == settings
         assert config_file.read_text(encoding="utf-8") == config
+        assert pointer.read_bytes() == model_pointer
         run(sys.executable, str(installer), "--prefix", str(prefix), "--activate", checksum)
         run(sys.executable, str(installer), "--prefix", str(prefix), "--uninstall")
         assert not Path(cli).exists() and pointer.exists()
