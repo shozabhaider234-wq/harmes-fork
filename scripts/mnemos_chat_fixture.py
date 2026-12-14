@@ -157,7 +157,9 @@ def verify_terminal(cli, *, setup=False):
     def read():
         while True:
             try:
-                chunk = terminal.read()
+                chunk = terminal.read() if os.name == "nt" else os.read(terminal.fd, 4096)
+                if not chunk:
+                    return
             except (EOFError, OSError):
                 return
             messages.put(chunk.decode("utf-8", errors="replace") if isinstance(chunk, bytes) else chunk)
@@ -178,6 +180,11 @@ def verify_terminal(cli, *, setup=False):
         if setup:
             expect("How would you like to set up Mnemos Agent?")
             expect("Nous Portal")
+            write("\x03")
+            deadline = time.monotonic() + 20
+            while terminal.isalive() and time.monotonic() < deadline:
+                time.sleep(0.1)
+            assert not terminal.isalive(), "The setup wizard stayed open after Ctrl+C"
             return
         expect("MNEMOS AGENT")
         expect("Welcome to Mnemos Agent")

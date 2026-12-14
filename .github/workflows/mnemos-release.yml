@@ -2,6 +2,11 @@ name: Mnemos release candidates
 
 on:
   workflow_dispatch:
+    inputs:
+      source_tag:
+        description: Existing annotated Mnemos tag to build with the current smoke harness
+        required: false
+        type: string
   push:
     branches: [release/mnemos-agent]
     tags:
@@ -33,14 +38,25 @@ jobs:
         with:
           persist-credentials: false
           fetch-tags: true
+          fetch-depth: 0
       - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
         with:
           python-version: '3.14'
       - name: Identify candidate
+        env:
+          REQUESTED_TAG: ${{ inputs.source_tag }}
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+          source_dir="$GITHUB_WORKSPACE"
+          if [[ -n "$REQUESTED_TAG" ]]; then
+            [[ "$REQUESTED_TAG" =~ ^mnemos-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            [[ "$(git cat-file -t "refs/tags/$REQUESTED_TAG")" == tag ]]
+            source_dir="$GITHUB_WORKSPACE/tagged-source"
+            git worktree add --detach "$source_dir" "refs/tags/$REQUESTED_TAG^{}"
+            version="${REQUESTED_TAG#mnemos-v}"
+            [[ "$(tr -d '\r' < "$source_dir/mnemos-version")" == "$version" ]]
+          elif [[ "$GITHUB_REF_TYPE" == tag ]]; then
             [[ "$GITHUB_REF_NAME" =~ ^mnemos-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
             [[ "$(git cat-file -t "$GITHUB_REF")" == tag ]]
             version="${GITHUB_REF_NAME#mnemos-v}"
@@ -52,15 +68,19 @@ jobs:
             version="1.0.0.dev${GITHUB_RUN_NUMBER}"
           fi
           echo "MNEMOS_BUILD_VERSION=$version" >> "$GITHUB_ENV"
+          echo "MNEMOS_SOURCE_DIR=$source_dir" >> "$GITHUB_ENV"
       - name: Test and build daemon
+        shell: bash
         run: |
+          cd "$MNEMOS_SOURCE_DIR"
           cargo test --manifest-path memd/Cargo.toml --workspace --no-default-features --locked
           cargo build --manifest-path memd/Cargo.toml -p memd --release --locked
       - name: Assemble the verified platform bundle
         shell: bash
         run: >-
           python scripts/build_mnemos_release.py --version "$MNEMOS_BUILD_VERSION"
-          --target '${{ matrix.target }}' --daemon 'memd/target/release/${{ matrix.binary }}' --out dist
+          --source "$MNEMOS_SOURCE_DIR"
+          --target '${{ matrix.target }}' --daemon "$MNEMOS_SOURCE_DIR/memd/target/release/${{ matrix.binary }}" --out dist
       - name: Test the installed candidate outside the source checkout
         run: python scripts/smoke_mnemos_install.py dist
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
