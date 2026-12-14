@@ -1,5 +1,7 @@
 # Final comparison: original Hermes vs Team A's decoupled memory architecture
 
+> Commit hashes here are as recorded during the run; see `commit-hash-mapping.md` for the published ones.
+
 Synthetic, benchmark-**inspired** workloads (MemoryAgentBench-, LongMemEval- and MemoryArena-style). These are not the official datasets and
 the numbers are not official scores.
 

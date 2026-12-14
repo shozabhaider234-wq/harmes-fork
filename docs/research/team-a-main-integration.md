@@ -1,14 +1,16 @@
 # Team A: integration and release report
 
-**Status (2026-12-14): not ready to publish as-is.** The code is verified; the unpublished history contains the local
-Windows user name and `origin` is a public repository. See section 8 for the decision needed. Nothing has been pushed. An empty untracked file named `2` appeared there during release checks; its origin is unknown and it was left in place.
+**Status (2026-12-14): cleared for publication as Team A v1.0.** The unpublished history was sanitized (section 8),
+rescanned and verified before the push in section 9.
 
 | Item | Value |
 |---|---|
-| Merge commit and release tag | `1c8bcda366`, `team-a-v1.0` |
-| `main` | the tag, plus one commit that updates only this report |
+| Release tag | `team-a-v1.0` at merge commit `8fec4274ce` |
+| `main` | the tag, plus documentation commits |
 | Daemon | 64-bit, built from that source; SHA-256 `a684a34b943f7b8f14e2b202152f9d20010e6a6f83bae37840f12821e257a94f` |
-| Smoke test | 22 of 23 checks passed; the one failure was an error in the check (section 7) |
+| Smoke test | full run 22 of 23; the one faulty check was corrected and the relocation check passed 6 of 6 |
+
+Hashes below that predate the cleanup are translated in `commit-hash-mapping.md`.
 
 ## 1. Manifest
 
@@ -147,60 +149,48 @@ freshly built daemon, disposable profiles. Run after all integration changes.
 | Ordinary profile | native memory files, no daemon, no `memd_memory` (3 of 3) |
 
 The failing check compared the whole `identity.json`; its `last_home` field is meant to change when a profile moves.
-The corrected comparison was confirmed from the files the run left, not by running it again. Copied credentials were
-removed afterwards.
+The assertion now requires the same profile ID and a `last_home` that follows the move. A targeted run with the same
+daemon passed 6 of 6: records identical after the move, memory recalled, profile ID and creation time unchanged, and
+pre-move records keeping their text and namespace after use. Copied credentials were removed afterwards.
 
-## 8. Privacy audit
+## 8. Privacy cleanup
 
-Scope: every object that pushing `main` and `team-a-v1.0` would add (4,469 files, 213 MB, in the 62 commits not yet on
-any remote branch), scanned with a pattern script and TruffleHog (no online verification).
+Before the cleanup, 1,865 unpublished files contained the local Windows user name, mostly in paths inside benchmark
+logs and JSON. The 63 commits that were on no remote were rewritten, replacing the name with `bench` (same length).
+Published commits were not changed, and `main` remains a fast-forward of `origin/main`.
 
-| Looked for | Found |
+**Integrity**, comparing every rewritten commit with its original:
+
+| Check | Result |
 |---|---|
-| API keys, tokens, JWTs, private keys, auth files | none (one TruffleHog hit is a random hex ID in a list of IDs) |
-| Email addresses in file contents | placeholders only |
-| Model binaries | none |
-| Windows user name, mostly in absolute paths | **1,865 files**: benchmark JSON and logs (tracebacks, temp and Python paths), 10 `learning.db`, a few reports and scripts |
-| Project drive paths (`E:\AI_Project...`) | 872 files; project folder names only |
-| SQLite databases | 40 `learning.db`, 16 review queues; synthetic benchmark tasks |
-| Temporary files | one `learning.db-shm` |
+| Commits compared | 63; same file paths, modes, parents count, authors and dates |
+| Changed file versions | 1,869, each byte-for-byte the original with only the name replaced, same size |
+| Numeric values in changed JSON | 94,667, all equal |
+| SQLite | all 56 databases to be pushed pass `integrity_check`; the 11 changed ones keep identical rows apart from the name |
+| Final analysis recomputed from both histories | tables, CSV and chart byte-identical; 137/234 and 180/234 |
 
-Already public: a few files containing the user name are on `origin/main` and `origin/memd/single-memd-tool`, and 14 of
-the merge's commits are already on a remote branch. Commit author name and email are those of the published commits.
+**Rescan of everything the push adds:** no user name (UTF-8 or UTF-16), host name, account email or personal name in
+file contents, paths or commit messages; no API keys, OAuth fields, JWTs, private keys, auth files, model files or
+executables. TruffleHog (no online verification) reported one item, a random hex ID in a list of IDs. Transcripts and
+databases come from disposable synthetic benchmark profiles. Commit author metadata is that of commits already public.
 
-### Proposed cleanup (needs approval; not run on this repository)
+Still present: project paths such as `E:\AI_Project...`, one `learning.db-shm` file, and a few occurrences of the user
+name in files that were already public on `origin/main`. Default temporary paths in eight analysis scripts now name
+`bench`; pass the path as an argument where the script accepts one.
 
-Rewrite only the commits that are on no remote, replacing the user name with `bench`. Both are five characters, so
-file sizes, SQLite records and every measurement stay the same. No published commit changes and no force-push is needed.
+The charts and tables under `benchmarks/memory_architecture/results/analysis/` come from the first run, whose Team A
+static results are invalid; a note there says so.
 
-Rehearsed on a throwaway clone: 1,867 files differ, lines added equal lines removed (15,804), the only remaining
-occurrences are in two files already public on `origin/main`, and the tag stays annotated. In memory, all 997 JSON
-files that changed parse to the same values apart from the name, and the databases pass `integrity_check` with the same
-rows. No committed file pins the SHA-256 of a changed file.
-
-```powershell
-cd E:\AI_Project_Sem3\harmes-fork
-git tag backup/main-pre-sanitize main
-git tag backup/team-a-v1.0-unsanitized "team-a-v1.0^{}"
-$published = git for-each-ref --format='%(objectname)' refs/remotes | Sort-Object -Unique
-python E:\AI_Project_Sem3\bench-tmp\release-prep\rewrite.py . $published
-git diff --shortstat backup/main-pre-sanitize main
-```
-
-`main` must not be checked out in any worktree while this runs. Commit hashes after the published ones will change,
-including those quoted in this report and in the benchmark documents; the originals stay reachable locally through the
-existing tags. Do not push those tags or `memd/decoupled-storage`, which keep the old contents.
+Local, unpublished references keep the originals: `backup/main-pre-sanitize`, `backup/team-a-v1.0-unsanitized`,
+`memd/decoupled-storage` and the earlier tags.
 
 ## 9. Publishing
-
-After the decision above, and only with authorization:
 
 ```powershell
 git push --atomic origin refs/heads/main:refs/heads/main refs/tags/team-a-v1.0
 ```
 
-Never use `--tags`, `--all` or `--mirror` here. The same command applies if the user name is judged acceptable and no
-rewrite is done.
+No force push, `--tags`, `--all` or `--mirror`.
 
 ## 10. Benchmark results (unchanged from the sealed run)
 

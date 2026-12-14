@@ -37,11 +37,13 @@ finish in the shared-profile RAM test failed on the provider's credentials (a sh
 succeed (no-LLM test, 5 rounds). Mutations at 10,000 records were rejected by the 200,000-character total cap as designed,
 except that the cap also refused edits that did not grow the store; that is fixed (it now refuses growth only).
 
-**Rollback.** Frozen checkpoint: commit `a59ebfd243` (tag `team-a-frozen-a59ebfd243`). To go back without changing code,
+Commit hashes recorded in benchmark files map to published ones in `docs/research/commit-hash-mapping.md`.
+
+**Rollback.** Frozen checkpoint: commit `cbf2fdd743` (tag `team-a-frozen-a59ebfd243`). To go back without changing code,
 set `"decoupled_storage": false` (or delete the three storage keys) in `memd.json`: the daemon then behaves as the frozen
 one (tested). Records already marked retrievable stay stored and searchable; list them with `memd_memory list`, or run
 `memd/scripts/migrate_overflow.py --rollback <ledger>` for those the migration created. To restore the old binary as well,
-check out `a59ebfd243` and rebuild.
+check out `cbf2fdd743` and rebuild.
 
 **Regression tests:** `memd/tests/test_decoupled_storage.py` (10) and `memd/tests/test_decoupled_regression.py` (23).
 **Remaining limitations:** four histories; one model and one synthetic workload family; the standing policy is lexical
@@ -50,11 +52,11 @@ notes as durable); retrieval time grows linearly with record count (about 0.3 s 
 
 ## Final benchmark (original Hermes against this architecture)
 
-Full report: `docs/research/memory-architecture-benchmark.md` (commit `a00e4d7e0b`; harness tag `final-benchmark-frozen`).
+Full report: `docs/research/memory-architecture-benchmark.md` (commit `137fcb10d2`; harness tag `final-benchmark-frozen`).
 Synthetic, benchmark-inspired workloads, `gpt-6-luna` through `openai-codex`, 78 objectives per arm, 3 repetitions. **These are
 not official benchmark scores.** Task designs are the development ones with new seeds, so this is not a fully held-out test.
 
-| | Original Hermes `f42f579cf8` | Team A `924a7b199c` |
+| | Original Hermes `f42f579cf8` | Team A `ca37c98bcd` |
 |---|---:|---:|
 | Correct objectives | 137/234 (58.5%) | 180/234 (76.9%) |
 | Total scored tokens | 55.95M | 54.65M |
