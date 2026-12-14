@@ -7,7 +7,7 @@ Mnemos Agent is a fork of [Hermes Agent by Nous Research](https://github.com/Nou
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Research baseline: team-a-v1.0](https://img.shields.io/badge/research%20tag-team--a--v1.0-blue.svg)](https://github.com/shozabhaider234-wq/harmes-fork/tree/team-a-v1.0)
 
-**Release status.** Mnemos provides the `mnemos` launcher in local release candidates. Public download links will be added after review. [Install a candidate](#installation).
+**Release status.** The Windows x64 review candidate was installed and tested on Windows 11. Public downloads and Linux/macOS validation are pending. [Install a candidate](#installation).
 
 ## What is Mnemos Agent?
 
@@ -37,6 +37,7 @@ mnemos
 ```
 
 Omit `-AddToUserPath` for the current PowerShell session only. Run the script once per selected archive if several candidates are downloaded.
+You can also run `python .\install_mnemos.py --archive $bundle.FullName --sha256 $sha`, then add the reported launcher directory to your PATH.
 
 ### Linux and macOS candidate builds
 
