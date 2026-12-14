@@ -137,7 +137,8 @@ def build(args):
         (tree / "mnemos-release.json").write_text(
             json.dumps({"platform": key, "commit": commit, "version": args.version}), encoding="utf-8")
         out = args.out / f"mnemos-{args.version}-{key}.zip"
-        with ZipFile(out, "w", compression=ZIP_DEFLATED, compresslevel=3) as bundle:
+        with ZipFile(out, "w", compression=ZIP_DEFLATED, compresslevel=3,
+                     strict_timestamps=False) as bundle:
             for path in sorted(tree.rglob("*")):
                 if path.is_file() and "__pycache__" not in path.parts:
                     bundle.write(path, Path("app") / path.relative_to(tree))
