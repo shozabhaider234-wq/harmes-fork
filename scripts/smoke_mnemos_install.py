@@ -11,6 +11,7 @@ import sys
 import tempfile
 
 from install_mnemos import platform_id
+from mnemos_chat_fixture import verify_chat
 
 
 def main():
@@ -33,8 +34,15 @@ def main():
         env["PATH"] = os.pathsep.join((str(prefix / "bin"), env["PATH"]))
 
         def run(*args):
-            return subprocess.run(args, cwd=root, env=env, check=True,
-                                  capture_output=True, text=True, encoding="utf-8")
+            result = subprocess.run(args, cwd=root, env=env, capture_output=True,
+                                    text=True, encoding="utf-8", timeout=900)
+            if result.returncode:
+                daemon_log = home / "logs/memd.log"
+                if daemon_log.is_file():
+                    print(daemon_log.read_text(encoding="utf-8", errors="replace")[-8000:],
+                          file=sys.stderr)
+                result.check_returncode()
+            return result
 
         install = [sys.executable, str(installer), "--prefix", str(prefix),
                    "--archive", str(archive), "--sha256", checksum]
@@ -71,9 +79,12 @@ def main():
         assert config_file.read_text(encoding="utf-8") == config
         assert pointer.read_bytes() == model_pointer
         run(sys.executable, str(installer), "--prefix", str(prefix), "--activate", checksum)
+        chat_home = root / "chat-profile"
+        verify_chat(cli, root, chat_home, env)
         run(sys.executable, str(installer), "--prefix", str(prefix), "--uninstall")
         assert not Path(cli).exists() and pointer.exists()
         assert not (prefix / "versions").exists()
+        assert (chat_home / "memd/memories.db").is_file()
         print("Clean installation, PATH, CLI, INT8 daemon, repeat setup, activation, and uninstall passed.")
 
 
