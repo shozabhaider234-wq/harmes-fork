@@ -12,6 +12,18 @@ def enabled() -> bool:
     return os.environ.get("MNEMOS_LAUNCH") == "1"
 
 
+def command_name() -> str:
+    """Executable name for commands shown to the current terminal user."""
+    return "mnemos" if enabled() else "hermes"
+
+
+def product_name(*, short: bool = False) -> str:
+    """Display name for the current terminal product."""
+    if enabled():
+        return "Mnemos" if short else PRODUCT
+    return "Hermes" if short else "Hermes Agent"
+
+
 def version() -> str:
     stamp = Path(__file__).resolve().parents[1] / "mnemos-version"
     return stamp.read_text(encoding="utf-8").strip() if stamp.is_file() else "1.0.0.dev0"

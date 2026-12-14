@@ -2,6 +2,7 @@
 setup.py names are resolved through the module object so test patches on ``hermes_cli.setup.<name>``
 take effect; setup.py re-exports the public entry points."""
 
+from hermes_cli.mnemos import command_name
 import json
 import logging
 import os
@@ -110,7 +111,7 @@ def _ensure_sdk(extra: str) -> None:
             pm.sync_venv([extra], explicit=True)
         except (pm.InstallError, OSError, ValueError) as exc:
             _setup.print_warning(f"Install failed: {exc}")
-            _setup.print_info("Retry with: hermes setup terminal")
+            _setup.print_info(f"Retry with: {command_name()} setup terminal")
         else:
             _setup.print_success(f"{extra} SDK installed. Restart Hermes to use it.")
 

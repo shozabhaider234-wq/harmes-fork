@@ -63,11 +63,13 @@ def _approval_choice_label(choice: str) -> str:
 
 
 def _agent_name() -> str:
+    from hermes_cli.mnemos import product_name
+
     try:
         from hermes_cli.skin_engine import get_active_skin
-        return get_active_skin().get_branding("agent_name", "Hermes")
+        return get_active_skin().get_branding("agent_name", product_name(short=True))
     except Exception:
-        return "Hermes"
+        return product_name(short=True)
 
 
 def _tn(key: str, count: int, **kwargs) -> str:

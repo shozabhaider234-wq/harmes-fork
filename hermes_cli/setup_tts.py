@@ -2,6 +2,7 @@
 setup.py names are resolved through the module object so test patches on ``hermes_cli.setup.<name>``
 take effect; setup.py re-exports the public entry points."""
 
+from hermes_cli.mnemos import command_name
 import logging
 import shutil
 import subprocess
@@ -20,7 +21,7 @@ def _install_tts_extra(extra: str) -> bool:
         pm.sync_venv([extra], explicit=True)
     except (pm.InstallError, OSError, ValueError) as exc:
         _setup.print_error(f"Failed to install {extra}: {exc}")
-        _setup.print_info("Retry with: hermes setup tts")
+        _setup.print_info(f"Retry with: {command_name()} setup tts")
         return False
     _setup.print_success(f"{extra} installed. Restart Hermes to use it.")
     return True
@@ -199,7 +200,7 @@ def _xai_api_key_path():
         _setup.print_success("xAI TTS API key saved")
         return None
     from hermes_constants import display_hermes_home as _dhh
-    return ("No xAI API key provided for TTS. Configure XAI_API_KEY via hermes setup model "
+    return (f"No xAI API key provided for TTS. Configure XAI_API_KEY via {command_name()} setup model "
             f"or {_dhh()}/.env to use xAI TTS. Falling back to Edge TTS.")
 
 

@@ -117,20 +117,39 @@ def verify_chat(cli, root, home, env, *, between_sessions=lambda: None):
             if python:
                 subprocess.run([str(python), str(Path(__file__).resolve()), cli],
                                cwd=root, env=env, check=True, timeout=100)
+                setup_env = {**env, "MNEMOS_HOME": str(root / "onboarding-profile")}
+                setup_env.pop("OPENAI_API_KEY")
+                subprocess.run([str(python), str(Path(__file__).resolve()), cli, "--setup"],
+                               cwd=root, env=setup_env, check=True, timeout=100)
+                app = Path(python).parents[2] / "app"
+                summary = subprocess.check_output(
+                    [str(python), "-c",
+                     "import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); "
+                     "from hermes_cli.setup import _print_setup_summary; "
+                     "_print_setup_summary({}, Path(sys.argv[2]))",
+                     str(app), str(home)],
+                    cwd=root, env={**env, "HERMES_HOME": str(home), "MNEMOS_LAUNCH": "1",
+                                   "PYTHONIOENCODING": "utf-8"},
+                    encoding="utf-8", timeout=90,
+                )
+                for command in ("setup", "config", "gateway", "doctor"):
+                    assert f"mnemos {command}" in summary, summary
+                    assert f"hermes {command}" not in summary, summary
         finally:
             server.shutdown()
             worker.join()
 
 
-def verify_terminal(cli):
+def verify_terminal(cli, *, setup=False):
     """Use the installed environment's native PTY implementation."""
+    args = [cli, "setup"] if setup else [cli]
     if os.name == "nt":
         from winpty import PtyProcess
-        terminal = PtyProcess.spawn(["cmd.exe", "/d", "/c", cli], dimensions=(35, 110))
+        terminal = PtyProcess.spawn(["cmd.exe", "/d", "/c", *args], dimensions=(35, 110))
         write = terminal.write
     else:
         from ptyprocess import PtyProcess
-        terminal = PtyProcess.spawn([cli], dimensions=(35, 110))
+        terminal = PtyProcess.spawn(args, dimensions=(35, 110))
         write = lambda string: terminal.write(string.encode())
 
     messages = queue.Queue()
@@ -156,6 +175,10 @@ def verify_terminal(cli):
                 raise AssertionError(f"Terminal never showed {fragment!r}: {output[-4000:]}") from None
 
     try:
+        if setup:
+            expect("How would you like to set up Mnemos Agent?")
+            expect("Nous Portal")
+            return
         expect("MNEMOS AGENT")
         expect("Welcome to Mnemos Agent")
         expect("❯")
@@ -172,4 +195,4 @@ def verify_terminal(cli):
 
 
 if __name__ == "__main__":
-    verify_terminal(sys.argv[1])
+    verify_terminal(sys.argv[1], setup="--setup" in sys.argv[2:])
