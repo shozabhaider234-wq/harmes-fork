@@ -7,7 +7,7 @@ Mnemos Agent is a fork of [Hermes Agent by Nous Research](https://github.com/Nou
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Research baseline: team-a-v1.0](https://img.shields.io/badge/research%20tag-team--a--v1.0-blue.svg)](https://github.com/shozabhaider234-wq/mnemos-agent/tree/team-a-v1.0)
 
-**Mnemos Agent v1.0.1** supports Windows x64, Linux x64 and Linux ARM64. [Release downloads](https://github.com/shozabhaider234-wq/mnemos-agent/releases/tag/mnemos-v1.0.1) · [Installation](#installation)
+**Mnemos Agent v1.0.2** supports Windows x64, Linux x64 and Linux ARM64. [Release downloads](https://github.com/shozabhaider234-wq/mnemos-agent/releases/tag/mnemos-v1.0.2) · [Installation](#installation)
 
 ## What is Mnemos Agent?
 
@@ -30,13 +30,13 @@ The installer provisions an isolated Python environment. The platform archive in
 Run from an empty download directory. The installer adds Mnemos to your user PATH. Use `-AddToUserPath:$false` for the current PowerShell session only.
 
 ```powershell
-$release = 'https://github.com/shozabhaider234-wq/mnemos-agent/releases/download/mnemos-v1.0.1'
-$bundle = 'mnemos-1.0.1-windows-x64.zip'
+$release = 'https://github.com/shozabhaider234-wq/mnemos-agent/releases/download/mnemos-v1.0.2'
+$bundle = 'mnemos-1.0.2-windows-x64.zip'
 foreach ($file in @('install_mnemos.py', 'install_mnemos.ps1', "$bundle.sha256")) {
     Invoke-WebRequest -ErrorAction Stop -Uri "$release/$file" -OutFile $file
 }
 $sha = ((Get-Content -LiteralPath "$bundle.sha256" -Raw).Trim() -split '\s+')[0]
-.\install_mnemos.ps1 -Archive "$release/$bundle" -Sha256 $sha -AddToUserPath
+.\install_mnemos.ps1 -Archive "$release/$bundle" -Sha256 $sha
 mnemos
 ```
 
@@ -52,8 +52,8 @@ install_mnemos() {
     aarch64|arm64) platform=arm64 ;;
     *) printf 'Unsupported Linux architecture\n' >&2; return 1 ;;
   esac
-  release=https://github.com/shozabhaider234-wq/mnemos-agent/releases/download/mnemos-v1.0.1
-  bundle="mnemos-1.0.1-linux-$platform.zip"
+  release=https://github.com/shozabhaider234-wq/mnemos-agent/releases/download/mnemos-v1.0.2
+  bundle="mnemos-1.0.2-linux-$platform.zip"
   curl -fsSLo install_mnemos.py "$release/install_mnemos.py" &&
   curl -fsSLo "$bundle.sha256" "$release/$bundle.sha256" &&
   sha="$(awk 'NR == 1 { print $1 }' "$bundle.sha256")" &&
@@ -63,15 +63,15 @@ install_mnemos() {
 install_mnemos && mnemos
 ```
 
-Add the PATH export to your shell startup file to use `mnemos` in new terminals. macOS is outside the v1.0.1 support matrix. Apple Silicon and Intel Mac support are planned for a future release.
+Add the PATH export to your shell startup file to use `mnemos` in new terminals. macOS is outside the v1.0.2 support matrix. Apple Silicon and Intel Mac support are planned for a future release.
 
 ### Manual ZIP installation
 
-Download the platform ZIP, its companion `.zip.sha256` file and `install_mnemos.py` from the [release](https://github.com/shozabhaider234-wq/mnemos-agent/releases/tag/mnemos-v1.0.1). Inspect the installer before running it if you prefer. On Linux you can check the ZIP with `sha256sum -c <archive>.zip.sha256`. In PowerShell, use `Get-FileHash -Algorithm SHA256 <archive>.zip` and compare with the companion file. To install, use `python install_mnemos.py --archive <archive>.zip --sha256 <hash>`. On Windows, download the companion `install_mnemos.ps1` and use the Windows command above with the local ZIP path to configure PATH.
+Download the platform ZIP, its companion `.zip.sha256` file and `install_mnemos.py` from the [release](https://github.com/shozabhaider234-wq/mnemos-agent/releases/tag/mnemos-v1.0.2). Inspect the installer before running it if you prefer. On Linux you can check the ZIP with `sha256sum -c <archive>.zip.sha256`. In PowerShell, use `Get-FileHash -Algorithm SHA256 <archive>.zip` and compare with the companion file. To install, use `python install_mnemos.py --archive <archive>.zip --sha256 <hash>`. On Windows, download the companion `install_mnemos.ps1` and use the Windows command above with the local ZIP path to configure PATH.
 
 ### Source build
 
-Check out the tagged source with `git clone --branch mnemos-v1.0.1 https://github.com/shozabhaider234-wq/mnemos-agent.git`. Follow the [source build instructions](docs/research/mnemos-release-readiness.md#build-from-source) to compile memd, assemble the archive and install it. This path requires Rust and a platform C toolchain.
+Check out the tagged source with `git clone --branch mnemos-v1.0.2 https://github.com/shozabhaider234-wq/mnemos-agent.git`. Follow the [source build instructions](docs/research/mnemos-release-readiness.md#build-from-source) to compile memd, assemble the archive and install it. This path requires Rust and a platform C toolchain.
 
 ### Upgrade, rollback and uninstall
 
