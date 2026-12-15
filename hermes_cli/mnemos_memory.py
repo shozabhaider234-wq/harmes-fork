@@ -37,6 +37,40 @@ def prepare():
         _prepare_locked(source, runtime, home)
 
 
+def _stop_windows_profile_daemon(binary):
+    """Release files held by this profile's detached daemon during an upgrade."""
+    import psutil
+
+    executable = os.path.normcase(str(binary.resolve()))
+    stopped = False
+    for process in psutil.process_iter(["exe"]):
+        try:
+            path = process.info["exe"]
+            if not path or os.path.normcase(str(Path(path).resolve())) != executable:
+                continue
+            process.terminate()
+            process.wait(timeout=10)
+            stopped = True
+        except psutil.NoSuchProcess:
+            continue
+    return stopped
+
+
+def _copy_runtime(source, target):
+    from scripts.mnemos_assets import copy_if_changed
+
+    files = [(file, target / file.name) for file in (source / "bin").iterdir()]
+    files.extend((file, target / "lib" / file.name) for file in (source / "lib").iterdir())
+    for bundled, installed in files:
+        try:
+            copy_if_changed(bundled, installed)
+        except PermissionError as exc:
+            if (os.name != "nt" or exc.winerror not in (5, 32)
+                    or not _stop_windows_profile_daemon(target / "memd.exe")):
+                raise
+            copy_if_changed(bundled, installed)
+
+
 def _prepare_locked(source, runtime, home):
     from hermes_cli.config import atomic_config_write, read_user_config_raw
     from memd.clients.python.hermes_bridge import MemdMemoryProvider
@@ -51,10 +85,7 @@ def _prepare_locked(source, runtime, home):
             copy_if_changed(file, plugin / file.name)
 
     target = home / "memd"
-    for file in (runtime / "bin").iterdir():
-        copy_if_changed(file, target / file.name)
-    for file in (runtime / "lib").iterdir():
-        copy_if_changed(file, target / "lib" / file.name)
+    _copy_runtime(runtime, target)
 
     pointer = target / "model.json"
     bundled_model = f"models/{MODEL_REVISION}"

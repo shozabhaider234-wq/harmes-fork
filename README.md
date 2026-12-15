@@ -27,7 +27,7 @@ The installer provisions an isolated Python environment. The platform archive in
 
 ### Windows PowerShell
 
-Run from an empty download directory. The installer adds Mnemos to your user PATH.
+Run from an empty download directory. The installer adds Mnemos to your user PATH. Use `-AddToUserPath:$false` for the current PowerShell session only.
 
 ```powershell
 $release = 'https://github.com/shozabhaider234-wq/mnemos-agent/releases/download/mnemos-v1.0.1'

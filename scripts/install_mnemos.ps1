@@ -2,7 +2,7 @@ param(
     [Parameter(Mandatory=$true)][string]$Archive,
     [Parameter(Mandatory=$true)][ValidatePattern('^[a-fA-F0-9]{64}$')][string]$Sha256,
     [string]$Prefix = (Join-Path $env:LOCALAPPDATA 'MnemosApp'),
-    [switch]$AddToUserPath
+    [switch]$AddToUserPath = $true
 )
 $ErrorActionPreference = 'Stop'
 $bootstrap = Join-Path $PSScriptRoot 'install_mnemos.py'
@@ -18,6 +18,9 @@ if ($AddToUserPath) {
     if ($bin -notin ($previous -split ';')) {
         $entries = @($bin) + @($previous -split ';' | Where-Object { $_ })
         [Environment]::SetEnvironmentVariable('Path', ($entries -join ';'), 'User')
+    }
+    if ($bin -notin ([Environment]::GetEnvironmentVariable('Path', 'User') -split ';')) {
+        throw "Could not persist the Mnemos launcher directory to your user PATH: $bin"
     }
     Write-Host 'The Mnemos launcher directory was added to your user PATH. Reopen other terminals to pick it up.'
 }

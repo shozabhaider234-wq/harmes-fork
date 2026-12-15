@@ -1,6 +1,7 @@
 """Run candidate checks with an empty data root and installed PATH."""
 from __future__ import annotations
 
+import hashlib
 import json
 from concurrent.futures import ThreadPoolExecutor
 import os
@@ -16,12 +17,22 @@ from mnemos_chat_fixture import verify_chat
 
 
 def make_upgrade_fixture(archive, output):
-    """Give the same application bits a distinct version and installer checksum."""
+    """Exercise replacement of a running Windows executable across versions."""
     version = "1.0.0.dev999999999"
     with ZipFile(archive) as original, ZipFile(output, "w") as upgraded:
+        manifest_path = "app/mnemos-runtime/runtime.json"
+        manifest = json.loads(original.read(manifest_path))
+        daemon_path = "app/mnemos-runtime/bin/memd.exe"
+        updated_daemon = original.read(daemon_path) + b"mnemos upgrade fixture" if os.name == "nt" else None
+        if updated_daemon is not None:
+            manifest["bin/memd.exe"] = hashlib.sha256(updated_daemon).hexdigest()
         for entry in original.infolist():
             data = original.read(entry)
-            if entry.filename == "app/mnemos-version":
+            if entry.filename == daemon_path and updated_daemon is not None:
+                data = updated_daemon
+            elif entry.filename == manifest_path and updated_daemon is not None:
+                data = json.dumps(manifest).encode()
+            elif entry.filename == "app/mnemos-version":
                 data = (version + "\n").encode()
             elif entry.filename == "app/mnemos-release.json":
                 metadata = json.loads(data)
@@ -114,6 +125,8 @@ def main():
         assert not Path(cli).exists() and pointer.exists()
         assert not (prefix / "versions").exists()
         assert (chat_home / "memd/memories.db").is_file()
+        if os.name == "nt":
+            assert (chat_home / "memd/memd.exe").read_bytes().endswith(b"mnemos upgrade fixture")
         print("Clean installation, PATH, CLI, INT8 daemon, repeat setup, activation, and uninstall passed.")
 
 
